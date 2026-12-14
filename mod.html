@@ -7,9 +7,12 @@
   <meta name="theme-color" content="#0b0708">
   <meta name="robots" content="noindex">
   <script>/* 先套用外觀，避免畫面閃一下。L=false：淺色模式暫時藏起來（見 ui.js 的 LIGHT_MODE） */try{var L=false,t=localStorage.getItem('gsp-theme');if(t!=='light'&&t!=='dark')t=matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';if(!L)t='dark';document.documentElement.dataset.theme=t}catch(e){document.documentElement.dataset.theme='dark'}</script>
-  <title>猜歌名派對・主持人</title>
+  <title>猜歌名・主持人</title>
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;700&family=Noto+Serif+TC:wght@600;900&display=swap">
   <link rel="stylesheet" href="common.css">
   <link rel="stylesheet" href="mod.css">
 </head>
@@ -18,7 +21,7 @@
   <header class="bar glass">
     <div class="bar-titles">
       <p class="bar-kicker"><span class="star"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-star"/></svg></span>主持人</p>
-      <p id="bar-title" class="bar-title">猜歌名派對</p>
+      <p id="bar-title" class="bar-title">猜歌名</p>
     </div>
     <button id="menu-btn" class="btn-ghost" aria-haspopup="dialog">選單</button>
   </header>
@@ -158,7 +161,7 @@
   <dialog id="m-players" class="m-panel sheet" aria-labelledby="mp-title">
     <h2 id="mp-title" class="panel-title">玩家</h2>
     <ul id="players" class="players" aria-live="polite"></ul>
-    <p class="opt-note">玩家掃描大螢幕上的 QR Code 加入，房間代碼 <b id="l-code" class="room-code"></b></p>
+    <p class="opt-note">房間代碼 <b id="l-code" class="room-code"></b></p>
     <form method="dialog" class="panel-actions"><button class="btn-primary">完成</button></form>
   </dialog>
 
@@ -172,7 +175,6 @@
         </div>
       </div>
       <p class="menu-note">玩家的房間代碼 <b id="m-code" class="room-code"></b></p>
-      <p class="menu-note">大螢幕上也有同樣的按鈕，沒有這支手機也能繼續玩</p>
     </div>
     <div class="menu-actions">
       <button id="leave-btn" class="btn-ghost leave" type="button">不當主持人</button>

@@ -537,8 +537,8 @@
     if (key === lastMetaKey) return;
     lastMetaKey = key;
     ms.metadata = r
-      ? new MediaMetadata({ title: r.title, artist: r.artist || '', album: '猜歌名派對', artwork: r.artwork ? [{ src: r.artwork, sizes: '600x600' }] : [] })
-      : new MediaMetadata({ title: s.round ? `第 ${s.round} 題` : '猜歌名派對', artist: '猜猜看是哪首歌', album: '猜歌名派對' });
+      ? new MediaMetadata({ title: r.title, artist: r.artist || '', album: '猜歌名', artwork: r.artwork ? [{ src: r.artwork, sizes: '600x600' }] : [] })
+      : new MediaMetadata({ title: s.round ? `第 ${s.round} 題` : '猜歌名', artist: '猜猜看是哪首歌', album: '猜歌名' });
   }
 
   // ---------- 自選音樂 ----------
@@ -635,7 +635,6 @@
       return `<button class="genre" aria-pressed="${on}" data-id="${esc(g.id)}">
         ${on ? `<span class="check" aria-hidden="true">${icon('check')}</span>` : ''}
         <span class="genre-name">${esc(g.name)}</span>
-        <span class="genre-desc">${esc(g.desc)}</span>
       </button>`;
     }).join('');
     document.querySelectorAll('.seg[data-key]').forEach((seg) => {
@@ -648,7 +647,7 @@
     const extras = [s.hint === 'on' ? '播到一半顯示歌手' : '', s.autoNext === 'on' ? '自動下一題' : ''].filter(Boolean);
     $('sum-detail').textContent = [`${s.rounds} 題`, `每題播放 ${s.clipSeconds} 秒`, how, ...extras].join('，');
     // 主持人狀態只在這裡說一次（role=status）；文字沒變就不重設，免得螢幕閱讀器一直重念
-    const who = state.hasMod ? `${icon('check')}主持人已連線，正在用手機設定` : '可以用手機當主持人，或按「遊戲設定」';
+    const who = state.hasMod ? `${icon('check')}主持人已連線，正在用手機設定` : '';
     if ($('sum-who').dataset.mod !== String(state.hasMod)) { $('sum-who').dataset.mod = String(state.hasMod); $('sum-who').innerHTML = who; }
     if (state.hasMod && !hadMod && $('setup-dialog').open) $('setup-dialog').close(); // 主持人接手後，由主持人的手機設定
     hadMod = state.hasMod;
@@ -663,7 +662,7 @@
     $('player-count').textContent = `${ps.length} 人`;
     $('lobby-players').innerHTML = ps.length
       ? ps.map((p) => `<li style="--c:${p.color}"><span class="dot" aria-hidden="true"></span>${esc(p.name)}<button data-kick="${esc(p.id)}" data-name="${esc(p.name)}" aria-label="把 ${esc(p.name)} 移出遊戲">${icon('x')}</button></li>`).join('')
-      : '<li class="empty">還沒有人加入。用手機掃描上面的 QR Code 就能加入。</li>';
+      : '<li class="empty">還沒有人加入</li>';
     const btn = $('start-btn');
     btn.disabled = ps.length === 0;
     const err = $('lobby-error');

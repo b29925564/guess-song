@@ -6,9 +6,12 @@
   <meta name="color-scheme" content="dark light">
   <meta name="theme-color" content="#0b0708">
   <script>/* 先套用外觀，避免畫面閃一下。L=false：淺色模式暫時藏起來（見 ui.js 的 LIGHT_MODE） */try{var L=false,t=localStorage.getItem('gsp-theme');if(t!=='light'&&t!=='dark')t=matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';if(!L)t='dark';document.documentElement.dataset.theme=t}catch(e){document.documentElement.dataset.theme='dark'}</script>
-  <title>猜歌名派對・主機</title>
+  <title>猜歌名・主機</title>
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;700&family=Noto+Serif+TC:wght@600;900&display=swap">
   <link rel="stylesheet" href="common.css">
   <link rel="stylesheet" href="host.css">
 </head>
@@ -18,8 +21,7 @@
     <section id="lobby" class="screen" aria-labelledby="lobby-title">
       <header class="lobby-head">
         <div class="titles">
-          <h1 id="lobby-title"><span class="star"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-star"/></svg></span>猜歌名派對</h1>
-          <p class="tagline">聖誕特別版 · 聽歌、搶答、說出歌名</p>
+          <h1 id="lobby-title"><span class="star"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-star"/></svg></span>猜歌名</h1>
         </div>
         <div class="head-actions">
           <button id="fs-btn" class="btn-ghost fs-btn" type="button" hidden>全螢幕</button>
@@ -42,14 +44,6 @@
           <section class="genre-sec setup-body" aria-labelledby="genre-label">
             <h2 class="label" id="genre-label">曲風</h2>
             <div id="genres" class="genres" role="group" aria-labelledby="genre-label"></div>
-            <div class="mine">
-              <p class="mine-text">也可以用電腦裡的歌，檔名取成「歌手 - 歌名.mp3」。音樂檔只在這台電腦播放，不會上傳。</p>
-              <button id="pick-folder-btn" class="btn-ghost" type="button">選擇音樂資料夾</button>
-              <button id="pick-files-btn" class="btn-ghost" type="button">選擇音樂檔</button>
-              <input id="pick-folder" type="file" webkitdirectory multiple hidden>
-              <input id="pick-files" type="file" accept="audio/*,.mp3,.m4a,.wav,.ogg,.flac" multiple hidden>
-              <p id="mine-status" class="mine-status" role="status"></p>
-            </div>
           </section>
 
           <!-- 設定都開成對話框，不把畫面撐長：大廳在任何螢幕都不用捲動 -->
@@ -57,7 +51,13 @@
             <button id="setup-btn" class="btn-ghost" type="button" aria-haspopup="dialog">遊戲設定</button>
             <button id="prefs-btn" class="btn-ghost" type="button" aria-haspopup="dialog">偏好設定</button>
             <button id="mod-btn" class="btn-ghost" type="button" aria-haspopup="dialog">用手機當主持人</button>
+            <!-- 自選音樂：檔名取成「歌手 - 歌名.mp3」，只在這台電腦播放，不會上傳 -->
+            <button id="pick-folder-btn" class="btn-ghost" type="button">選擇音樂資料夾</button>
+            <button id="pick-files-btn" class="btn-ghost" type="button">選擇音樂檔</button>
+            <input id="pick-folder" type="file" webkitdirectory multiple hidden>
+            <input id="pick-files" type="file" accept="audio/*,.mp3,.m4a,.wav,.ogg,.flac" multiple hidden>
           </div>
+          <p id="mine-status" class="mine-status" role="status"></p>
         </div>
 
         <aside class="join" aria-labelledby="join-title">
@@ -66,7 +66,7 @@
             <img id="qr" alt="玩家加入遊戲的 QR Code">
           </div>
           <p id="net-status" class="net-status" data-s="connecting" role="status">連線中…</p>
-          <p class="join-hint">玩家用手機掃描加入，房間代碼 <b id="room-code" class="room-code"></b></p>
+          <p class="join-hint">房間代碼 <b id="room-code" class="room-code"></b></p>
           <p id="join-url" class="join-url"></p>
           <div class="players-head">
             <h2 class="label">玩家</h2>

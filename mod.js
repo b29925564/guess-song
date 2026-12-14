@@ -149,7 +149,7 @@
     const st = s.settings;
     $('genres').innerHTML = s.genres.map((g) => {
       const on = g.id === st.genre;
-      return `<button data-id="${esc(g.id)}" aria-pressed="${on}"><span class="g-name">${esc(g.name)}</span><span class="g-desc">${esc(g.desc)}</span>${on ? `<span class="check" aria-hidden="true">${icon('check')}</span>` : ''}</button>`;
+      return `<button data-id="${esc(g.id)}" aria-pressed="${on}"><span class="g-name">${esc(g.name)}</span>${on ? `<span class="check" aria-hidden="true">${icon('check')}</span>` : ''}</button>`;
     }).join('');
     document.querySelectorAll('#m-setup .seg[data-key]').forEach((seg) => {
       const val = String(st[seg.dataset.key]);
@@ -272,7 +272,7 @@
     const s = state;
     if (!s) return;
     $('offline').hidden = true;
-    $('bar-title').textContent = inRound(s.phase) ? `第 ${s.round} / ${s.totalRounds} 題 · ${genreOf(s.settings.genre).name}` : '猜歌名派對';
+    $('bar-title').textContent = inRound(s.phase) ? `第 ${s.round} / ${s.totalRounds} 題 · ${genreOf(s.settings.genre).name}` : '猜歌名';
     $('m-code').textContent = s.roomCode || '';
     if (s.phase === 'lobby') { show('v-lobby'); renderLobby(s); }
     else if (s.phase === 'loading') {

@@ -12,6 +12,10 @@
   --bg-2: #140d0e;
   --surface: #1a1213;
   --surface-2: #2e2224;
+  /* 內容卡片（曲風、摘要、名單…）：稍微透明，看得到後面一點點絲緞背景。
+     字的對比用最亮的背景算過（見 HIG聖誕版檢查.md）；增加對比、降低透明度時回到實心 */
+  --card: rgba(26, 18, 19, 0.74);
+  --card-hi: rgba(46, 34, 36, 0.8);
   --line: #8f7f72;          /* 控制項邊框：對背景、卡片都 ≥ 3:1 */
   --text: #f8f2e6;          /* 象牙白：對 --bg 17:1 */
   --muted: #d6cbb8;         /* 次要文字：對 --surface ≥ 10:1 */
@@ -48,6 +52,8 @@
   --z-overlay: 30;          /* 暫停選單、手把提示 */
   --z-notice: 50;           /* 狀態通知 */
   --z-unlock: 60;           /* 點一下開始播放音樂 */
+  /* 字型：標題、曲風、大字用思源宋體（襯紅金絲緞的奢華感），內文和按鈕用思源黑體（電視上遠看清楚） */
+  --display: "Noto Serif TC", "Songti TC", "PMingLiU", serif;
   --font: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", "Heiti TC", system-ui, -apple-system, "Segoe UI", sans-serif;
   --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
@@ -60,6 +66,8 @@
   --bg-2: #ebe5dc;
   --surface: #fdfcf9;
   --surface-2: #e6dfd4;
+  --card: rgba(253, 252, 249, 0.8);
+  --card-hi: rgba(230, 223, 212, 0.86);
   --line: #7a6c5c;
   --text: #17110c;
   --muted: #4b4034;
@@ -273,3 +281,8 @@ html.rm *, html.rm *::before, html.rm *::after {
   transition-property: opacity, background-color, border-color, color, filter !important;
 }
 html.rm button:not(:disabled):active, html.rm summary:active { transform: none; }
+
+/* 增加對比、降低透明度：卡片回到實心 */
+@media (prefers-contrast: more), (prefers-reduced-transparency: reduce) {
+  :root, :root[data-theme="light"] { --card: var(--surface); --card-hi: var(--surface-2); }
+}
