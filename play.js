@@ -65,8 +65,9 @@
   // ---------- 連線（PeerJS / WebRTC 直連主機） ----------
   const params = UI.params;
   let room = UI.cleanCode(params.get('room'));
-  if (!room) { room = UI.cleanCode(store.get('gsp-last-room', '')); $('room').value = room; }
-  $('room-field').hidden = !!params.get('room');
+  // 房間代碼只從 QR Code 的網址來（玩家不用打代碼）。沒有網址參數時用上次的房間（例如從主畫面捷徑打開）
+  if (!room) room = UI.cleanCode(store.get('gsp-last-room', ''));
+  const NO_ROOM = '請用手機相機掃大螢幕上的 QR Code 加入';
   const setStatus = (t) => { $('join-status').textContent = t; };
 
   const net = UI.client({
@@ -76,12 +77,11 @@
     onOffline: (off) => { $('offline').hidden = !off || !(joined || everJoined); },
     onUnavailable: () => {
       if (everJoined) return false; // 玩過了：主機可能只是重新整理，繼續重連
-      // 代碼打錯或主機沒開：不要一直重試
+      // 主機沒開或已經換了一場：不要一直重試
       show('join');
       setStatus('');
-      $('join-error').textContent = `找不到房間「${room}」。請核對大螢幕上的房間代碼，並確認主機畫面還開著。`;
+      $('join-error').textContent = '找不到這場遊戲。請確認大螢幕的遊戲畫面還開著，再掃一次 QR Code。';
       $('join-error').hidden = false;
-      $('room-field').hidden = false;
       $('join-btn').disabled = false;
       return true;
     },
@@ -132,11 +132,9 @@
   $('join-form').addEventListener('submit', (e) => {
     e.preventDefault();
     const name = $('name').value.trim();
-    const code = $('room-field').hidden ? room : UI.cleanCode($('room').value);
-    if (code.length !== 5) {
-      $('join-error').textContent = '請輸入大螢幕上 5 個字的房間代碼';
+    if (room.length !== 5) {
+      $('join-error').textContent = NO_ROOM;
       $('join-error').hidden = false;
-      $('room').focus();
       return;
     }
     if (!name) {
@@ -147,11 +145,10 @@
     }
     ensureCtx();
     $('name').blur();
-    $('room').blur();
     $('join-error').hidden = true;
     $('join-btn').disabled = true;
     myName = name;
-    if (code !== room || !net.isOpen()) { room = code; everJoined = false; connect(); }
+    if (!net.isOpen()) { everJoined = false; connect(); }
     else net.send({ t: 'join', id: myId, name });
     setTimeout(() => { $('join-btn').disabled = false; }, 4000);
   });
@@ -370,4 +367,5 @@
   // 開啟頁面：有房間代碼和暱稱就自動加入（重新整理也能回到遊戲）
   show('join');
   if (room && myName && params.get('room')) connect();
+  if (!room) { $('join-error').textContent = NO_ROOM; $('join-error').hidden = false; }
 })();

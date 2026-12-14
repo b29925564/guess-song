@@ -60,8 +60,6 @@
             <img id="qr" alt="玩家加入遊戲的 QR Code">
           </div>
           <p id="net-status" class="net-status" data-s="connecting" role="status">連線中…</p>
-          <p class="join-hint">房間代碼 <b id="room-code" class="room-code"></b></p>
-          <p id="join-url" class="join-url" hidden></p>
           <div class="players-head">
             <h3 class="label">玩家</h3>
             <span id="player-count" class="count">0 人</span>
@@ -88,7 +86,7 @@
         <!-- 工具列：同一類的控制放在同一塊玻璃上 -->
         <div class="stage-actions glass" role="toolbar" aria-label="遊戲控制">
           <button id="pause-btn" class="btn-ghost">暫停</button>
-          <button id="invite-btn" class="btn-ghost">加入代碼 <b id="stage-code" class="room-code"></b><kbd id="invite-key"></kbd></button>
+          <button id="invite-btn" class="btn-ghost">邀請玩家<kbd id="invite-key"></kbd></button>
           <button id="skip-btn" class="btn-ghost">跳過這題</button>
           <button id="end-btn" class="btn-ghost">結束遊戲</button>
         </div>
@@ -188,6 +186,13 @@
           </div>
         </div>
         <div class="opt">
+          <h3 class="label" id="o-from">從哪裡開始播</h3>
+          <div class="seg" data-key="clipFrom" role="group" aria-labelledby="o-from">
+            <button data-v="hook">精華段落</button><button data-v="start">從頭</button><button data-v="random">隨機</button>
+          </div>
+          <p class="opt-note from-note">線上曲風只有 30 秒試聽片段，「從頭」是片段的開頭</p>
+        </div>
+        <div class="opt">
           <h3 class="label" id="o-mode">作答方式</h3>
           <div class="seg" data-key="mode" role="group" aria-labelledby="o-mode">
             <button data-v="choice">手機四選一</button><button data-v="judge">口頭回答，主持人判定</button>
@@ -262,8 +267,7 @@
   <dialog id="invite" class="invite sheet" aria-labelledby="invite-title">
     <h2 id="invite-title">邀請更多人加入</h2>
     <img id="invite-qr" class="invite-qr" alt="玩家加入遊戲的 QR Code">
-    <p>用手機掃描，或在搶答器頁面輸入代碼 <b id="invite-code" class="room-code"></b></p>
-    <p id="invite-url" class="join-url"></p>
+    <p>用手機相機掃描就能加入</p>
     <p class="invite-note">遊戲進行中也可以加入，從 0 分開始</p>
     <form method="dialog"><button class="btn-primary">關閉</button></form>
   </dialog>

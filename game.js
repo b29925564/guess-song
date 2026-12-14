@@ -21,7 +21,7 @@ window.GameEngine = (() => {
   function create({ onHostState, extraHostState, modKey = () => '' }) {
     const game = {
       phase: 'lobby',
-      settings: { genre: 'xmas', rounds: 10, mode: 'choice', clipSeconds: 30, answerSeconds: 10, hint: 'off', autoNext: 'off' },
+      settings: { genre: 'xmas', rounds: 10, mode: 'choice', clipSeconds: 30, clipFrom: 'hook', answerSeconds: 10, hint: 'off', autoNext: 'off' },
       paused: false,
       players: new Map(), // id -> { id, name, color, score, correct, conn, connected, lastSeen }
       rounds: [],
@@ -156,6 +156,7 @@ window.GameEngine = (() => {
       if ([5, 10, 15, 20].includes(Number(s.rounds))) g.rounds = Number(s.rounds);
       if (['choice', 'judge'].includes(s.mode)) g.mode = s.mode;
       if ([10, 15, 20, 30].includes(Number(s.clipSeconds))) g.clipSeconds = Number(s.clipSeconds);
+      if (['hook', 'start', 'random'].includes(s.clipFrom)) g.clipFrom = s.clipFrom;
       if ([10, 20, 30].includes(Number(s.answerSeconds))) g.answerSeconds = Number(s.answerSeconds);
       if (['on', 'off'].includes(s.hint)) g.hint = s.hint;
       if (['on', 'off'].includes(s.autoNext)) g.autoNext = s.autoNext;
@@ -174,7 +175,7 @@ window.GameEngine = (() => {
         const { rounds, warning } = await Songs.buildGame(game.settings.genre, game.settings.rounds, (done, total) => {
           game.loadProgress = { done, total };
           if (game.phase === 'loading') broadcast();
-        });
+        }, { from: game.settings.clipFrom, clip: game.settings.clipSeconds });
         game.rounds = rounds;
         game.message = warning;
       } catch (err) {

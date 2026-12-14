@@ -39,14 +39,22 @@ body { --hit: 2.3rem; min-height: 100dvh; }
 .genres { flex: 1 1 auto; min-height: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-rows: minmax(3.6rem, 1fr); gap: 0.7rem; }
 .genre {
   position: relative; text-align: start;
-  min-height: 3.6rem; padding: 0.5rem 1rem;
+  min-height: 3.6rem; padding: 0.9rem 1.1rem;
   border-radius: var(--r-card); background: var(--card); border: 2px solid transparent;
-  display: flex; flex-direction: column; justify-content: center; gap: 0.15rem;
+  display: flex; flex-direction: column; justify-content: flex-end; gap: 0.15rem;
+  container-type: inline-size;
 }
 .genre:hover { background: var(--card-hi); }
 /* 曲風都是液態玻璃（bg.js 畫），選中的那個有一圈會流光的金邊。沒有玻璃時（增加對比、降低透明度、不支援 WebGL）是半透明卡片，選中的用金色外框 */
 .genre[aria-pressed="true"] { border-color: var(--accent-line); }
-.genre-name { font-family: var(--display); font-size: 1.4rem; font-weight: 600; line-height: 1.25; }
+/* 曲風名稱：沒有打勾後，名稱就是方塊唯一的內容，所以放大、靠左下（像專輯卡片的標題），字級跟著方塊寬度走。
+   宋體大標字距稍微放開，西文（K-POP）不放；字重 700 讓細的宋體橫筆在玻璃上不會糊 */
+.genre-name {
+  font-family: var(--display); font-weight: 700; line-height: 1.15;
+  font-size: clamp(1rem, 10.5cqi, 2.6rem); letter-spacing: 0.06em;
+  text-wrap: balance; font-kerning: normal;
+}
+.genre-name:lang(en), .genre-name.latin { letter-spacing: 0.01em; }
 
 /* 遊戲設定、偏好設定的對話框 */
 .panel { width: min(92vw, 52rem); max-height: 92dvh; }
@@ -64,6 +72,7 @@ body { --hit: 2.3rem; min-height: 100dvh; }
 .more summary::before { content: ""; margin-inline-end: 0.4em; } /* 箭頭圖示和轉動在 common.css */
 .more .options { margin-top: 0; }
 .opt { display: flex; flex-direction: column; gap: 0.35rem; }
+.from-note { width: 0; min-width: 100%; }   /* 說明跟著按鈕的寬度換行，不把這一欄撐寬 */
 .opt-note { font-size: 0.8rem; color: var(--muted); }
 
 /* 偏好設定（大廳「更多設定」與暫停選單共用同一份） */
@@ -88,8 +97,6 @@ kbd { font-size: 0.8rem; } /* 電視上按鍵標示也不小於最小字級 */
 .net-status { text-align: center; font-size: 0.8rem; font-weight: 700; color: var(--muted); }
 .net-status[data-s="online"] { color: var(--good); }
 .net-status[data-s="error"] { color: var(--bad); }
-.join-hint { text-align: center; font-size: 0.85rem; }
-.room-code { font-family: var(--mono); font-size: 1.2rem; letter-spacing: 0.12em; }
 .players-head { display: flex; justify-content: space-between; align-items: baseline; }
 .count { font-weight: 700; font-size: 0.85rem; }
 .lobby-players { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; align-content: flex-start; gap: 0.5rem; flex: 1; min-height: 0; overflow-y: auto; }
@@ -285,29 +292,31 @@ body.has-pad .screen { padding-bottom: 4rem; }
 @media (max-width: 44rem) and (min-height: 30.01rem), (max-width: 64rem) and (min-height: 50rem) {
   .screen { padding: max(1rem, env(safe-area-inset-top)) max(1rem, env(safe-area-inset-right)) max(1rem, env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left)); }
   #lobby.active { gap: 0.8rem; }
-  .lobby-head { gap: 0.6rem; }
+  .lobby-head { gap: 0.6rem 1.2rem; }
+  .lobby-head .btn-ghost { padding-inline: 0.75em; }
   .lobby-head h1 { font-size: 1.3rem; }
-  .head-tools { order: 3; width: 100%; gap: 0.4rem; }
+  .head-tools { gap: 0.4rem; }
   .head-actions { gap: 0.4rem; }
   #start-btn { padding-inline: 1em; }
   .lobby-grid { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto minmax(0, 1fr); grid-template-areas: "join" "ghead" "gbody"; gap: 0.6rem; }
   .join-head { display: none; }   /* 加入區本身就很明顯；標題仍由 aria-labelledby 提供給螢幕閱讀器 */
   .join { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 0.3rem 0.9rem; padding: 0.8rem; }
   .join > * { grid-column: 2; }
-  .qr-card { grid-column: 1; grid-row: 1 / span 2; width: 6.5rem; }
-  .net-status, .join-hint { text-align: start; }
-  .players-head, .lobby-players { grid-column: 1 / -1; }
+  .qr-card { grid-column: 1; grid-row: 1 / span 3; width: 6.5rem; }
+  .net-status { text-align: start; }
   .lobby-players { max-height: 4.6rem; }
   .mine-actions { gap: 0.4rem; }
   .genres { gap: 0.4rem; grid-auto-rows: minmax(2.6rem, auto); }
-  .genre { min-height: 2.6rem; padding: 0.4rem 0.6rem; }
-  .genre-name { font-size: 0.9rem; }
+  .genre { min-height: 2.6rem; padding: 0.5rem 0.7rem; }
+}
+/* 手機直拿寬度放不下一整行：名稱和「全螢幕、開始遊戲」留在第一行，設定那組自己一行（換行剛好落在兩組之間） */
+@media (max-width: 30rem) {
+  .head-tools { order: 3; }
 }
 /* 平板直拿：一欄，但空間大，曲風名稱和 QR Code 用正常大小 */
 @media (min-width: 44.01rem) and (max-width: 64rem) and (min-height: 50rem) {
   .lobby-head h1 { font-size: 1.6rem; }
-  .genre { padding: 0.6rem 1rem; }
-  .genre-name { font-size: 1.3rem; }
+  .genre { padding: 0.9rem 1.1rem; }
   .genres { gap: 0.6rem; }
   .qr-card { width: 8rem; }
 }
@@ -320,13 +329,12 @@ body.has-pad .screen { padding-bottom: 4rem; }
   .lobby-grid { gap: 0.5rem 1rem; }
   .genre-body { gap: 0.4rem; }
   .genres { grid-template-columns: repeat(auto-fill, minmax(6.4rem, 1fr)); gap: 0.4rem; grid-auto-rows: minmax(2.4rem, auto); }
-  .genre { min-height: 2.4rem; padding: 0.3rem 0.6rem; }
-  .genre-name { font-size: 0.9rem; }
+  .genre { min-height: 2.4rem; padding: 0.3rem 0.6rem; justify-content: center; }
+  .genre-name { font-size: 0.95rem; }
   .join { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 0.3rem 0.7rem; padding: 0.6rem; }
   .join > * { grid-column: 2; }
-  .qr-card { grid-column: 1; grid-row: 1 / span 2; width: 5.5rem; }
-  .net-status, .join-hint { text-align: start; }
-  .players-head, .lobby-players { grid-column: 1 / -1; }
+  .qr-card { grid-column: 1; grid-row: 1 / span 3; width: 5.5rem; }
+  .net-status { text-align: start; }
 }
 /* 只有觸控、沒有實體鍵盤的裝置用不到快捷鍵，偏好設定裡就不放 */
 @media (hover: none) and (pointer: coarse) {
@@ -338,15 +346,24 @@ body.has-pad .screen { padding-bottom: 4rem; }
   .lobby-players .empty { display: none; }
   .qr-card { width: 5rem; }
   .join { gap: 0.2rem 0.7rem; }
+}
+/* 對話框：矮的畫面上（手機、小筆電視窗）設定要一頁放得下 */
+@media (max-height: 44rem) {
   .panel { --pad: 0.9rem; }
   .panel[open], .panel .setup-body { gap: 0.6rem; }
   .panel .options { gap: 0.6rem 1rem; }
+  .from-note { display: none; }
+  /* 「完成」放到標題列右邊（像 iOS 表單的「完成」），省一整列的高度 */
+  .panel .dlg-actions { position: absolute; top: calc(var(--pad) - 0.4rem); inset-inline-end: var(--pad); }
+  .panel .dlg-actions .btn-primary { min-height: 2.4rem; padding-block: 0.2em; }
 }
 @media (max-height: 22rem) {
   .lobby-grid { grid-template-columns: minmax(0, 1fr) 13rem; }
   .genres { grid-template-columns: repeat(auto-fill, minmax(5.6rem, 1fr)); }
   .qr-card { width: 4.4rem; }
   .panel { max-height: 96dvh; }
+  .panel .options { gap: 0.35rem 1rem; }
+  .panel .opt { gap: 0.2rem; }
   .panel-title, .panel .prefs-title { font-size: 1rem; }
 }
 }

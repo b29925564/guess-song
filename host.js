@@ -52,7 +52,7 @@
       render(old);
     },
     // 傳給主持人手機的不包含 QR Code 圖片（太大，手機也用不到）
-    extraHostState: (forMod) => (forMod ? { joinUrl, roomCode } : { joinUrl, joinQr, modUrl, modQr, roomCode, netStatus, netError }),
+    extraHostState: (forMod) => (forMod ? { joinUrl } : { joinUrl, joinQr, modUrl, modQr, netStatus, netError }),
     modKey: () => modKey,
   });
   // 保留原本 socket.emit('host:xxx') 的寫法
@@ -205,7 +205,7 @@
     ['yes', '判定歌名對', 'y'],
     ['both', '判定歌名和歌手都對', 'b'],
     ['no', '判定答錯', 'n'],
-    ['invite', '顯示加入代碼', 'i'],
+    ['invite', '邀請玩家', 'i'],
     ['fullscreen', '全螢幕', 'f'],
   ];
   const DEFAULT_KEYS = Object.fromEntries(KEY_ACTIONS.map(([id, , k]) => [id, k]));
@@ -358,8 +358,6 @@
   function openInvite() {
     if (!state) return;
     $('invite-qr').src = state.joinQr;
-    $('invite-code').textContent = state.roomCode;
-    $('invite-url').textContent = state.joinUrl;
     if (!$('invite').open) $('invite').showModal();
   }
 
@@ -569,7 +567,11 @@
 
   // ---------- 音樂播放 ----------
   audio.addEventListener('loadedmetadata', () => {
-    if (pendingSeek > 0 && isFinite(audio.duration) && audio.duration > 40) audio.currentTime = audio.duration * pendingSeek;
+    // 從設定的位置開始，但要留夠「每題播放」的秒數，不會播到一半歌就結束
+    if (pendingSeek > 0 && isFinite(audio.duration)) {
+      const clip = (state && state.settings.clipSeconds) || 30;
+      audio.currentTime = Math.max(0, Math.min(audio.duration * pendingSeek, audio.duration - clip - 0.5));
+    }
     pendingSeek = 0;
   });
   audio.addEventListener('error', () => {
@@ -633,7 +635,7 @@
     $('genres').innerHTML = state.genres.map((g) => {
       const on = g.id === s.genre;
       return `<button class="genre" aria-pressed="${on}" data-id="${esc(g.id)}">
-        <span class="genre-name">${esc(g.name)}</span>
+        <span class="genre-name${/^[\x20-\x7e]+$/.test(g.name) ? ' latin' : ''}">${esc(g.name)}</span>
       </button>`;
     }).join('');
     document.querySelectorAll('.seg[data-key]').forEach((seg) => {
@@ -649,8 +651,6 @@
     if (state.hasMod && !hadMod && $('setup-dialog').open) $('setup-dialog').close(); // 主持人接手後，由主持人的手機設定
     hadMod = state.hasMod;
     if ($('qr').getAttribute('src') !== state.joinQr) $('qr').src = state.joinQr;
-    $('join-url').textContent = state.joinUrl;
-    $('room-code').textContent = state.roomCode;
     const ns = $('net-status');
     ns.dataset.s = state.netStatus;
     ns.innerHTML = state.netStatus === 'online' ? `${icon('check')}已連線，可以加入` : esc(state.netStatus === 'error' ? state.netError : '連線中…');
@@ -701,7 +701,7 @@
       const f = L.done / L.total;
       $('loading-fill').style.transform = `scaleX(${f})`;
       $('loading-bar').setAttribute('aria-valuenow', String(Math.round(f * 100)));
-      $('loading-count').textContent = `搜尋進度 ${L.done} / ${L.total}`;
+      $('loading-count').textContent = `準備進度 ${L.done} / ${L.total}`;
     } else $('loading-count').textContent = '';
     if (entering || !tipShown) {
       tipShown = TIPS[Math.floor(Math.random() * TIPS.length)]();
@@ -733,7 +733,6 @@
     // 暫停選單蓋住整個畫面：後面的東西暫時不能被點到或用 Tab、手把移過去
     for (const el of [document.querySelector('.stage-head'), $('scorebar'), document.querySelector('.deck'), $('reveal'), $('buzz-overlay'), $('countdown')]) el.inert = !!s.paused;
     $('paused-why').textContent = autoPaused ? '切換到別的視窗時，遊戲自動暫停了' : '';
-    $('stage-code').textContent = s.roomCode;
     $('invite-key').textContent = keyName(keymap.invite);
     $('judge-yes').innerHTML = `${icon('check')}歌名對${kb('yes')}`;
     $('judge-both').innerHTML = `${icon('check')}歌名和歌手都對${kb('both')}`;
@@ -805,7 +804,7 @@
     }
     $('skip-btn').innerHTML = `${s.phase === 'reveal' ? '下一題' : '跳過這題'}${kb('skip')}`;
     $('pm-skip').innerHTML = $('skip-btn').innerHTML;
-    $('pm-invite').innerHTML = `加入代碼${kb('invite')}`;
+    $('pm-invite').innerHTML = `邀請玩家${kb('invite')}`;
     renderScorebar();
   }
 

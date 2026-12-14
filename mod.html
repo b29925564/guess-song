@@ -131,6 +131,13 @@
       </div>
     </div>
     <div class="opt">
+      <h3 class="label" id="o-from">從哪裡開始播</h3>
+      <div class="seg" data-key="clipFrom" role="group" aria-labelledby="o-from">
+        <button data-v="hook">精華段落</button><button data-v="start">從頭</button><button data-v="random">隨機</button>
+      </div>
+      <p class="opt-note from-note">線上曲風只有 30 秒試聽片段，「從頭」是片段的開頭</p>
+    </div>
+    <div class="opt">
       <h3 class="label" id="o-mode">作答方式</h3>
       <div class="seg" data-key="mode" role="group" aria-labelledby="o-mode">
         <button data-v="judge">口頭回答，你來判定</button><button data-v="choice">手機四選一</button>
@@ -161,7 +168,6 @@
   <dialog id="m-players" class="m-panel sheet" aria-labelledby="mp-title">
     <h2 id="mp-title" class="panel-title">玩家</h2>
     <ul id="players" class="players" aria-live="polite"></ul>
-    <p class="opt-note">房間代碼 <b id="l-code" class="room-code"></b></p>
     <form method="dialog" class="panel-actions"><button class="btn-primary">完成</button></form>
   </dialog>
 
@@ -174,7 +180,6 @@
           <button data-v="system">跟隨系統</button><button data-v="light">淺色</button><button data-v="dark">深色</button>
         </div>
       </div>
-      <p class="menu-note">玩家的房間代碼 <b id="m-code" class="room-code"></b></p>
     </div>
     <div class="menu-actions">
       <button id="leave-btn" class="btn-ghost leave" type="button">不當主持人</button>

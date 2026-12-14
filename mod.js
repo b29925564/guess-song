@@ -149,7 +149,7 @@
     const st = s.settings;
     $('genres').innerHTML = s.genres.map((g) => {
       const on = g.id === st.genre;
-      return `<button data-id="${esc(g.id)}" aria-pressed="${on}"><span class="g-name">${esc(g.name)}</span></button>`;
+      return `<button data-id="${esc(g.id)}" aria-pressed="${on}"><span class="g-name${/^[\x20-\x7e]+$/.test(g.name) ? ' latin' : ''}">${esc(g.name)}</span></button>`;
     }).join('');
     document.querySelectorAll('#m-setup .seg[data-key]').forEach((seg) => {
       const val = String(st[seg.dataset.key]);
@@ -164,11 +164,10 @@
     $('p-names').textContent = ps.length ? ps.map((p) => p.name).join('、') : '還沒有人加入';
     const how = st.mode === 'choice' ? `手機四選一，作答 ${st.answerSeconds} 秒` : '口頭回答，你來判定';
     const extras = [st.hint === 'on' ? '播到一半顯示歌手' : '', st.autoNext === 'on' ? '自動下一題' : ''].filter(Boolean);
-    $('set-sum').textContent = [`${st.rounds} 題`, `每題 ${st.clipSeconds} 秒`, how, ...extras].join('，');
+    $('set-sum').textContent = [`${st.rounds} 題`, `每題 ${st.clipSeconds} 秒`, { hook: '播精華段落', start: '從頭播', random: '隨機段落' }[st.clipFrom] || '', how, ...extras].join('，');
     $('players').innerHTML = ps.length
       ? ps.map((p) => `<li style="--c:${p.color}"><span class="dot" aria-hidden="true"></span><span class="p-name">${esc(p.name)}</span><button class="btn-ghost" data-kick="${esc(p.id)}" data-name="${esc(p.name)}" aria-label="把 ${esc(p.name)} 移出遊戲">移出</button></li>`).join('')
       : '<li class="empty">還沒有人加入</li>';
-    $('l-code').textContent = s.roomCode || '';
     $('l-error').hidden = !s.error;
     $('l-error').textContent = s.error;
   }
@@ -273,7 +272,6 @@
     if (!s) return;
     $('offline').hidden = true;
     $('bar-title').textContent = inRound(s.phase) ? `第 ${s.round} / ${s.totalRounds} 題 · ${genreOf(s.settings.genre).name}` : '猜歌名';
-    $('m-code').textContent = s.roomCode || '';
     if (s.phase === 'lobby') { show('v-lobby'); renderLobby(s); }
     else if (s.phase === 'loading') {
       show('v-loading');
@@ -284,7 +282,7 @@
         $('ld-fill').style.transform = `scaleX(${L.done / L.total})`;
         $('ld-bar').setAttribute('aria-valuenow', String(Math.round((L.done / L.total) * 100)));
       }
-      $('ld-count').textContent = known ? `搜尋進度 ${L.done} / ${L.total}` : '';
+      $('ld-count').textContent = known ? `準備進度 ${L.done} / ${L.total}` : '';
     } else if (s.phase === 'gameover') {
       show('v-over');
       const top = s.players.filter((p) => p.score === (s.players[0] || {}).score && p.correct === (s.players[0] || {}).correct);

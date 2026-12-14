@@ -99,7 +99,6 @@ window.Songs = (() => {
       artist: r.artistName,
       artwork: (r.artworkUrl100 || '').replace(/100x100bb/, '600x600bb'),
       audioUrl: r.previewUrl,
-      startFraction: 0,
     }));
     return songs;
   }
@@ -119,7 +118,7 @@ window.Songs = (() => {
           artist: m ? m[1].trim() : '',
           artwork: '',
           audioUrl: URL.createObjectURL(f),
-          startFraction: 0.15 + Math.random() * 0.25, // 整首歌從 15%~40% 處開始
+          local: true,
         };
       });
     return localSongs.length;
@@ -175,7 +174,48 @@ window.Songs = (() => {
     artists.forEach((a) => searchItunes(a).catch(() => {}));
   }
 
-  async function buildGame(genreId, roundCount, onProgress = () => {}) {
+  // ---------- 從哪裡開始播 ----------
+  // 精華段落：副歌通常是整首最大聲、最密的地方。解碼整首歌，算每 0.5 秒的音量，
+  // 找出「播放秒數」長度內平均音量最大的一段（避開前 8% 和最後 10%），再往前退 1 秒，從段落交界開始
+  async function findHook(url, clip) {
+    try {
+      const buf = await (await fetch(url)).arrayBuffer();
+      const Ctx = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+      const audio = await new Ctx(1, 22050, 22050).decodeAudioData(buf);
+      const data = audio.getChannelData(0);
+      const step = Math.floor(audio.sampleRate / 2); // 0.5 秒一格
+      const rms = [];
+      for (let i = 0; i + step <= data.length; i += step) {
+        let sum = 0;
+        for (let j = i; j < i + step; j += 8) sum += data[j] * data[j];
+        rms.push(Math.sqrt(sum / (step / 8)));
+      }
+      const win = Math.max(1, Math.round(clip * 2));
+      const lo = Math.floor(rms.length * 0.08), hi = Math.floor(rms.length * 0.9) - win;
+      if (hi <= lo) return 0;
+      const sums = [];
+      let acc = 0;
+      for (let i = lo; i < lo + win; i++) acc += rms[i];
+      sums[lo] = acc;
+      for (let i = lo + 1; i <= hi; i++) { acc += rms[i + win - 1] - rms[i - 1]; sums[i] = acc; }
+      let at = lo;
+      for (let i = lo; i <= hi; i++) if (sums[i] > sums[at]) at = i;
+      // 一樣大聲的幾個起點裡取最早的，才會從段落開頭播
+      while (at > lo && sums[at - 1] >= sums[at] * 0.97) at--;
+      return Math.max(0, (at / 2 - 1) / audio.duration);
+    } catch (e) {
+      return 0.25; // 解不出來（格式不支援等）：大約四分之一處，通常已經進到主歌或副歌
+    }
+  }
+  // 回傳整首歌的比例（0～1）。主機播放時會再確保剩下的長度夠播完
+  async function startOf(song, from, clip) {
+    if (from === 'start') return 0;
+    if (!song.local) return from === 'random' ? Math.random() * Math.max(0, 1 - clip / 30) : 0; // 30 秒試聽片段
+    if (from === 'random') return 0.08 + Math.random() * 0.7;
+    return findHook(song.audioUrl, clip);
+  }
+
+  async function buildGame(genreId, roundCount, onProgress = () => {}, play = { from: 'hook', clip: 30 }) {
     let pool = [];
     let warning = '';
     if (genreId === 'local') {
@@ -207,6 +247,14 @@ window.Songs = (() => {
       const choices = shuffle([song.answer, ...distract.map((s) => s.answer)]);
       return { ...song, choices, correctIndex: choices.indexOf(song.answer) };
     });
+    // 自選音樂的精華段落要解碼整首歌：一首一首來，避免同時佔用太多記憶體
+    let done = 0;
+    const needWork = genreId === 'local' && play.from === 'hook';
+    if (needWork) onProgress(0, rounds.length);
+    for (const r of rounds) {
+      r.startFraction = await startOf(r, play.from, play.clip);
+      if (needWork) onProgress(++done, rounds.length);
+    }
     return { rounds, warning };
   }
 

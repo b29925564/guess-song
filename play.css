@@ -15,15 +15,13 @@ body { --c: var(--accent); user-select: none; -webkit-user-select: none; touch-a
 .join-box h1 { font-family: var(--display); font-size: 1.75rem; font-weight: 900; line-height: 1.25; }
 #join-form { display: flex; flex-direction: column; gap: 0.75rem; }
 .field { display: flex; flex-direction: column; gap: 0.4rem; }
-#name, #room {
+#name {
   width: 100%; min-height: 2.9rem; padding: 0 0.9rem; border-radius: var(--radius);
   border: 2px solid var(--line); background: var(--surface); color: var(--text);
   font: inherit; font-size: max(1rem, 16px); font-weight: 700; user-select: text; -webkit-user-select: text;
 }
-#name::placeholder, #room::placeholder { color: var(--muted); font-weight: 400; }
-#name:focus, #room:focus { outline: none; border-color: var(--accent-line); }
-#room { font-family: var(--mono); letter-spacing: 0.2em; text-transform: uppercase; }
-#room::placeholder { letter-spacing: normal; text-transform: none; font-family: var(--font); }
+#name::placeholder { color: var(--muted); font-weight: 400; }
+#name:focus { outline: none; border-color: var(--accent-line); }
 #join-form .btn-primary { width: 100%; min-height: 2.9rem; margin-top: 0.3rem; }
 .join-status { min-height: 1.4em; text-align: center; color: var(--muted); font-size: 0.9rem; }
 .privacy { color: var(--muted); font-size: 0.8rem; text-align: center; }

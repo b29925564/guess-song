@@ -35,7 +35,6 @@ body { min-height: 100dvh; display: flex; flex-direction: column; }
 .count { font-weight: 700; font-size: 0.9rem; }
 .opt { display: flex; flex-direction: column; gap: 0.4rem; }
 .opt-note { font-size: 0.85rem; color: var(--muted); }
-.room-code { font-family: var(--mono); letter-spacing: 0.12em; color: var(--text); }
 
 /* 曲風 */
 .m-genres { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.6rem; }
@@ -45,7 +44,8 @@ body { min-height: 100dvh; display: flex; flex-direction: column; }
   display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 0.1rem;
 }
 .m-genres button[aria-pressed="true"] { border-color: var(--accent-line); }
-.g-name { font-family: var(--display); font-weight: 600; font-size: 0.95rem; line-height: 1.25; }
+.g-name { font-family: var(--display); font-weight: 700; font-size: 1rem; line-height: 1.2; letter-spacing: 0.06em; text-wrap: balance; }
+.g-name.latin { letter-spacing: 0.01em; }
 .g-desc { display: none; } /* 只留曲風名稱，一頁放得下；歌手範例大螢幕上有 */
 
 /* 遊戲設定、玩家：一行摘要＋按鈕，詳細的開成面板 */
@@ -54,7 +54,17 @@ body { min-height: 100dvh; display: flex; flex-direction: column; }
 .row-sum { font-size: 0.9rem; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 .m-panel { width: min(100% - 1.5rem, 32rem); max-height: 92dvh; }
 .m-panel[open] { display: flex; flex-direction: column; gap: 0.9rem; }
-.m-opts { display: flex; flex-direction: column; gap: 0.8rem; }
+.m-opts { display: flex; flex-wrap: wrap; gap: 0.7rem 1rem; }   /* 放得下就兩個並排，放不下自動一個一行 */
+.m-opts .opt { display: flex; flex-direction: column; gap: 0.3rem; max-width: 100%; }
+.m-opts .opt:has(.opt-note:not(:empty)) { flex-basis: 100%; }
+.m-opts .seg button { padding-inline: 0.7em; }
+.m-panel { position: relative; }
+/* 手機放不下七個設定時（像 iOS 的表單）：標題和「完成」固定，只有選項清單自己捲 */
+#m-setup[open] { overflow: hidden; }
+#m-setup .m-opts { min-height: 0; overflow-y: auto; overscroll-behavior: contain; align-content: flex-start; }
+/* 「完成」放在標題列右邊（像 iOS 表單），省一整列 */
+#m-setup .panel-actions { position: absolute; top: calc(var(--pad) - 0.3rem); inset-inline-end: var(--pad); }
+#m-setup .panel-actions .btn-primary { min-height: 2.75rem; padding-block: 0.2em; }
 .panel-title { font-family: var(--display); font-size: 1.3rem; font-weight: 600; }
 .panel-actions { display: flex; justify-content: flex-end; }
 
@@ -148,7 +158,12 @@ body.big-text .content { padding-bottom: 1rem; }
 }
 
 /* 矮的手機：頁面標題只給螢幕閱讀器（導覽列已經寫了「主持人」），省下一行 */
+@media (max-height: 46rem) {
+  .from-note { display: none; }
+}
 @media (max-height: 40rem) {
+  .m-opts { gap: 0.5rem 0.8rem; }
+  .m-panel[open] { gap: 0.6rem; }
   #l-title { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 }
 
