@@ -43,7 +43,7 @@ window.UI = (() => {
     // 讓瀏覽器的網址列、捲軸和表單控制項跟著變
     let meta = document.querySelector('meta[name="theme-color"]');
     if (!meta) { meta = document.createElement('meta'); meta.name = 'theme-color'; document.head.appendChild(meta); }
-    meta.content = getComputedStyle(root).getPropertyValue('--bg').trim() || '#0c1424';
+    meta.content = getComputedStyle(root).getPropertyValue('--bg').trim() || '#0b0708';
     document.querySelectorAll('[data-appearance]').forEach((seg) => {
       seg.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.v === themePref)));
     });
