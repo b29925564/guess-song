@@ -641,14 +641,12 @@
       const val = String(s[seg.dataset.key]);
       seg.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.v === val)));
     });
-    // 這一局的設定摘要：主持人在手機上改，大螢幕跟著更新
-    $('sum-genre').textContent = genreOf(s.genre).name;
-    const how = s.mode === 'choice' ? `手機四選一，作答 ${s.answerSeconds} 秒` : '口頭回答，主持人判定';
-    const extras = [s.hint === 'on' ? '播到一半顯示歌手' : '', s.autoNext === 'on' ? '自動下一題' : ''].filter(Boolean);
-    $('sum-detail').textContent = [`${s.rounds} 題`, `每題播放 ${s.clipSeconds} 秒`, how, ...extras].join('，');
-    // 主持人狀態只在這裡說一次（role=status）；文字沒變就不重設，免得螢幕閱讀器一直重念
-    const who = state.hasMod ? `${icon('check')}主持人已連線，正在用手機設定` : '';
-    if ($('sum-who').dataset.mod !== String(state.hasMod)) { $('sum-who').dataset.mod = String(state.hasMod); $('sum-who').innerHTML = who; }
+    // 主持人狀態：寫在「用手機當主持人」按鈕上；螢幕閱讀器用隱藏的 status 念一次（文字沒變就不重設）
+    if ($('sum-who').dataset.mod !== String(state.hasMod)) {
+      $('sum-who').dataset.mod = String(state.hasMod);
+      $('sum-who').textContent = state.hasMod ? '主持人已連線，正在用手機設定' : '';
+      $('mod-btn').innerHTML = state.hasMod ? `${icon('check')}主持人已連線` : '用手機當主持人';
+    }
     if (state.hasMod && !hadMod && $('setup-dialog').open) $('setup-dialog').close(); // 主持人接手後，由主持人的手機設定
     hadMod = state.hasMod;
     if ($('qr').getAttribute('src') !== state.joinQr) $('qr').src = state.joinQr;

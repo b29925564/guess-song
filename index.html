@@ -19,9 +19,14 @@
   <main id="app">
     <!-- 大廳 -->
     <section id="lobby" class="screen" aria-labelledby="lobby-title">
+      <!-- 工具列：遊戲名稱在最前面；設定類放一組、主要動作（開始遊戲）放最後面。
+           控制都放在上方，不放在視窗最下面（HIG：macOS 視窗下緣可能被移到螢幕外） -->
       <header class="lobby-head">
-        <div class="titles">
-          <h1 id="lobby-title"><span class="star"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-star"/></svg></span>猜歌名</h1>
+        <h1 id="lobby-title"><span class="star"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-star"/></svg></span>猜歌名</h1>
+        <div class="head-tools" role="group" aria-label="設定">
+          <button id="setup-btn" class="btn-ghost" type="button" aria-haspopup="dialog">遊戲設定</button>
+          <button id="prefs-btn" class="btn-ghost" type="button" aria-haspopup="dialog">偏好設定</button>
+          <button id="mod-btn" class="btn-ghost" type="button" aria-haspopup="dialog">用手機當主持人</button>
         </div>
         <div class="head-actions">
           <button id="fs-btn" class="btn-ghost fs-btn" type="button" hidden>全螢幕</button>
@@ -29,47 +34,36 @@
         </div>
       </header>
       <p id="lobby-error" class="error" role="alert" hidden></p>
+      <p id="sum-who" class="sr-only" role="status"></p>
 
+      <!-- 兩欄：左邊曲風（最重要、放在前面），右邊加入遊戲。兩欄的標題列對齊在同一條線上 -->
       <div class="lobby-grid">
-        <div class="setup">
-          <!-- 這一局的設定：主持人在手機上改，大螢幕跟著顯示 -->
-          <section class="summary" aria-labelledby="sum-label">
-            <h2 id="sum-label" class="label">這一局</h2>
-            <p id="sum-genre" class="sum-genre"></p>
-            <p id="sum-detail" class="sum-detail"></p>
-            <p id="sum-who" class="sum-who" role="status"></p>
-          </section>
-
-          <!-- 曲風一直顯示在畫面上，不收起來 -->
-          <section class="genre-sec setup-body" aria-labelledby="genre-label">
-            <h2 class="label" id="genre-label">曲風</h2>
-            <div id="genres" class="genres" role="group" aria-labelledby="genre-label"></div>
-          </section>
-
-          <!-- 設定都開成對話框，不把畫面撐長：大廳在任何螢幕都不用捲動 -->
-          <div class="setup-actions">
-            <button id="setup-btn" class="btn-ghost" type="button" aria-haspopup="dialog">遊戲設定</button>
-            <button id="prefs-btn" class="btn-ghost" type="button" aria-haspopup="dialog">偏好設定</button>
-            <button id="mod-btn" class="btn-ghost" type="button" aria-haspopup="dialog">用手機當主持人</button>
-            <!-- 自選音樂：檔名取成「歌手 - 歌名.mp3」，只在這台電腦播放，不會上傳 -->
+        <div class="sec-head genre-head">
+          <h2 class="label" id="genre-label">曲風</h2>
+          <!-- 自選音樂：檔名取成「歌手 - 歌名.mp3」，只在這台電腦播放，不會上傳 -->
+          <div class="mine-actions">
             <button id="pick-folder-btn" class="btn-ghost" type="button">選擇音樂資料夾</button>
             <button id="pick-files-btn" class="btn-ghost" type="button">選擇音樂檔</button>
-            <input id="pick-folder" type="file" webkitdirectory multiple hidden>
-            <input id="pick-files" type="file" accept="audio/*,.mp3,.m4a,.wav,.ogg,.flac" multiple hidden>
           </div>
+          <input id="pick-folder" type="file" webkitdirectory multiple hidden>
+          <input id="pick-files" type="file" accept="audio/*,.mp3,.m4a,.wav,.ogg,.flac" multiple hidden>
+        </div>
+        <div class="sec-head join-head"><h2 id="join-title" class="label">加入遊戲</h2></div>
+
+        <div class="genre-body">
+          <div id="genres" class="genres" role="group" aria-labelledby="genre-label"></div>
           <p id="mine-status" class="mine-status" role="status"></p>
         </div>
 
         <aside class="join" aria-labelledby="join-title">
-          <h2 id="join-title" class="sr-only">加入遊戲</h2>
           <div id="qr-card" class="qr-card dim">
             <img id="qr" alt="玩家加入遊戲的 QR Code">
           </div>
           <p id="net-status" class="net-status" data-s="connecting" role="status">連線中…</p>
           <p class="join-hint">房間代碼 <b id="room-code" class="room-code"></b></p>
-          <p id="join-url" class="join-url"></p>
+          <p id="join-url" class="join-url" hidden></p>
           <div class="players-head">
-            <h2 class="label">玩家</h2>
+            <h3 class="label">玩家</h3>
             <span id="player-count" class="count">0 人</span>
           </div>
           <ul id="lobby-players" class="lobby-players" aria-live="polite"></ul>

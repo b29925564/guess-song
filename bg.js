@@ -1,6 +1,6 @@
 /* 背景與液態玻璃（主機、玩家、主持人三個畫面共用）
    - 背景：紅綠兩色的絲緞慢慢起伏，皺褶上有金色光澤，加上一直亮著、不時閃得更亮的金粉
-   - 液態玻璃：直接放在背景上的膠囊按鈕（.btn-primary、.btn-ghost），由 shader 畫出
+   - 液態玻璃：直接放在背景上的膠囊按鈕（.btn-primary、.btn-ghost）和選中的曲風，由 shader 畫出
      玻璃的折射、色散、邊緣高光和落影；按鈕本身變透明，只負責字和點擊範圍
    - 玻璃後面的亮度會被限制：淺色字的玻璃不會亮到讓字低於 5:1，深色字的玻璃（淺色模式、金色按鈕）不會暗到讓字低於 5.9:1
    - 用 WebGL 分兩次畫：背景用低解析度畫再放大，玻璃用螢幕的實際解析度畫（放大畫面也清楚）；最多 30 fps；畫面切走時停住
@@ -15,6 +15,8 @@
   const lessGlass = mq('(prefers-reduced-transparency: reduce)');
   const lessMotion = mq('(prefers-reduced-motion: reduce)');
   const MAX = 16;   // 一個畫面最多幾片玻璃
+  // 畫成玻璃的元素：直接放在背景上的按鈕，以及選中的曲風（選中＝變成玻璃，其他曲風是半透明卡片）
+  const GLASS_SEL = '.btn-primary, .btn-ghost, .genre[aria-pressed="true"], .m-genres button[aria-pressed="true"]';
 
   // 分兩次畫：
   // 1. SCENE：絲緞和金粉很柔和，用低解析度畫進一張材質（省電）
@@ -273,7 +275,8 @@ void main() {
             R.set([(b.left + b.width / 2) * px, h - (b.top + b.height / 2) * px, b.width / 2 * px, b.height / 2 * px], n * 4);
             const rad = parseFloat(getComputedStyle(el).borderTopLeftRadius) || 0;
             const kind = el.classList.contains('btn-primary') ? (el.disabled ? 2 : 1) : 0;
-            K.set([Math.min(rad, b.height / 2) * px, kind, el === hot ? hotAmt : 0], n * 3);
+            const on = el.getAttribute('aria-pressed') === 'true' ? 0.8 : 0;   // 選中的曲風：亮邊亮一點，看得出是選中的
+            K.set([Math.min(rad, b.height / 2) * px, kind, Math.max(on, el === hot ? hotAmt : 0)], n * 3);
             n++;
           }
         }
@@ -311,7 +314,7 @@ void main() {
     return true;
   }
   function refresh() {
-    const next = glassOn() ? [...document.querySelectorAll('.btn-primary, .btn-ghost')].filter(onBackground) : [];
+    const next = glassOn() ? [...document.querySelectorAll(GLASS_SEL)].filter(onBackground) : [];
     for (const el of targets) if (!next.includes(el)) el.classList.remove('lg');
     for (const el of next) if (!el.classList.contains('lg')) el.classList.add('lg');
     targets = next;
