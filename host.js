@@ -102,14 +102,21 @@
   const store = {
     get(k, d) { try { const v = localStorage.getItem(k); return v === null ? d : v; } catch (e) { return d; } },
     set(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* */ } },
+    remove(k) { try { localStorage.removeItem(k); } catch (e) { /* */ } },
+    json(k) { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } },
   };
-  let sfxOn = store.get('gsp-sfx', '1') === '1';
-  let volume = Number(store.get('gsp-volume', '1'));
+  // 音量只調「相對大小」：最終音量由系統音量決定（HIG：音樂和音效分開調，讓玩家自己平衡）
+  let musicVol = Number(store.get('gsp-volume', '1'));
+  let sfxVol = Number(store.get('gsp-sfx-vol', store.get('gsp-sfx', '1') === '0' ? '0' : '0.6'));
   let textScale = store.get('gsp-ts', '1');
+  let motionPref = store.get('gsp-motion', 'system');
 
+  function pressSeg(seg, val) {
+    seg.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.v === val)));
+  }
   function applyTextScale() {
     document.documentElement.style.setProperty('--ts', textScale);
-    $('text-size').querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.v === textScale)));
+    pressSeg($('text-size'), textScale);
   }
   $('text-size').addEventListener('click', (e) => {
     const b = e.target.closest('button');
@@ -120,18 +127,37 @@
   });
   applyTextScale();
 
-  function applySound() {
-    audio.volume = Math.max(0, Math.min(1, volume));
-    $('volume').value = String(volume);
-    $('volume').setAttribute('aria-valuetext', `${Math.round(volume * 100)}%`);
-    $('sfx-btn').setAttribute('aria-pressed', String(sfxOn));
-    $('sfx-btn').textContent = sfxOn ? '音效：開' : '音效：關';
+  // 動態效果：預設跟隨系統的「減少動態效果」；主機常接在共用的電視上，所以也能在這裡直接減少
+  function applyMotion() {
+    document.documentElement.classList.toggle('rm', motionPref === 'reduce');
+    pressSeg($('motion'), motionPref);
   }
-  $('volume').addEventListener('input', (e) => { volume = Number(e.target.value); store.set('gsp-volume', String(volume)); applySound(); });
-  $('sfx-btn').addEventListener('click', () => { sfxOn = !sfxOn; store.set('gsp-sfx', sfxOn ? '1' : '0'); applySound(); });
+  $('motion').addEventListener('click', (e) => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    motionPref = b.dataset.v;
+    store.set('gsp-motion', motionPref);
+    applyMotion();
+  });
+  applyMotion();
+
+  const pct = (v) => `${Math.round(v * 100)}%`;
+  function applySound() {
+    audio.volume = Math.max(0, Math.min(1, musicVol));
+    $('music-vol').value = String(musicVol);
+    $('music-vol').setAttribute('aria-valuetext', pct(musicVol));
+    $('sfx-vol').value = String(sfxVol);
+    $('sfx-vol').setAttribute('aria-valuetext', sfxVol > 0 ? pct(sfxVol) : '關閉');
+  }
+  $('music-vol').addEventListener('input', (e) => { musicVol = Number(e.target.value); store.set('gsp-volume', String(musicVol)); applySound(); });
+  $('sfx-vol').addEventListener('input', (e) => { sfxVol = Number(e.target.value); store.set('gsp-sfx-vol', String(sfxVol)); applySound(); });
+  $('sfx-vol').addEventListener('change', () => { ensureCtx(); sfx.correct(); }); // 放開時播一聲，聽得出大小
   applySound();
 
-  // ---------- 音效（一定搭配畫面上的文字與手機震動） ----------
+  // 遊戲音樂是題目本身，不是背景音樂：iPad 當主機時，靜音開關打開也要能播（Safari 16.4+）
+  try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) { /* */ }
+
+  // ---------- 音效（一定搭配畫面上的文字；手機上搭配震動） ----------
   let actx = null;
   function ensureCtx() {
     if (!actx) {
@@ -141,13 +167,13 @@
     if (actx && actx.state === 'suspended') actx.resume();
   }
   function tone(freqs, dur = 0.12, type = 'square', vol = 0.12) {
-    if (!actx || !sfxOn) return;
+    if (!actx || sfxVol <= 0) return;
     let t = actx.currentTime;
     for (const f of freqs) {
       const o = actx.createOscillator();
       const g = actx.createGain();
       o.type = type; o.frequency.value = f;
-      g.gain.setValueAtTime(vol * Math.max(0.2, volume), t);
+      g.gain.setValueAtTime(vol * sfxVol * 1.6, t);
       g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
       o.connect(g).connect(actx.destination);
       o.start(t); o.stop(t + dur);
@@ -160,6 +186,60 @@
     wrong: () => tone([220, 160], 0.22, 'sawtooth', 0.12),
     tick: () => tone([1000], 0.05, 'sine', 0.08),
   };
+
+  // ---------- 快捷鍵：單鍵、可以重新指定（Esc 固定是暫停／設定選單） ----------
+  const KEY_ACTIONS = [
+    ['pause', '暫停／繼續', 'p'],
+    ['skip', '跳過這題', 's'],
+    ['next', '公布答案後：下一題', 'Enter'],
+    ['yes', '主持人判定：答對', 'y'],
+    ['no', '主持人判定：答錯', 'n'],
+    ['invite', '顯示加入代碼', 'i'],
+    ['fullscreen', '全螢幕', 'f'],
+  ];
+  const DEFAULT_KEYS = Object.fromEntries(KEY_ACTIONS.map(([id, , k]) => [id, k]));
+  let keymap = { ...DEFAULT_KEYS, ...(store.json('gsp-keys') || {}) };
+  let capturing = null;
+  const normKey = (e) => (e.key.length === 1 ? e.key.toLowerCase() : e.key);
+  const keyName = (k) => (k === ' ' ? '空白鍵' : k.length === 1 ? k.toUpperCase() : k);
+  const kb = (act) => `<kbd>${esc(keyName(keymap[act]))}</kbd>`;
+
+  function renderKeymap() {
+    $('keymap').innerHTML = KEY_ACTIONS.map(([id, label]) => `
+      <li><span id="km-${id}">${label}</span>
+        <button class="key-btn" id="kb-${id}" data-act="${id}" aria-labelledby="km-${id} kb-${id}" aria-pressed="${capturing === id}">${capturing === id ? '請按新按鍵…' : kb(id)}</button></li>`).join('');
+  }
+  $('keymap').addEventListener('click', (e) => {
+    const b = e.target.closest('.key-btn');
+    if (!b) return;
+    capturing = capturing === b.dataset.act ? null : b.dataset.act;
+    renderKeymap();
+    $(`kb-${b.dataset.act}`).focus();
+  });
+  $('keys-reset').addEventListener('click', () => {
+    keymap = { ...DEFAULT_KEYS };
+    store.remove('gsp-keys');
+    capturing = null;
+    renderKeymap();
+    if (state) render(state);
+  });
+  function captureKey(e) {
+    e.preventDefault();
+    e.stopPropagation();
+    const act = capturing;
+    if (e.key === 'Escape' || e.key === 'Tab') { capturing = null; renderKeymap(); $(`kb-${act}`).focus(); return; }
+    if (e.ctrlKey || e.metaKey || e.altKey || ['Shift', 'Control', 'Alt', 'Meta', 'CapsLock'].includes(e.key)) return;
+    const k = normKey(e);
+    const clash = Object.keys(keymap).find((a) => a !== act && keymap[a] === k);
+    if (clash) keymap[clash] = keymap[act]; // 撞到別的動作就互換
+    keymap[act] = k;
+    store.set('gsp-keys', JSON.stringify(keymap));
+    capturing = null;
+    renderKeymap();
+    $(`kb-${act}`).focus();
+    if (state) render(state);
+  }
+  renderKeymap();
 
   // ---------- 通知：不會自己消失 ----------
   function notify(msg) {
@@ -203,25 +283,217 @@
   $('judge-yes').addEventListener('click', () => socket.emit('host:judge', true));
   $('judge-no').addEventListener('click', () => socket.emit('host:judge', false));
   $('unlock-btn').addEventListener('click', () => { ensureCtx(); $('unlock').hidden = true; syncAudio(true); });
+  $('invite-btn').addEventListener('click', openInvite);
+  // 暫停選單蓋住整個畫面，所以必要的動作在選單裡也都有
+  $('pm-invite').addEventListener('click', openInvite);
+  $('pm-skip').addEventListener('click', () => { autoPaused = false; socket.emit('host:skip'); });
+  $('pm-end').addEventListener('click', () => $('end-btn').click());
 
+  let autoPaused = false;
+  const canPause = () => !!state && ['countdown', 'playing', 'answering', 'reveal'].includes(state.phase);
   function togglePause() {
     if (!state) return;
-    socket.emit(state.paused ? 'host:resume' : 'host:pause');
+    if (state.paused) { autoPaused = false; socket.emit('host:resume'); } else if (canPause()) socket.emit('host:pause');
   }
 
-  // 鍵盤快捷鍵：焦點在按鈕或輸入框時不攔截，避免蓋掉系統與瀏覽器的按鍵行為
-  document.addEventListener('keydown', (e) => {
-    if (!state || e.ctrlKey || e.metaKey || e.altKey) return;
-    if (e.target.closest && e.target.closest('button, input, select, textarea, a')) return;
-    const k = e.key.toLowerCase();
-    if (state.phase === 'answering' && state.settings.mode === 'judge' && !state.lastResult) {
-      if (k === 'y') socket.emit('host:judge', true);
-      if (k === 'n') socket.emit('host:judge', false);
-    }
-    if (k === 'p' && ['countdown', 'playing', 'reveal'].includes(state.phase)) togglePause();
-    if (k === 's' && ['countdown', 'playing', 'answering', 'reveal'].includes(state.phase)) socket.emit('host:skip');
-    if ((k === 'enter' || k === ' ') && state.phase === 'reveal') { e.preventDefault(); socket.emit('host:skip'); }
+  // 切換到別的視窗或分頁時自動暫停，回來由主持人按「繼續遊戲」（HIG：離開時暫停、回來接著玩）
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden && canPause() && !state.paused) { autoPaused = true; socket.emit('host:pause'); }
   });
+
+  // ---------- 邀請：遊戲中也看得到加入代碼 ----------
+  function openInvite() {
+    if (!state) return;
+    $('invite-qr').src = state.joinQr;
+    $('invite-code').textContent = state.roomCode;
+    $('invite-url').textContent = state.joinUrl;
+    if (!$('invite').open) $('invite').showModal();
+  }
+
+  // ---------- 全螢幕：由玩家自己決定進出 ----------
+  const fsSupported = !!(document.fullscreenEnabled && document.documentElement.requestFullscreen);
+  function toggleFullscreen() {
+    if (!fsSupported) return;
+    if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+    else document.documentElement.requestFullscreen().catch(() => {});
+  }
+  function renderFsButtons() {
+    document.querySelectorAll('.fs-btn').forEach((b) => {
+      b.hidden = !fsSupported;
+      b.innerHTML = `${document.fullscreenElement ? '結束全螢幕' : '全螢幕'}${kb('fullscreen')}`;
+    });
+  }
+  document.querySelectorAll('.fs-btn').forEach((b) => b.addEventListener('click', toggleFullscreen));
+  document.addEventListener('fullscreenchange', renderFsButtons);
+  renderFsButtons();
+
+  // ---------- Esc／手把選單鍵：暫停並打開設定（大廳裡打開「更多設定」）；返回鍵：關閉 ----------
+  function menuAction() {
+    if (!state) return;
+    if ($('invite').open) { $('invite').close(); return; }
+    if (state.phase === 'lobby') {
+      const more = $('more');
+      more.open = !more.open;
+      more.querySelector('summary').focus();
+      if (more.open) more.scrollIntoView({ block: 'nearest' });
+      return;
+    }
+    if (state.paused || canPause()) togglePause();
+  }
+  function backAction() {
+    if ($('invite').open) { $('invite').close(); return; }
+    if (capturing) { const a = capturing; capturing = null; renderKeymap(); $(`kb-${a}`).focus(); return; }
+    if (state && state.paused) { togglePause(); return; }
+    if (state && state.phase === 'lobby' && $('more').open) { $('more').open = false; $('more').querySelector('summary').focus(); }
+  }
+
+  function runAction(act) {
+    const s = state;
+    if (!s) return false;
+    const inRound = ['countdown', 'playing', 'answering', 'reveal'].includes(s.phase);
+    const judging = s.phase === 'answering' && s.settings.mode === 'judge' && !s.lastResult && !s.paused;
+    switch (act) {
+      case 'pause': if (s.paused || canPause()) { togglePause(); return true; } return false;
+      case 'skip': if (inRound) { socket.emit('host:skip'); return true; } return false;
+      case 'next': if (s.phase === 'reveal') { socket.emit('host:skip'); return true; } return false;
+      case 'yes': if (judging) { socket.emit('host:judge', true); return true; } return false;
+      case 'no': if (judging) { socket.emit('host:judge', false); return true; } return false;
+      case 'invite': if (s.phase !== 'loading') { openInvite(); return true; } return false;
+      case 'fullscreen': toggleFullscreen(); return true;
+      default: return false;
+    }
+  }
+
+  // 鍵盤：不蓋掉系統與瀏覽器的組合鍵；焦點在按鈕上時，Enter／空白鍵交給那個按鈕
+  document.addEventListener('keydown', (e) => {
+    if (capturing) { captureKey(e); return; }
+    if (e.ctrlKey || e.metaKey || e.altKey || e.isComposing) return;
+    const t = e.target;
+    if (t.closest && t.closest('textarea, select, input:not([type=range])')) return;
+    if (e.key === 'Escape') {
+      if ($('invite').open) return; // 對話框自己會關
+      e.preventDefault();
+      menuAction();
+      return;
+    }
+    const k = normKey(e);
+    if ((k === 'Enter' || k === ' ') && t.closest && t.closest('button, summary, a, input')) return;
+    if (t.type === 'range' && k.startsWith('Arrow')) return;
+    const act = Object.keys(keymap).find((a) => keymap[a] === k);
+    if (act && !$('invite').open && runAction(act)) e.preventDefault();
+  });
+
+  // ---------- 遊戲手把（Gamepad API）：鍵位照平台慣例 ----------
+  // A 啟動、B 返回、方向鍵／左搖桿移動選取、選單鍵暫停或打開設定；Home 鍵留給系統
+  const PAD_GLYPHS = [
+    [/xbox|xinput|045e/i, { a: 'A', b: 'B', menu: '☰' }],
+    [/playstation|dualshock|dualsense|054c/i, { a: '✕', b: '○', menu: 'OPTIONS' }],
+    [/nintendo|pro controller|057e/i, { a: 'B', b: 'A', menu: '＋' }], // 任天堂手把下方鍵印的是 B
+  ];
+  let padIndex = -1;
+  const padPrev = [];
+  let padRepeatAt = 0;
+  let padLoopOn = false;
+  const glyphsFor = (pad) => (PAD_GLYPHS.find(([re]) => re.test(pad.id)) || [null, { a: '下方鍵', b: '右方鍵', menu: '選單鍵' }])[1];
+  function renderPadHint() {
+    const pads = navigator.getGamepads ? [...navigator.getGamepads()].filter(Boolean) : [];
+    const pad = pads.find((p) => p.index === padIndex) || pads[0];
+    const hint = $('pad-hint');
+    hint.hidden = !pad;
+    document.body.classList.toggle('has-pad', !!pad);
+    if (!pad) return;
+    const g = glyphsFor(pad);
+    hint.innerHTML = `<span><b>${g.a}</b> 選擇</span><span><b>${g.b}</b> 返回</span><span><b>${g.menu}</b> 暫停／設定</span><span><b>方向鍵</b> 移動</span>`;
+  }
+  function focusableEls() {
+    const scope = $('invite').open ? $('invite') : document;
+    return [...scope.querySelectorAll('button, summary, input[type=range]')].filter((el) => {
+      if (el.disabled || !el.getClientRects().length) return false;
+      if (el.closest('[hidden], .screen:not(.active)')) return false;
+      if (el.tagName !== 'SUMMARY' && el.closest('details:not([open])')) return false;
+      return true;
+    });
+  }
+  function moveFocus(dx, dy) {
+    const els = focusableEls();
+    if (!els.length) return;
+    const cur = document.activeElement;
+    if (cur && cur.type === 'range' && dx) { // 滑桿：左右調整數值
+      cur.value = String(Number(cur.value) + dx * Number(cur.step || 0.05));
+      cur.dispatchEvent(new Event('input', { bubbles: true }));
+      return;
+    }
+    if (!cur || !els.includes(cur)) { els[0].focus(); return; }
+    const r = cur.getBoundingClientRect();
+    const cx = r.left + r.width / 2; const cy = r.top + r.height / 2;
+    let best = null; let bestScore = Infinity;
+    for (const el of els) {
+      if (el === cur) continue;
+      const q = el.getBoundingClientRect();
+      const ex = q.left + q.width / 2 - cx; const ey = q.top + q.height / 2 - cy;
+      const along = ex * dx + ey * dy;
+      if (along <= 1) continue;
+      const score = along + Math.abs(dx ? ey : ex) * 2.5;
+      if (score < bestScore) { bestScore = score; best = el; }
+    }
+    if (best) { best.focus(); best.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }
+  }
+  function padPress(i) {
+    if (i === 0) {
+      const el = document.activeElement;
+      if (el && focusableEls().includes(el)) el.click(); else moveFocus(0, 1);
+    }
+    if (i === 1) backAction();
+    if (i === 9) menuAction();
+  }
+  function padLoop() {
+    const pads = [...navigator.getGamepads()].filter(Boolean);
+    if (!pads.length) { padLoopOn = false; renderPadHint(); return; }
+    const t = performance.now();
+    for (const pad of pads) {
+      const prev = padPrev[pad.index] || { buttons: [], dir: null };
+      const down = pad.buttons.map((b) => b.pressed);
+      const ax = pad.axes[0] || 0; const ay = pad.axes[1] || 0;
+      const dir = down[12] || ay < -0.6 ? [0, -1] : down[13] || ay > 0.6 ? [0, 1]
+        : down[14] || ax < -0.6 ? [-1, 0] : down[15] || ax > 0.6 ? [1, 0] : null;
+      const used = dir || down.some((d, i) => d && !prev.buttons[i]);
+      if (used && padIndex !== pad.index) { padIndex = pad.index; renderPadHint(); } // 提示跟著正在用的那支手把
+      [0, 1, 9].forEach((i) => { if (down[i] && !prev.buttons[i]) padPress(i); });
+      if (dir && (!prev.dir || t >= padRepeatAt)) {
+        moveFocus(dir[0], dir[1]);
+        padRepeatAt = t + (prev.dir ? 140 : 380);
+      }
+      padPrev[pad.index] = { buttons: down, dir };
+    }
+    requestAnimationFrame(padLoop);
+  }
+  window.addEventListener('gamepadconnected', (e) => {
+    padIndex = e.gamepad.index;
+    renderPadHint();
+    if (!padLoopOn) { padLoopOn = true; requestAnimationFrame(padLoop); }
+  });
+  window.addEventListener('gamepaddisconnected', () => { padIndex = -1; renderPadHint(); });
+
+  // ---------- 系統媒體鍵與控制中心：維持原本的意思，也不透露歌名 ----------
+  const ms = 'mediaSession' in navigator ? navigator.mediaSession : null;
+  if (ms) {
+    const on = (a, fn) => { try { ms.setActionHandler(a, fn); } catch (e) { /* 不支援的動作 */ } };
+    on('play', () => { if (state && state.paused) togglePause(); });
+    on('pause', () => { if (state && !state.paused && canPause()) togglePause(); });
+    on('nexttrack', () => runAction('skip'));
+  }
+  let lastMetaKey = '';
+  function updateMediaMeta() {
+    if (!ms || typeof MediaMetadata === 'undefined' || !state) return;
+    const s = state;
+    const r = s.phase === 'reveal' && s.reveal;
+    const key = r ? `r${s.round}` : `q${s.round}`;
+    if (key === lastMetaKey) return;
+    lastMetaKey = key;
+    ms.metadata = r
+      ? new MediaMetadata({ title: r.title, artist: r.artist || '', album: '猜歌名派對', artwork: r.artwork ? [{ src: r.artwork, sizes: '600x600' }] : [] })
+      : new MediaMetadata({ title: s.round ? `第 ${s.round} 題` : '猜歌名派對', artist: '猜猜看是哪首歌', album: '猜歌名派對' });
+  }
 
   // ---------- 自選音樂 ----------
   $('pick-folder-btn').addEventListener('click', () => $('pick-folder').click());
@@ -298,7 +570,7 @@
     fadeTimer = setInterval(() => {
       if (!state || state.phase !== 'reveal' || state.paused) { clearInterval(fadeTimer); applySound(); return; }
       const t = (Date.now() - start) / 1000;
-      if (t > 6) audio.volume = Math.max(0, volume * (1 - (t - 6) / 3));
+      if (t > 6) audio.volume = Math.max(0, musicVol * (1 - (t - 6) / 3));
       if (t > 9) { audio.pause(); clearInterval(fadeTimer); applySound(); }
     }, 100);
   }
@@ -344,6 +616,46 @@
     const err = $('lobby-error');
     err.hidden = !state.error;
     err.textContent = state.error;
+
+    // 記住大廳設定，下次打開沿用（自選音樂的檔案不會保留，所以不記這個曲風）
+    const keep = { ...s };
+    if (keep.genre === 'local') keep.genre = (store.json(SETTINGS_KEY) || {}).genre || 'mandopop';
+    store.set(SETTINGS_KEY, JSON.stringify(keep));
+    // 選好曲風就先在背景抓歌
+    const pk = `${s.genre}:${s.rounds}`;
+    if (pk !== prepKey) {
+      prepKey = pk;
+      clearTimeout(prepTimer);
+      prepTimer = setTimeout(() => Songs.prepare(s.genre, s.rounds), 700);
+    }
+  }
+  const SETTINGS_KEY = 'gsp-settings';
+  let prepKey = '';
+  let prepTimer = 0;
+
+  // ---------- 準備中：看得到進度，順便給提示 ----------
+  const TIPS = [
+    () => '越早搶答，答對時加的分越多。',
+    () => '答錯會扣 50 分，而且這題不能再搶，沒把握可以先等一下。',
+    () => `按 ${keyName(keymap.pause)} 或 Esc 可以暫停，暫停選單裡可以調音量和文字大小。`,
+    () => '遊戲進行中也能加入：按上方的「加入代碼」就會顯示 QR Code。',
+    () => '在「更多設定」可以把作答時間調長，或打開歌手提示。',
+  ];
+  let tipShown = '';
+  function renderLoading(entering) {
+    const L = state.loading;
+    const known = !!(L && L.total);
+    $('loading-bar').hidden = !known; // 不知道要多久時只轉黑膠（不確定進度），知道時才顯示進度條
+    if (known) {
+      const f = L.done / L.total;
+      $('loading-fill').style.transform = `scaleX(${f})`;
+      $('loading-bar').setAttribute('aria-valuenow', String(Math.round(f * 100)));
+      $('loading-count').textContent = `已找到 ${L.done} / ${L.total} 位歌手的歌`;
+    } else $('loading-count').textContent = '';
+    if (entering || !tipShown) {
+      tipShown = TIPS[Math.floor(Math.random() * TIPS.length)]();
+      $('loading-tip').textContent = `小提示：${tipShown}`;
+    }
   }
 
   function renderScorebar() {
@@ -364,10 +676,17 @@
     $('round-total').textContent = s.totalRounds;
     $('genre-chip').textContent = genreOf(s.settings.genre).name;
 
-    const canPause = ['countdown', 'playing', 'reveal'].includes(s.phase);
-    $('pause-btn').disabled = !canPause && !s.paused;
-    $('pause-btn').textContent = s.paused ? '繼續' : '暫停';
+    $('pause-btn').disabled = !canPause() && !s.paused;
+    $('pause-btn').innerHTML = `${s.paused ? '繼續' : '暫停'}${kb('pause')}`;
+    $('pause-btn').title = '也可以按 Esc';
     $('paused-overlay').hidden = !s.paused;
+    // 暫停選單蓋住整個畫面：後面的東西暫時不能被點到或用 Tab、手把移過去
+    for (const el of [document.querySelector('.stage-head'), $('scorebar'), document.querySelector('.deck'), $('reveal'), $('buzz-overlay'), $('countdown')]) el.inert = !!s.paused;
+    $('paused-why').textContent = autoPaused ? '切換到別的視窗時，遊戲自動暫停了。' : '';
+    $('stage-code').textContent = s.roomCode;
+    $('invite-key').textContent = keyName(keymap.invite);
+    $('judge-yes').innerHTML = `✓ 答對${kb('yes')}`;
+    $('judge-no').innerHTML = `✕ 答錯${kb('no')}`;
 
     $('record').classList.toggle('playing', ['playing', 'answering'].includes(s.phase) && !s.paused);
     $('record').classList.toggle('paused', s.phase === 'answering');
@@ -428,8 +747,11 @@
         who.textContent = '這題沒有人答對';
       }
       $('next-label').textContent = s.round >= s.totalRounds ? '看排名' : '下一題';
+      $('next-key').innerHTML = kb('next');
     }
-    $('skip-btn').textContent = s.phase === 'reveal' ? '下一題' : '跳過這題';
+    $('skip-btn').innerHTML = `${s.phase === 'reveal' ? '下一題' : '跳過這題'}${kb('skip')}`;
+    $('pm-skip').innerHTML = $('skip-btn').innerHTML;
+    $('pm-invite').innerHTML = `加入代碼${kb('invite')}`;
     renderScorebar();
   }
 
@@ -449,8 +771,12 @@
   function render(old) {
     const s = state;
     const phase = s.phase;
+    // 偏好設定只有一份：暫停時搬進暫停選單，其他時候放在大廳的「更多設定」
+    const prefsHome = s.paused && phase !== 'lobby' ? $('prefs-pause') : $('prefs-home');
+    if ($('prefs').parentElement !== prefsHome) prefsHome.appendChild($('prefs'));
+
     if (phase === 'lobby') { showScreen('lobby'); renderLobby(); }
-    else if (phase === 'loading') showScreen('loading');
+    else if (phase === 'loading') { showScreen('loading'); renderLoading(prevPhase !== 'loading'); }
     else if (phase === 'gameover') { showScreen('gameover'); renderGameover(); }
     else { showScreen('stage'); renderStage(); }
 
@@ -463,7 +789,21 @@
     if (lr && lrKey !== prevLastResultKey && lr.type !== 'correct') sfx.wrong();
     prevLastResultKey = lrKey;
 
+    // 通知不會自己計時消失；但它說的事情過去了（遊戲狀態改變）就收起來，不留過時的訊息
     if (s.message && (!old || old.message !== s.message)) notify(s.message);
+    else if (!s.message && old && old.message) $('notice').hidden = true;
+
+    // 焦點跟著畫面走，鍵盤和手把不會迷路
+    const was = old || {};
+    if (s.paused && !was.paused) $('resume-btn').focus({ preventScroll: true });
+    else if (!s.paused && was.paused && phase !== 'lobby') $('pause-btn').focus({ preventScroll: true });
+    else if (phase === 'reveal' && was.phase !== 'reveal') $('next-btn').focus({ preventScroll: true });
+    else if (phase === 'gameover' && was.phase !== 'gameover') $('again-btn').focus({ preventScroll: true });
+
+    // 存檔：重新整理或關掉再開，可以從同一題接著玩
+    const snap = engine.snapshot();
+    if (snap) store.set(SAVE_KEY, JSON.stringify(snap)); else if (phase === 'lobby') store.remove(SAVE_KEY);
+    updateMediaMeta();
     prevPhase = phase;
     syncAudio();
     startTicker();
@@ -512,6 +852,14 @@
     loop();
   }
 
+  // ---------- 開啟：先接回上一局；沒有的話套用上次的大廳設定 ----------
+  const SAVE_KEY = 'gsp-save';
+  const restored = engine.restore(store.json(SAVE_KEY));
+  if (!restored) {
+    store.remove(SAVE_KEY);
+    const saved = store.json(SETTINGS_KEY);
+    if (saved) engine.host('settings', saved);
+  }
   startPeer();
   engine.host('refresh');
 })();

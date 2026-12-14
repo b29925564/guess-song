@@ -9,6 +9,9 @@ window.GameEngine = (() => {
   // 每個顏色上的深色字對比都 ≥ 7:1，畫面上也一定和玩家名字一起出現，不單靠顏色辨識。
   const PLAYER_COLORS = ['#5cc8ff', '#b4a5ff', '#ff8fc4', '#ffa65c', '#3fd4c2', '#e2b8ff',
     '#a8d4ec', '#f2b680', '#d7a3b4', '#b9c7a0'];
+  // 給螢幕閱讀器與語音控制用的顏色名稱（玩家可以自己選顏色）
+  const COLOR_NAMES = ['天藍', '薰衣草紫', '粉紅', '橘', '青綠', '淡紫', '霧藍', '杏色', '玫瑰灰', '橄欖綠'];
+  const SAVE_MAX_AGE = 3 * 60 * 60 * 1000;
 
   function create({ onHostState, extraHostState }) {
     const game = {
@@ -30,10 +33,17 @@ window.GameEngine = (() => {
       timer: null,
       roundWinner: null,
       roundPoints: 0,
+      loadProgress: null, // { done, total }
     };
 
-    const clearTimer = () => { if (game.timer) clearTimeout(game.timer); game.timer = null; };
-    const after = (ms, fn) => { clearTimer(); game.timer = setTimeout(() => { game.timer = null; fn(); }, ms); };
+    const clearTimer = () => { if (game.timer) clearTimeout(game.timer); game.timer = null; game.timerFn = null; };
+    // 記下計時器什麼時候到、到了要做什麼，暫停時才能保留剩下的時間
+    const after = (ms, fn) => {
+      clearTimer();
+      game.timerEndsAt = Date.now() + ms;
+      game.timerFn = fn;
+      game.timer = setTimeout(() => { game.timer = null; game.timerFn = null; fn(); }, ms);
+    };
     const clipMs = () => game.settings.clipSeconds * 1000;
     const answerMs = () => game.settings.answerSeconds * 1000;
     const current = () => game.rounds[game.roundIndex] || null;
@@ -71,6 +81,8 @@ window.GameEngine = (() => {
         serverNow: Date.now(),
         message: game.message,
         error: game.error,
+        loading: game.phase === 'loading' ? game.loadProgress : null,
+        palette: PLAYER_COLORS.map((c, i) => ({ color: c, name: COLOR_NAMES[i] })),
         reveal: revealing && song ? {
           title: song.title, answer: song.answer, artist: song.artist, artwork: song.artwork,
           winner: game.roundWinner, points: game.roundPoints,
@@ -132,9 +144,13 @@ window.GameEngine = (() => {
       game.phase = 'loading';
       game.error = '';
       game.message = '';
+      game.loadProgress = null;
       broadcast();
       try {
-        const { rounds, warning } = await Songs.buildGame(game.settings.genre, game.settings.rounds);
+        const { rounds, warning } = await Songs.buildGame(game.settings.genre, game.settings.rounds, (done, total) => {
+          game.loadProgress = { done, total };
+          if (game.phase === 'loading') broadcast();
+        });
         game.rounds = rounds;
         game.message = warning;
       } catch (err) {
@@ -201,6 +217,7 @@ window.GameEngine = (() => {
     }
 
     function resolveAnswer(playerId, correct, choice, timeout = false) {
+      if (game.paused) return;
       if (game.phase !== 'answering' || !game.buzz || game.buzz.playerId !== playerId || game.lastResult) return;
       clearTimer();
       const p = game.players.get(playerId);
@@ -228,6 +245,7 @@ window.GameEngine = (() => {
       pausePlaying();
       game.phase = 'reveal';
       game.paused = false;
+      game.message = ''; // 「某首歌無法播放」只跟那一題有關
       game.roundWinner = winner;
       game.roundPoints = points;
       // 預設不自動跳下一題，等主持人按（HIG：避免計時自動消失的畫面）
@@ -278,10 +296,12 @@ window.GameEngine = (() => {
       for (const p of playersArr()) if (p.connected && now - p.lastSeen > STALE_MS) markOffline(p);
     }, 2000);
 
-    // 暫停：倒數、播放、自動下一題都可以暫停；有人作答時不暫停
+    // 暫停：整個回合任何時候都能暫停（倒數、播放、作答中、答錯後的停頓、公布答案）
     function pause() {
-      if (game.paused || !['countdown', 'playing', 'reveal'].includes(game.phase)) return;
+      if (game.paused || !['countdown', 'playing', 'answering', 'reveal'].includes(game.phase)) return;
       if (game.phase === 'playing') pausePlaying();
+      game.pausedLeft = game.timer ? Math.max(0, game.timerEndsAt - Date.now()) : 0;
+      game.pausedFn = game.phase === 'answering' ? game.timerFn : null;
       clearTimer();
       game.paused = true;
       broadcast();
@@ -289,6 +309,7 @@ window.GameEngine = (() => {
     function resume() {
       if (!game.paused) return;
       game.paused = false;
+      game.message = ''; // 「已接上剛才的遊戲」這類通知，在繼續遊戲後就過時了
       if (game.phase === 'countdown') {
         game.phaseEndsAt = Date.now() + COUNTDOWN_MS;
         broadcast();
@@ -297,7 +318,16 @@ window.GameEngine = (() => {
         startPlaying();
       } else if (game.phase === 'reveal') {
         reveal(game.roundWinner, game.roundPoints);
+      } else if (game.phase === 'answering') {
+        // 作答時間、答錯後的停頓都從暫停的地方接著算
+        if (game.buzz && game.buzz.deadline && !game.lastResult) {
+          game.buzz.deadline = Date.now() + game.pausedLeft;
+          game.phaseEndsAt = game.buzz.deadline;
+        }
+        broadcast();
+        if (game.pausedFn) after(game.pausedLeft, game.pausedFn);
       }
+      game.pausedFn = null;
     }
 
     // ---------- 對外介面 ----------
@@ -308,7 +338,7 @@ window.GameEngine = (() => {
           if (game.phase === 'lobby') { applySettings(payload); game.error = ''; broadcast(); }
           break;
         case 'judge':
-          if (game.settings.mode === 'judge' && game.buzz) resolveAnswer(game.buzz.playerId, !!payload, null);
+          if (game.settings.mode === 'judge' && game.buzz && !game.paused) resolveAnswer(game.buzz.playerId, !!payload, null);
           break;
         case 'skip':
           game.paused = false;
@@ -375,8 +405,17 @@ window.GameEngine = (() => {
           break;
         }
         case 'leave':
-          if (p && p.conn === conn) { game.players.delete(pid); broadcast(); }
+          // 遊戲中離開：保留分數，用同一支手機回來就能接著玩（大廳裡離開就直接移除）
+          if (p && p.conn === conn) {
+            if (game.phase === 'lobby') { game.players.delete(pid); broadcast(); } else markOffline(p);
+          }
           break;
+        case 'color': {
+          if (!p || p.conn !== conn || !['lobby', 'gameover'].includes(game.phase)) return;
+          const c = String(msg.color || '');
+          if (PLAYER_COLORS.includes(c) && !playersArr().some((x) => x !== p && x.color === c)) { p.color = c; broadcast(); }
+          break;
+        }
         case 'ping':
           if (p && p.conn === conn && !p.connected) { p.connected = true; broadcast(); }
           send(conn, { t: 'pong' });
@@ -390,7 +429,48 @@ window.GameEngine = (() => {
       if (p && p.conn === conn) markOffline(p);
     }
 
-    return { host, playerMessage, connectionClosed, broadcast };
+    // ---------- 存檔：主機重新整理或關掉再開，可以從同一題接著玩 ----------
+    function snapshot() {
+      if (!['countdown', 'playing', 'answering', 'reveal', 'gameover'].includes(game.phase)) return null;
+      return {
+        savedAt: Date.now(),
+        phase: game.phase === 'gameover' ? 'gameover' : 'round',
+        settings: { ...game.settings },
+        // 自選音樂的檔案重新整理後就讀不到了，不存題目
+        rounds: game.settings.genre === 'local' ? [] : game.rounds,
+        roundIndex: game.roundIndex,
+        // 正在公布答案時，下次從下一題開始
+        resumeAt: game.phase === 'reveal' ? game.roundIndex + 1 : game.roundIndex,
+        players: playersArr().map((p) => ({ id: p.id, name: p.name, color: p.color, score: p.score, correct: p.correct })),
+      };
+    }
+
+    function restore(snap) {
+      if (!snap || Date.now() - snap.savedAt > SAVE_MAX_AGE || !Array.isArray(snap.players) || !snap.players.length) return false;
+      applySettings(snap.settings);
+      game.players = new Map(snap.players.map((p) => [p.id, { ...p, conn: null, connected: false, lastSeen: 0 }]));
+      const canContinue = snap.phase === 'round' && snap.rounds.length && snap.resumeAt < snap.rounds.length;
+      if (!canContinue) {
+        game.rounds = snap.rounds || [];
+        game.roundIndex = snap.roundIndex;
+        game.phase = 'gameover';
+        game.message = snap.phase === 'round'
+          ? '自選音樂在重新整理後要重新選擇檔案，這局先顯示目前的排名。'
+          : '';
+        broadcast();
+        return true;
+      }
+      game.rounds = snap.rounds;
+      game.roundIndex = snap.resumeAt - 1;
+      nextRound(); // 從保存的那一題重新倒數
+      clearTimer();
+      game.paused = true;
+      game.message = `已接上剛才的遊戲：第 ${snap.resumeAt + 1} 題。玩家的手機會自動連回來，準備好就按「繼續遊戲」。`;
+      broadcast();
+      return true;
+    }
+
+    return { host, playerMessage, connectionClosed, broadcast, snapshot, restore };
   }
 
   return { create };

@@ -19,7 +19,10 @@
           <h1 id="lobby-title">猜歌名派對</h1>
           <p class="tagline">聽歌、搶答、說出歌名</p>
         </div>
-        <button id="start-btn" class="btn-primary" disabled>開始遊戲</button>
+        <div class="head-actions">
+          <button id="fs-btn" class="btn-ghost fs-btn" type="button" hidden>全螢幕</button>
+          <button id="start-btn" class="btn-primary" disabled>開始遊戲</button>
+        </div>
       </header>
       <p id="lobby-error" class="error" role="alert" hidden></p>
 
@@ -29,8 +32,8 @@
           <div id="genres" class="genres" role="group" aria-labelledby="genre-label"></div>
           <div class="mine">
             <p class="mine-text">也可以用電腦裡的歌，檔名取成「歌手 - 歌名.mp3」。音樂檔只在這台電腦播放，不會上傳。</p>
-            <button id="pick-folder-btn" class="btn-ghost" type="button">選擇音樂資料夾</button>
-            <button id="pick-files-btn" class="btn-ghost" type="button">選擇音樂檔</button>
+            <button id="pick-folder-btn" class="btn-ghost" type="button">選擇音樂資料夾…</button>
+            <button id="pick-files-btn" class="btn-ghost" type="button">選擇音樂檔…</button>
             <input id="pick-folder" type="file" webkitdirectory multiple hidden>
             <input id="pick-files" type="file" accept="audio/*,.mp3,.m4a,.wav,.ogg,.flac" multiple hidden>
             <p id="mine-status" class="mine-status" role="status"></p>
@@ -57,7 +60,7 @@
             </div>
           </div>
           <details class="more" id="more">
-            <summary class="btn-ghost">更多設定：作答時間、提示、文字大小</summary>
+            <summary class="btn-ghost">更多設定：作答時間、提示、音量、文字、按鍵<kbd>Esc</kbd></summary>
             <div class="options">
             <div class="opt">
               <h2 class="label" id="o-answer">作答時間（手機四選一）</h2>
@@ -77,12 +80,39 @@
                 <button data-v="off">等主持人按下一題</button><button data-v="on">8 秒後自動下一題</button>
               </div>
             </div>
-            <div class="opt">
-              <h2 class="label" id="o-ts">文字大小</h2>
-              <div class="seg" id="text-size" role="group" aria-labelledby="o-ts">
-                <button data-v="1">標準</button><button data-v="1.25">125%</button><button data-v="1.5">150%</button><button data-v="2">200%</button>
-              </div>
             </div>
+            <!-- 這台電腦的偏好設定：暫停時會搬到暫停選單裡，同一份控制項 -->
+            <div id="prefs-home">
+              <div id="prefs" class="prefs">
+                <h2 class="prefs-title">這台電腦的偏好設定</h2>
+                <div class="options">
+                  <div class="opt">
+                    <label class="label" for="music-vol">音樂音量</label>
+                    <input id="music-vol" class="range" type="range" min="0" max="1" step="0.05">
+                  </div>
+                  <div class="opt">
+                    <label class="label" for="sfx-vol">音效音量（0 是關閉）</label>
+                    <input id="sfx-vol" class="range" type="range" min="0" max="1" step="0.05">
+                  </div>
+                  <div class="opt">
+                    <h3 class="label" id="o-ts">文字大小</h3>
+                    <div class="seg" id="text-size" role="group" aria-labelledby="o-ts">
+                      <button data-v="1">標準</button><button data-v="1.25">125%</button><button data-v="1.5">150%</button><button data-v="2">200%</button>
+                    </div>
+                  </div>
+                  <div class="opt">
+                    <h3 class="label" id="o-motion">動態效果</h3>
+                    <div class="seg" id="motion" role="group" aria-labelledby="o-motion">
+                      <button data-v="system">跟隨系統</button><button data-v="reduce">減少</button>
+                    </div>
+                  </div>
+                </div>
+                <div class="keys">
+                  <h3 class="label" id="o-keys">快捷鍵（按一下再按新的鍵就能更換）</h3>
+                  <ul id="keymap" class="keymap" aria-labelledby="o-keys"></ul>
+                  <button id="keys-reset" class="btn-ghost" type="button">還原預設按鍵</button>
+                </div>
+              </div>
             </div>
           </details>
         </div>
@@ -105,9 +135,12 @@
     </section>
 
     <!-- 準備中 -->
-    <section id="loading" class="screen center" aria-live="polite">
+    <section id="loading" class="screen center" aria-labelledby="loading-msg">
       <div class="vinyl spin" aria-hidden="true"><div class="vinyl-label"></div></div>
-      <p class="big-msg">正在挑選歌曲…</p>
+      <p id="loading-msg" class="big-msg">正在挑選歌曲…</p>
+      <div id="loading-bar" class="timebar" role="progressbar" aria-labelledby="loading-msg" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div id="loading-fill"></div></div>
+      <p id="loading-count" class="loading-count" role="status"></p>
+      <p id="loading-tip" class="loading-tip"></p>
     </section>
 
     <!-- 遊戲中 -->
@@ -116,10 +149,9 @@
         <p class="round-info">第 <b id="round-no">1</b> / <span id="round-total">10</span> 題</p>
         <p id="genre-chip" class="genre-chip"></p>
         <div class="stage-actions">
-          <button id="pause-btn" class="btn-ghost" title="快捷鍵 P">暫停</button>
-          <label class="volume">音量 <input id="volume" type="range" min="0" max="1" step="0.05" value="1"></label>
-          <button id="sfx-btn" class="btn-ghost" aria-pressed="true">音效：開</button>
-          <button id="skip-btn" class="btn-ghost" title="快捷鍵 S">跳過這題</button>
+          <button id="pause-btn" class="btn-ghost">暫停</button>
+          <button id="invite-btn" class="btn-ghost">加入代碼 <b id="stage-code" class="room-code"></b><kbd id="invite-key"></kbd></button>
+          <button id="skip-btn" class="btn-ghost">跳過這題</button>
           <button id="end-btn" class="btn-ghost">結束遊戲</button>
         </div>
       </header>
@@ -138,9 +170,21 @@
 
         <div id="countdown" class="countdown" hidden aria-live="assertive"></div>
 
-        <div id="paused-overlay" class="paused-overlay" hidden>
-          <p>已暫停</p>
-          <button id="resume-btn" class="btn-primary">繼續遊戲</button>
+        <div id="paused-overlay" class="paused-overlay" hidden role="dialog" aria-modal="true" aria-labelledby="paused-title">
+          <div class="pause-menu">
+            <div class="pause-head">
+              <h2 id="paused-title">已暫停</h2>
+              <p id="paused-why" class="paused-why"></p>
+              <div class="pause-actions">
+                <button id="resume-btn" class="btn-primary">繼續遊戲</button>
+                <button id="pm-invite" class="btn-ghost">加入代碼</button>
+                <button id="fs-btn-2" class="btn-ghost fs-btn" type="button" hidden>全螢幕</button>
+                <button id="pm-skip" class="btn-ghost">跳過這題</button>
+                <button id="pm-end" class="btn-ghost">結束遊戲</button>
+              </div>
+            </div>
+            <div id="prefs-pause"></div>
+          </div>
         </div>
 
         <!-- 搶答 -->
@@ -163,7 +207,7 @@
             <p id="reveal-who" class="reveal-who"></p>
             <h2 id="reveal-title" class="reveal-title"></h2>
             <p id="reveal-artist" class="reveal-artist"></p>
-            <button id="next-btn" class="btn-primary"><span id="next-label">下一題</span><span id="next-sec"></span></button>
+            <button id="next-btn" class="btn-primary"><span id="next-label">下一題</span><span id="next-sec"></span><span id="next-key"></span></button>
           </div>
         </div>
       </div>
@@ -186,6 +230,15 @@
     <span id="notice-text"></span>
     <button id="notice-close" aria-label="關閉通知">✕</button>
   </div>
+  <dialog id="invite" class="invite" aria-labelledby="invite-title">
+    <h2 id="invite-title">邀請更多人加入</h2>
+    <img id="invite-qr" class="invite-qr" alt="加入遊戲的 QR Code">
+    <p>用手機掃描，或在搶答器頁面輸入代碼 <b id="invite-code" class="room-code"></b></p>
+    <p id="invite-url" class="join-url"></p>
+    <p class="invite-note">遊戲進行中也可以加入，從 0 分開始。</p>
+    <form method="dialog"><button class="btn-primary">關閉</button></form>
+  </dialog>
+  <p id="pad-hint" class="pad-hint" hidden aria-hidden="true"></p>
   <div id="unlock" class="unlock" hidden>
     <button id="unlock-btn" class="btn-primary">按一下開始播放音樂</button>
   </div>

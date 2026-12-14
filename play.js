@@ -16,7 +16,48 @@
   let prevPhase = '';
   let prevResultKey = '';
 
-  const vibrate = (p) => { try { navigator.vibrate && navigator.vibrate(p); } catch (e) { /* ignore */ } };
+  // ---------- 回饋：震動和聲音一組，一種模式只代表一件事；兩者都可以在選單裡關掉 ----------
+  const lsGet = (k, d) => { try { const v = localStorage.getItem(k); return v === null ? d : v; } catch (e) { return d; } };
+  const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* */ } };
+  const canVibrate = typeof navigator.vibrate === 'function';
+  let hapticsOn = lsGet('gsp-haptics', '1') === '1';
+  let soundOn = lsGet('gsp-psfx', '1') === '1';
+  // 手機音效是背景性質：跟著靜音開關，也不打斷玩家自己在聽的音樂
+  try { if (navigator.audioSession) navigator.audioSession.type = 'ambient'; } catch (e) { /* */ }
+  let actx = null;
+  function ensureCtx() {
+    try {
+      if (!actx) { const C = window.AudioContext || window.webkitAudioContext; if (C) actx = new C(); }
+      if (actx && actx.state === 'suspended') actx.resume();
+    } catch (e) { /* */ }
+  }
+  function tone(freqs, dur, vol) {
+    if (!soundOn || !actx) return;
+    let t = actx.currentTime;
+    for (const f of freqs) {
+      const o = actx.createOscillator(); const g = actx.createGain();
+      o.type = 'sine'; o.frequency.value = f;
+      g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      o.connect(g).connect(actx.destination); o.start(t); o.stop(t + dur);
+      t += dur * 0.9;
+    }
+  }
+  // 強度一致：輕的動作（倒數、按下）短而輕；結果（答對、答錯）長而明顯
+  const FEEDBACK = {
+    countdown: { v: 15, s: () => tone([700], 0.05, 0.05) },
+    go: { v: 40, s: () => tone([990], 0.07, 0.08) },
+    press: { v: 25, s: () => tone([1200], 0.04, 0.08) },
+    won: { v: [40, 30, 40], s: () => tone([880, 1320], 0.08, 0.1) },
+    denied: { v: [20, 40, 20], s: () => tone([300], 0.08, 0.06) },
+    correct: { v: [50, 50, 120], s: () => tone([660, 880, 1320], 0.12, 0.14) },
+    wrong: { v: 300, s: () => tone([220, 160], 0.2, 0.12) },
+  };
+  function feedback(kind) {
+    const f = FEEDBACK[kind];
+    if (!f) return;
+    if (hapticsOn && canVibrate) { try { navigator.vibrate(f.v); } catch (e) { /* */ } }
+    f.s();
+  }
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
   function show(view) {
@@ -146,7 +187,7 @@
       $('join-error').hidden = false;
     } else if (msg.t === 'buzzResult') {
       buzzBtn.classList.remove('pressed');
-      if (!msg.ok) vibrate([30, 40, 30]);
+      feedback(msg.ok ? 'won' : 'denied');
     }
   }
 
@@ -168,6 +209,7 @@
       $('name').focus();
       return;
     }
+    ensureCtx();
     $('name').blur();
     $('room').blur();
     $('join-error').hidden = true;
@@ -178,8 +220,25 @@
     setTimeout(() => { $('join-btn').disabled = false; }, 4000);
   });
 
+  // ---------- 選單 ----------
+  const menu = $('menu');
+  $('menu-btn').addEventListener('click', () => { ensureCtx(); menu.showModal(); });
+  function renderSwitches() {
+    $('haptic-sw').hidden = !canVibrate; // iPhone 的網頁不能震動，就不顯示這個開關
+    $('haptic-sw').setAttribute('aria-checked', String(hapticsOn));
+    $('sound-sw').setAttribute('aria-checked', String(soundOn));
+  }
+  $('haptic-sw').addEventListener('click', () => { hapticsOn = !hapticsOn; lsSet('gsp-haptics', hapticsOn ? '1' : '0'); renderSwitches(); feedback('press'); });
+  $('sound-sw').addEventListener('click', () => { soundOn = !soundOn; lsSet('gsp-psfx', soundOn ? '1' : '0'); renderSwitches(); ensureCtx(); feedback('press'); });
+  renderSwitches();
+
   $('leave-btn').addEventListener('click', () => {
-    if (!confirm('確定要離開遊戲嗎？分數會清除。')) return;
+    const inGame = state && !['lobby', 'gameover'].includes(state.phase);
+    const q = inGame
+      ? '要離開遊戲嗎？這局的分數會保留，用這支手機再加入就能接著玩。'
+      : '要離開遊戲嗎？';
+    if (!confirm(q)) return;
+    menu.close();
     send({ t: 'leave' });
     joined = false;
     everJoined = false;
@@ -188,13 +247,40 @@
     show('join');
   });
 
+  // ---------- 顏色：玩家自己選，已經有人用的不能選 ----------
+  $('color-list').addEventListener('click', (e) => {
+    const b = e.target.closest('button[data-color]');
+    if (!b || b.disabled) return;
+    feedback('press');
+    send({ t: 'color', color: b.dataset.color });
+  });
+  function renderColors(s) {
+    const used = new Map(s.players.map((p) => [p.color, p]));
+    const key = JSON.stringify([s.me.color, [...used.keys()]]);
+    const list = $('color-list');
+    if (list.dataset.key === key) return;
+    list.dataset.key = key;
+    list.innerHTML = s.palette.map((c) => {
+      const mine = c.color === s.me.color;
+      const taken = !mine && used.has(c.color);
+      const label = mine ? `${c.name}，目前的顏色` : taken ? `${c.name}，${used.get(c.color).name} 在用` : c.name;
+      return `<button data-color="${c.color}" style="--sw:${c.color}" aria-label="${esc(label)}" aria-pressed="${mine}" ${taken ? 'disabled' : ''}>${mine ? '✓' : taken ? '✕' : ''}</button>`;
+    }).join('');
+  }
+
+  // 「怎麼玩」：第一次展開；玩過一次之後收起來，但一直找得到（這裡和選單裡都有）
+  $('rules').open = lsGet('gsp-rules-seen', '0') !== '1';
+
   // ---------- 搶答 ----------
   const buzzBtn = $('buzz');
   function doBuzz(e) {
     e.preventDefault();
     if (buzzBtn.disabled) return;
+    ensureCtx();
     buzzBtn.classList.add('pressed');
-    vibrate(60);
+    feedback('press');
+    lsSet('gsp-buzzed', '1');
+    $('buzz-tip').hidden = true;
     send({ t: 'buzz' });
     setTimeout(() => buzzBtn.classList.remove('pressed'), 400);
   }
@@ -241,13 +327,13 @@
     const lr = s.lastResult;
     const myResult = lr && lr.playerId === me.id;
 
-    // 震動回饋
+    // 回饋（震動＋聲音，畫面上也一定有文字）
     const rk = lr ? `${s.round}-${lr.playerId}-${lr.type}` : '';
-    if (rk && rk !== prevResultKey && myResult) {
-      if (lr.type === 'correct') vibrate([50, 50, 120]); else vibrate(300);
-    }
+    if (rk && rk !== prevResultKey && myResult) feedback(lr.type === 'correct' ? 'correct' : 'wrong');
     prevResultKey = rk;
     if (s.phase !== 'answering' || !s.myTurn) picked = null;
+    // 暫停時主機不收答案：恢復後重新列出選項，剛好在暫停瞬間按下的人不會卡住
+    if (s.paused) { picked = null; $('choice-list').dataset.key = ''; }
 
     const face = $('buzz-face');
     switch (s.paused ? 'paused' : s.phase) {
@@ -255,11 +341,13 @@
         setWait('已暫停', '主持人按「繼續」後就會接著玩');
         break;
       case 'lobby':
-        setWait('已加入', '等主持人開始遊戲。<ul class="rules"><li>音樂播出後，知道歌名就按「搶答」。</li><li>最快按的人作答，答對加 100 分，越早搶到加越多。</li><li>答錯扣 50 分，這題不能再搶。</li></ul>');
+        setWait('已加入', '等主持人開始遊戲');
         break;
-      case 'loading':
-        setWait('準備歌曲中…', '馬上開始');
+      case 'loading': {
+        const L = s.loading;
+        setWait('準備歌曲中…', L && L.total ? `已找到 ${L.done} / ${L.total} 位歌手的歌` : '馬上開始');
         break;
+      }
       case 'countdown':
         showBuzz = true;
         buzzBtn.disabled = true;
@@ -295,12 +383,20 @@
         setWait('');
     }
 
-    buzzBtn.hidden = !showBuzz;
-    buzzBtn.setAttribute('aria-label', buzzBtn.disabled ? '搶答（準備中，還不能按）' : '搶答');
+    $('buzz-wrap').hidden = !showBuzz;
+    // 語音控制要能說出畫面上的字，所以名稱以畫面上的字開頭
+    if (buzzBtn.disabled) buzzBtn.setAttribute('aria-label', '準備，還不能搶答'); else buzzBtn.removeAttribute('aria-label');
+    // 情境提示：第一次能搶答時，在按鈕旁邊說明一次
+    $('buzz-tip').hidden = !(showBuzz && !buzzBtn.disabled && lsGet('gsp-buzzed', '0') !== '1');
     $('wait').hidden = showBuzz || showChoices;
     $('choices').hidden = !showChoices;
+    const inLobby = s.phase === 'lobby' && !s.paused;
+    $('lobby-extra').hidden = !inLobby;
+    if (inLobby) renderColors(s);
+    if (s.phase !== 'lobby' && s.phase !== 'gameover' && lsGet('gsp-rules-seen', '0') !== '1') { lsSet('gsp-rules-seen', '1'); $('rules').open = false; }
 
     if (showChoices) {
+      updateChoiceSec();
       const wrong = new Set(s.wrongChoices);
       const key = JSON.stringify([s.round, s.choices, [...wrong]]);
       if ($('choice-list').dataset.key !== key) {
@@ -315,19 +411,20 @@
       }
     }
 
-    if (s.phase === 'countdown' && prevPhase !== 'countdown') vibrate(20);
-    if (s.phase === 'playing' && prevPhase !== 'playing' && !s.locked) vibrate(40);
+    if (s.phase === 'countdown' && prevPhase !== 'countdown') feedback('countdown');
+    if (s.phase === 'playing' && prevPhase !== 'playing' && !s.locked && !s.paused) feedback('go');
     prevPhase = s.phase;
   }
 
   // 選擇題倒數
-  setInterval(() => {
-    if (!state || !state.myTurn || !state.answerDeadline) return;
+  function updateChoiceSec() {
+    if (!state || state.paused || !state.myTurn || !state.answerDeadline) return; // 暫停時作答時間停住
     const left = Math.max(0, Math.ceil((state.answerDeadline - (Date.now() + clockOffset)) / 1000));
     const el = $('choice-sec');
     el.textContent = `剩 ${left} 秒`;
     el.classList.toggle('urgent', left <= 3);
-  }, 200);
+  }
+  setInterval(updateChoiceSec, 200);
 
   // 開啟頁面：有房間代碼和暱稱就自動加入（重新整理也能回到遊戲）
   show('join');

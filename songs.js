@@ -1,6 +1,6 @@
 // 歌曲來源（全部在主機瀏覽器裡執行）：
 // 1. 內建曲風：iTunes Search API 的 30 秒官方試聽片段（JSONP，不需要伺服器）
-// 2. 我的音樂：主機從電腦選一個資料夾或多個音樂檔，檔名「歌手 - 歌名.mp3」
+// 2. 自選音樂：主機從電腦選一個資料夾或多個音樂檔，檔名「歌手 - 歌名.mp3」
 window.Songs = (() => {
   const GENRES = {
     mandopop: { name: '華語流行', desc: '周杰倫、五月天、鄧紫棋…', color: '#ff5a5f',
@@ -69,8 +69,16 @@ window.Songs = (() => {
     });
   }
 
-  async function searchItunes(artist) {
-    if (cache.has(artist)) return cache.get(artist);
+  // 同一位歌手只查一次：快取的是 Promise，查詢中也能共用；失敗就從快取拿掉，下次再查
+  function searchItunes(artist) {
+    if (!cache.has(artist)) {
+      const p = fetchArtist(artist);
+      cache.set(artist, p);
+      p.catch(() => cache.delete(artist));
+    }
+    return cache.get(artist);
+  }
+  async function fetchArtist(artist) {
     const url = `https://itunes.apple.com/search?term=${encodeURIComponent(artist)}&country=TW&media=music&entity=song&limit=40`;
     const data = await jsonp(url);
     const all = (data.results || []).filter((r) => r.previewUrl && r.trackName && r.kind === 'song');
@@ -85,11 +93,10 @@ window.Songs = (() => {
       audioUrl: r.previewUrl,
       startFraction: 0,
     }));
-    cache.set(artist, songs);
     return songs;
   }
 
-  // ---------- 我的音樂 ----------
+  // ---------- 自選音樂 ----------
   function setLocalFiles(fileList) {
     localSongs.forEach((s) => URL.revokeObjectURL(s.audioUrl));
     localSongs = [...fileList]
@@ -143,20 +150,39 @@ window.Songs = (() => {
     return out;
   }
 
-  async function buildGame(genreId, roundCount) {
+  function pickArtists(genreId, roundCount) {
+    const ids = genreId === 'mix' ? BUILTIN_IDS : [genreId];
+    const artists = shuffle(ids.flatMap((id) => GENRES[id].artists));
+    return artists.slice(0, Math.min(artists.length, Math.max(6, Math.ceil(roundCount / 2) + 2)));
+  }
+
+  // 在大廳選好曲風時就先在背景抓歌，按「開始遊戲」後可以馬上開始（HIG：盡快進入遊戲）
+  let prepared = null; // { key, artists }
+  function prepare(genreId, roundCount) {
+    if (genreId === 'local' || !GENRES[genreId]) return;
+    const key = `${genreId}:${roundCount}`;
+    if (prepared && prepared.key === key) return;
+    const artists = pickArtists(genreId, roundCount);
+    prepared = { key, artists };
+    artists.forEach((a) => searchItunes(a).catch(() => {}));
+  }
+
+  async function buildGame(genreId, roundCount, onProgress = () => {}) {
     let pool = [];
     let warning = '';
     if (genreId === 'local') {
       pool = localSongs.slice();
     } else {
       if (!GENRES[genreId]) throw new Error('請先選一個曲風。');
-      const ids = genreId === 'mix' ? BUILTIN_IDS : [genreId];
-      let artists = shuffle(ids.flatMap((id) => GENRES[id].artists));
-      artists = artists.slice(0, Math.min(artists.length, Math.max(6, Math.ceil(roundCount / 2) + 2)));
-      const results = await Promise.allSettled(artists.map(searchItunes));
+      const key = `${genreId}:${roundCount}`;
+      const artists = prepared && prepared.key === key ? prepared.artists : pickArtists(genreId, roundCount);
+      prepared = null; // 下一局換一批歌手
+      let done = 0;
+      onProgress(0, artists.length);
+      const results = await Promise.allSettled(artists.map((a) => searchItunes(a).finally(() => onProgress(++done, artists.length))));
       const ok = results.filter((r) => r.status === 'fulfilled');
       if (!ok.length) {
-        throw new Error('無法從 iTunes 取得歌曲。請確認這台電腦有連上網路，或按「選擇音樂檔」改用電腦裡的歌。');
+        throw new Error('無法從 iTunes 取得歌曲。請確認這台電腦有連上網路，或按「選擇音樂檔…」改用電腦裡的歌。');
       }
       pool = ok.flatMap((r) => r.value.slice(0, 8));
     }
@@ -176,5 +202,5 @@ window.Songs = (() => {
     return { rounds, warning };
   }
 
-  return { listGenres, buildGame, setLocalFiles };
+  return { listGenres, buildGame, setLocalFiles, prepare };
 })();

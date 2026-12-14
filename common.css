@@ -141,11 +141,27 @@ button:disabled { cursor: not-allowed; }
   overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
 }
 
-/* 減少動態效果：取消自動、重複播放的動畫，轉場改成淡入淡出 */
+/* 按壓狀態：每個按鈕按下去都要有反應（HIG：自訂按鈕一定要有按壓狀態） */
+button, summary { transition: transform 90ms ease-out, filter 90ms ease-out, background-color 120ms, border-color 120ms; }
+button:not(:disabled):active, summary:active { transform: scale(0.96); filter: brightness(0.88); }
+kbd {
+  font-family: var(--mono); font-size: 0.8em; font-weight: 700; line-height: 1.2;
+  padding: 0.05em 0.4em; border-radius: 0.3rem; border: 1.5px solid currentColor; margin-inline-start: 0.4em;
+}
+
+/* 減少動態效果：系統設定或主機上的「動態效果：減少」。
+   取消自動、重複播放的動畫與縮放，按壓只改亮度 */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
-    transition-property: opacity, background-color, border-color, color !important;
+    transition-property: opacity, background-color, border-color, color, filter !important;
   }
+  button:not(:disabled):active, summary:active { transform: none; }
 }
+html.rm *, html.rm *::before, html.rm *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-property: opacity, background-color, border-color, color, filter !important;
+}
+html.rm button:not(:disabled):active, html.rm summary:active { transform: none; }
