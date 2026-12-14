@@ -3,7 +3,7 @@
    - 液態玻璃：直接放在背景上的膠囊按鈕（.btn-primary、.btn-ghost），由 shader 畫出
      玻璃的折射、色散、邊緣高光和落影；按鈕本身變透明，只負責字和點擊範圍
    - 玻璃後面的亮度會被限制：淺色字的玻璃不會亮到讓字低於 5:1，深色字的玻璃（淺色模式、金色按鈕）不會暗到讓字低於 5.9:1
-   - 用 WebGL 在低解析度畫再放大，最多 30 fps；畫面切走時停住
+   - 用 WebGL 分兩次畫：背景用低解析度畫再放大，玻璃用螢幕的實際解析度畫（放大畫面也清楚）；最多 30 fps；畫面切走時停住
    - 減少動態效果（系統設定或主機上的設定）：停在一張不動的畫面
    - 增加對比：不畫背景也不用玻璃，回到實心底色
    - 降低透明度：背景照畫，但按鈕回到實心的樣子
@@ -16,18 +16,21 @@
   const lessMotion = mq('(prefers-reduced-motion: reduce)');
   const MAX = 16;   // 一個畫面最多幾片玻璃
 
-  const FS = `
+  // 分兩次畫：
+  // 1. SCENE：絲緞和金粉很柔和，用低解析度畫進一張材質（省電）
+  // 2. GLASS：用螢幕的實際解析度把材質放大鋪滿，再畫液態玻璃。
+  //    玻璃的邊緣、亮邊都用實際解析度算，放大畫面（縮放 200%、高解析度螢幕）也不會有鋸齒
+  const HEAD = `
 #ifdef GL_FRAGMENT_PRECISION_HIGH
 precision highp float;
 #else
 precision mediump float;
 #endif
-uniform vec2 uRes;
-uniform float uTime, uLight, uPx, uN;
-uniform vec4 uR[${MAX}];   // 每片玻璃：中心、半寬、半高（畫布像素，y 軸朝上）
-uniform vec3 uK[${MAX}];   // 圓角、種類（0 一般、1 金色、2 停用）、按壓／滑過程度
-
+uniform vec2 uRes;              // 這一次要畫的畫布大小（像素）
+uniform float uTime, uLight, uPx;  // uPx：這一次的畫布像素和 CSS 像素的比例
 float hash(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+`;
+  const SCENE_FS = HEAD + `
 float noise(vec2 p) {
   vec2 i = floor(p), f = fract(p);
   vec2 u = f * f * (3.0 - 2.0 * f);
@@ -98,6 +101,19 @@ vec3 scene(vec2 fc) {
   return mix(col * mix(0.55, 1.0, vig), mix(col, vec3(0.97, 0.965, 0.955), 0.35 * (1.0 - vig)), uLight);
 }
 
+void main() {
+  vec3 col = scene(gl_FragCoord.xy);
+  col += (hash(gl_FragCoord.xy + fract(uTime)) - 0.5) / 255.0;   // 抖色，避免漸層出現色帶
+  gl_FragColor = vec4(col, 1.0);
+}`;
+
+  const GLASS_FS = HEAD + `
+uniform sampler2D uTex;            // 第一次畫好的背景
+uniform float uN;
+uniform vec4 uR[${MAX}];   // 每片玻璃：中心、半寬、半高（畫布像素，y 軸朝上）
+uniform vec3 uK[${MAX}];   // 圓角、種類（0 一般、1 金色、2 停用）、按壓／滑過程度
+const vec3 W = vec3(0.2126, 0.7152, 0.0722);
+vec3 scene(vec2 fc) { return texture2D(uTex, clamp(fc / uRes, 0.0, 1.0)).rgb; }
 float sdBox(vec2 p, vec2 b, float r) { vec2 q = abs(p) - b + r; return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r; }
 
 void main() {
@@ -189,27 +205,63 @@ void main() {
       return s;
     };
     try {
-      const prog = gl.createProgram();
-      gl.attachShader(prog, sh(gl.VERTEX_SHADER, 'attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}'));
-      gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, FS));
-      gl.linkProgram(prog);
-      if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog));
-      gl.useProgram(prog);
+      const program = (fs) => {
+        const p = gl.createProgram();
+        gl.attachShader(p, sh(gl.VERTEX_SHADER, 'attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}'));
+        gl.attachShader(p, sh(gl.FRAGMENT_SHADER, fs));
+        gl.bindAttribLocation(p, 0, 'a');
+        gl.linkProgram(p);
+        if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
+        const u = {};
+        for (const n of ['uRes', 'uTime', 'uLight', 'uPx', 'uN', 'uR', 'uK', 'uTex']) u[n] = gl.getUniformLocation(p, n);
+        return { p, u };
+      };
+      const S = program(SCENE_FS), G = program(GLASS_FS);
       gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
       gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
-      const loc = gl.getAttribLocation(prog, 'a');
-      gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
-      const u = {};
-      for (const n of ['uRes', 'uTime', 'uLight', 'uPx', 'uN', 'uR', 'uK']) u[n] = gl.getUniformLocation(prog, n);
+      gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+      // 低解析度的背景材質（線性放大，絲緞本來就柔和，放大看不出來）
+      const tex = gl.createTexture();
+      gl.bindTexture(gl.TEXTURE_2D, tex);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      const fbo = gl.createFramebuffer();
+      let tw = 0, th = 0;
       const t0 = performance.now();
       let frozen = 40;
       draw = (now) => {
-        // 背景很柔和，用低解析度算再放大：電視和手機都跑得動
-        const scale = Math.min(devicePixelRatio || 1, 1080 / Math.max(innerWidth, innerHeight)) * quality;
-        const w = Math.max(1, Math.round(innerWidth * scale)), h = Math.max(1, Math.round(innerHeight * scale));
-        if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; gl.viewport(0, 0, w, h); }
-        const px = w / innerWidth;
+        const dpr = devicePixelRatio || 1, long = Math.max(innerWidth, innerHeight);
+        // 背景材質：最長邊約 1080 像素，跑不動時再降低
+        const ls = Math.min(dpr, 1080 / long) * quality;
+        const lw = Math.max(1, Math.round(innerWidth * ls)), lh = Math.max(1, Math.round(innerHeight * ls));
+        // 畫布：螢幕的實際解析度（最長邊最多 3840），玻璃在這裡畫，所以邊緣一直是清楚的
+        const fs = Math.min(dpr, 3840 / long) * Math.min(1, Math.max(0.3, quality * 1.6));  // 真的跑不動時，畫布也一起降
+        const w = Math.max(1, Math.round(innerWidth * fs)), h = Math.max(1, Math.round(innerHeight * fs));
+        if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
+        if (tw !== lw || th !== lh) {
+          tw = lw; th = lh;
+          gl.bindTexture(gl.TEXTURE_2D, tex);
+          gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, tw, th, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+          gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
+          gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0);
+        }
         if (moving()) frozen = 40 + (now - t0) / 1000;
+        const light = root.dataset.theme === 'light' ? 1 : 0;
+
+        // 1. 背景畫進材質
+        gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
+        gl.viewport(0, 0, tw, th);
+        gl.useProgram(S.p);
+        gl.uniform2f(S.u.uRes, tw, th);
+        gl.uniform1f(S.u.uTime, frozen);
+        gl.uniform1f(S.u.uLight, light);
+        gl.uniform1f(S.u.uPx, tw / innerWidth);
+        gl.drawArrays(gl.TRIANGLES, 0, 3);
+
+        // 2. 用實際解析度鋪上背景、畫玻璃
+        const px = w / innerWidth;
         let n = 0;
         if (glassOn()) {
           for (const el of targets) {
@@ -223,12 +275,17 @@ void main() {
             n++;
           }
         }
-        gl.uniform2f(u.uRes, w, h);
-        gl.uniform1f(u.uTime, frozen);
-        gl.uniform1f(u.uLight, root.dataset.theme === 'light' ? 1 : 0);
-        gl.uniform1f(u.uPx, px);
-        gl.uniform1f(u.uN, n);
-        gl.uniform4fv(u.uR, R); gl.uniform3fv(u.uK, K);
+        gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+        gl.viewport(0, 0, w, h);
+        gl.useProgram(G.p);
+        gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tex);
+        gl.uniform1i(G.u.uTex, 0);
+        gl.uniform2f(G.u.uRes, w, h);
+        gl.uniform1f(G.u.uTime, frozen);
+        gl.uniform1f(G.u.uLight, light);
+        gl.uniform1f(G.u.uPx, px);
+        gl.uniform1f(G.u.uN, n);
+        gl.uniform4fv(G.u.uR, R); gl.uniform3fv(G.u.uK, K);
         gl.drawArrays(gl.TRIANGLES, 0, 3);
       };
     } catch (e) {
@@ -272,7 +329,7 @@ void main() {
       if (prevTick) {
         const gap = now - prevTick;
         if (gap < 500) avgGap = avgGap * 0.9 + gap * 0.1;
-        if (avgGap > 50 && quality > 0.3) { quality *= 0.8; avgGap = 33; fastFor = 0; }
+        if (avgGap > 50 && quality > 0.15) { quality *= 0.8; avgGap = 33; fastFor = 0; }
         else if (avgGap < 24 && quality < 1 && (fastFor += gap) > 3000) { quality = Math.min(1, quality * 1.15); fastFor = 0; }
       }
       prevTick = now;
