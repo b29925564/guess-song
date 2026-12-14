@@ -197,7 +197,7 @@
     tick: () => tone([1000], 0.05, 'sine', 0.08),
   };
 
-  // ---------- 快捷鍵：單鍵、可以重新指定（Esc 固定是暫停／設定選單） ----------
+  // ---------- 快捷鍵：單鍵、可以重新指定（Esc 固定留給離開全螢幕） ----------
   const KEY_ACTIONS = [
     ['pause', '暫停或繼續', 'p'],
     ['skip', '跳過這題', 's'],
@@ -365,11 +365,8 @@
   async function toggleFullscreen() {
     if (!fsSupported) return;
     if (document.fullscreenElement) { document.exitFullscreen().catch(() => {}); return; }
-    try {
-      await document.documentElement.requestFullscreen();
-      // Esc 是暫停鍵：全螢幕時讓 Esc 交給遊戲，按住 Esc 才離開全螢幕（Chrome、Edge）
-      if (navigator.keyboard && navigator.keyboard.lock) await navigator.keyboard.lock(['Escape']);
-    } catch (e) { /* 不支援就維持瀏覽器預設 */ }
+    // Esc 照瀏覽器的慣例用來離開全螢幕，不鎖住
+    try { await document.documentElement.requestFullscreen(); } catch (e) { /* 不支援就維持瀏覽器預設 */ }
   }
   function renderFsButtons() {
     document.querySelectorAll('.fs-btn').forEach((b) => {
@@ -378,13 +375,10 @@
     });
   }
   document.querySelectorAll('.fs-btn').forEach((b) => b.addEventListener('click', toggleFullscreen));
-  document.addEventListener('fullscreenchange', () => {
-    if (!document.fullscreenElement && navigator.keyboard && navigator.keyboard.unlock) navigator.keyboard.unlock();
-    renderFsButtons();
-  });
+  document.addEventListener('fullscreenchange', renderFsButtons);
   renderFsButtons();
 
-  // ---------- Esc／手把選單鍵：暫停並打開設定（大廳裡打開「更多設定」）；返回鍵：關閉 ----------
+  // ---------- 手把選單鍵：暫停並打開設定（大廳裡打開「偏好設定」）；返回鍵：關閉 ----------
   function menuAction() {
     if (!state) return;
     if (openDialog()) { openDialog().close(); return; }
@@ -428,10 +422,9 @@
     if (e.ctrlKey || e.metaKey || e.altKey || e.isComposing) return;
     const t = e.target;
     if (t.closest && t.closest('textarea, select, input:not([type=range])')) return;
+    // Esc 只用來離開全螢幕（全螢幕時瀏覽器自己處理）；對話框開著時，Esc 照慣例關掉對話框
     if (e.key === 'Escape') {
-      if (openDialog()) return; // 對話框自己會關
-      e.preventDefault();
-      menuAction();
+      if (!openDialog() && document.fullscreenElement) document.exitFullscreen().catch(() => {});
       return;
     }
     const k = normKey(e);
@@ -703,7 +696,7 @@
   const TIPS = [
     () => '越早搶答，答對時加的分越多',
     () => '答錯會扣 50 分，而且這題不能再搶，沒把握可以先等一下',
-    () => `按 ${keyName(keymap.pause)} 或 Esc 可以暫停，暫停選單裡可以調音量、文字大小${document.documentElement.classList.contains('light-ok') ? '和外觀' : ''}`,
+    () => `按 ${keyName(keymap.pause)} 可以暫停，暫停選單裡可以調音量、文字大小${document.documentElement.classList.contains('light-ok') ? '和外觀' : ''}`,
     () => '遊戲進行中也能加入，按上方的「加入代碼」就會顯示 QR Code',
     () => '口頭回答時，歌名和歌手都說對會多加 50 分',
     () => '主持人可以用手機設定遊戲，音樂一播就看得到答案',
@@ -745,7 +738,6 @@
 
     $('pause-btn').disabled = !canPause() && !s.paused;
     $('pause-btn').innerHTML = `${s.paused ? '繼續' : '暫停'}${kb('pause')}`;
-    $('pause-btn').title = '也可以按 Esc';
     $('paused-overlay').hidden = !s.paused;
     // 暫停選單蓋住整個畫面：後面的東西暫時不能被點到或用 Tab、手把移過去
     for (const el of [document.querySelector('.stage-head'), $('scorebar'), document.querySelector('.deck'), $('reveal'), $('buzz-overlay'), $('countdown')]) el.inert = !!s.paused;
