@@ -40,49 +40,18 @@
         <h2 id="g-genre" class="label">曲風</h2>
         <div id="genres" class="m-genres" role="group" aria-labelledby="g-genre"></div>
       </section>
-      <div class="group">
-        <div class="opt">
-          <h2 class="label" id="o-rounds">題數</h2>
-          <div class="seg" data-key="rounds" role="group" aria-labelledby="o-rounds">
-            <button data-v="5">5 題</button><button data-v="10">10 題</button><button data-v="15">15 題</button><button data-v="20">20 題</button>
-          </div>
+      <!-- 其他設定和玩家名單開成面板，這一頁在小手機上也不用捲動 -->
+      <section class="group" aria-labelledby="g-set">
+        <div class="row-card">
+          <div class="row-text"><h2 id="g-set" class="label">遊戲設定</h2><p id="set-sum" class="row-sum"></p></div>
+          <button id="set-btn" class="btn-ghost" type="button" aria-haspopup="dialog">調整</button>
         </div>
-        <div class="opt">
-          <h2 class="label" id="o-clip">每題播放</h2>
-          <div class="seg" data-key="clipSeconds" role="group" aria-labelledby="o-clip">
-            <button data-v="10">10 秒</button><button data-v="15">15 秒</button><button data-v="20">20 秒</button><button data-v="30">30 秒</button>
-          </div>
-        </div>
-        <div class="opt">
-          <h2 class="label" id="o-mode">作答方式</h2>
-          <div class="seg" data-key="mode" role="group" aria-labelledby="o-mode">
-            <button data-v="judge">口頭回答，你來判定</button><button data-v="choice">手機四選一</button>
-          </div>
-          <p id="mode-note" class="opt-note"></p>
-        </div>
-        <div class="opt" id="opt-answer">
-          <h2 class="label" id="o-answer">四選一的作答時間</h2>
-          <div class="seg" data-key="answerSeconds" role="group" aria-labelledby="o-answer">
-            <button data-v="10">10 秒</button><button data-v="20">20 秒</button><button data-v="30">30 秒</button>
-          </div>
-        </div>
-        <div class="opt">
-          <h2 class="label" id="o-hint">提示</h2>
-          <div class="seg" data-key="hint" role="group" aria-labelledby="o-hint">
-            <button data-v="off">不提示</button><button data-v="on">播到一半顯示歌手</button>
-          </div>
-        </div>
-        <div class="opt">
-          <h2 class="label" id="o-auto">公布答案後</h2>
-          <div class="seg" data-key="autoNext" role="group" aria-labelledby="o-auto">
-            <button data-v="off">等你按下一題</button><button data-v="on">8 秒後自動下一題</button>
-          </div>
-        </div>
-      </div>
+      </section>
       <section class="group" aria-labelledby="g-players">
-        <div class="group-head"><h2 id="g-players" class="label">玩家</h2><span id="p-count" class="count"></span></div>
-        <ul id="players" class="players" aria-live="polite"></ul>
-        <p class="opt-note">玩家掃描大螢幕上的 QR Code 加入，房間代碼 <b id="l-code" class="room-code"></b></p>
+        <div class="row-card">
+          <div class="row-text"><h2 id="g-players" class="label">玩家 <span id="p-count" class="count"></span></h2><p id="p-names" class="row-sum"></p></div>
+          <button id="p-btn" class="btn-ghost" type="button" aria-haspopup="dialog">管理</button>
+        </div>
       </section>
     </section>
 
@@ -142,6 +111,56 @@
     <button id="a-end" class="btn-ghost" type="button">結束遊戲</button>
     <button id="a-main" class="btn-primary" type="button">開始遊戲</button>
   </footer>
+
+  <dialog id="m-setup" class="m-panel sheet" aria-labelledby="ms-title">
+    <h2 id="ms-title" class="panel-title">遊戲設定</h2>
+    <div class="m-opts">
+    <div class="opt">
+      <h3 class="label" id="o-rounds">題數</h3>
+      <div class="seg" data-key="rounds" role="group" aria-labelledby="o-rounds">
+        <button data-v="5">5 題</button><button data-v="10">10 題</button><button data-v="15">15 題</button><button data-v="20">20 題</button>
+      </div>
+    </div>
+    <div class="opt">
+      <h3 class="label" id="o-clip">每題播放</h3>
+      <div class="seg" data-key="clipSeconds" role="group" aria-labelledby="o-clip">
+        <button data-v="10">10 秒</button><button data-v="15">15 秒</button><button data-v="20">20 秒</button><button data-v="30">30 秒</button>
+      </div>
+    </div>
+    <div class="opt">
+      <h3 class="label" id="o-mode">作答方式</h3>
+      <div class="seg" data-key="mode" role="group" aria-labelledby="o-mode">
+        <button data-v="judge">口頭回答，你來判定</button><button data-v="choice">手機四選一</button>
+      </div>
+      <p id="mode-note" class="opt-note"></p>
+    </div>
+    <div class="opt" id="opt-answer">
+      <h3 class="label" id="o-answer">四選一的作答時間</h3>
+      <div class="seg" data-key="answerSeconds" role="group" aria-labelledby="o-answer">
+        <button data-v="10">10 秒</button><button data-v="20">20 秒</button><button data-v="30">30 秒</button>
+      </div>
+    </div>
+    <div class="opt">
+      <h3 class="label" id="o-hint">提示</h3>
+      <div class="seg" data-key="hint" role="group" aria-labelledby="o-hint">
+        <button data-v="off">不提示</button><button data-v="on">播到一半顯示歌手</button>
+      </div>
+    </div>
+    <div class="opt">
+      <h3 class="label" id="o-auto">公布答案後</h3>
+      <div class="seg" data-key="autoNext" role="group" aria-labelledby="o-auto">
+        <button data-v="off">等你按下一題</button><button data-v="on">8 秒後自動下一題</button>
+      </div>
+    </div>
+    </div>
+    <form method="dialog" class="panel-actions"><button class="btn-primary">完成</button></form>
+  </dialog>
+  <dialog id="m-players" class="m-panel sheet" aria-labelledby="mp-title">
+    <h2 id="mp-title" class="panel-title">玩家</h2>
+    <ul id="players" class="players" aria-live="polite"></ul>
+    <p class="opt-note">玩家掃描大螢幕上的 QR Code 加入，房間代碼 <b id="l-code" class="room-code"></b></p>
+    <form method="dialog" class="panel-actions"><button class="btn-primary">完成</button></form>
+  </dialog>
 
   <dialog id="menu" class="menu sheet" aria-labelledby="menu-title">
     <h2 id="menu-title">選單</h2>

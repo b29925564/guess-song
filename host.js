@@ -307,6 +307,9 @@
   $('invite-btn').addEventListener('click', openInvite);
   // 暫停選單蓋住整個畫面，所以必要的動作在選單裡也都有
   $('pm-invite').addEventListener('click', openInvite);
+  // 遊戲設定、偏好設定開成對話框，不把大廳撐長；關掉後焦點回到開它的按鈕（瀏覽器會自動做）
+  $('setup-btn').addEventListener('click', () => { if (!openDialog()) $('setup-dialog').showModal(); });
+  $('prefs-btn').addEventListener('click', () => { if (!openDialog()) $('prefs-dialog').showModal(); });
   $('pm-skip').addEventListener('click', () => { autoPaused = false; socket.emit('host:skip'); });
   $('pm-end').addEventListener('click', confirmEnd);
 
@@ -388,7 +391,6 @@
     if (openDialog()) { openDialog().close(); return; }
     if (capturing) { const a = capturing; capturing = null; renderKeymap(); $(`kb-${a}`).focus(); return; }
     if (state && state.paused) { togglePause(); return; }
-    if (state && state.phase === 'lobby' && $('more').open) { $('more').open = false; $('more').querySelector('summary').focus(); }
   }
 
   function runAction(act) {
@@ -631,7 +633,7 @@
     $('genres').innerHTML = state.genres.map((g) => {
       const on = g.id === s.genre;
       return `<button class="genre" aria-pressed="${on}" data-id="${esc(g.id)}">
-        ${on ? `<span class="check" aria-hidden="true">${icon('check')}已選</span>` : ''}
+        ${on ? `<span class="check" aria-hidden="true">${icon('check')}</span>` : ''}
         <span class="genre-name">${esc(g.name)}</span>
         <span class="genre-desc">${esc(g.desc)}</span>
       </button>`;
@@ -645,10 +647,10 @@
     const how = s.mode === 'choice' ? `手機四選一，作答 ${s.answerSeconds} 秒` : '口頭回答，主持人判定';
     const extras = [s.hint === 'on' ? '播到一半顯示歌手' : '', s.autoNext === 'on' ? '自動下一題' : ''].filter(Boolean);
     $('sum-detail').textContent = [`${s.rounds} 題`, `每題播放 ${s.clipSeconds} 秒`, how, ...extras].join('，');
-    $('sum-who').textContent = state.hasMod ? '主持人正在用手機設定' : '用手機當主持人，或在下面直接設定';
-    $('mod-line').innerHTML = state.hasMod ? `${icon('check')}主持人已連線` : '還沒有主持人';
-    $('mod-line').classList.toggle('on', state.hasMod);
-    if (state.hasMod && !hadMod) $('tv-setup').open = false; // 主持人接手後，收起這台電腦上的設定
+    // 主持人狀態只在這裡說一次（role=status）；文字沒變就不重設，免得螢幕閱讀器一直重念
+    const who = state.hasMod ? `${icon('check')}主持人已連線，正在用手機設定` : '可以用手機當主持人，或按「遊戲設定」';
+    if ($('sum-who').dataset.mod !== String(state.hasMod)) { $('sum-who').dataset.mod = String(state.hasMod); $('sum-who').innerHTML = who; }
+    if (state.hasMod && !hadMod && $('setup-dialog').open) $('setup-dialog').close(); // 主持人接手後，由主持人的手機設定
     hadMod = state.hasMod;
     if ($('qr').getAttribute('src') !== state.joinQr) $('qr').src = state.joinQr;
     $('join-url').textContent = state.joinUrl;

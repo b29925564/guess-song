@@ -145,6 +145,15 @@ body { --c: var(--accent); user-select: none; -webkit-user-select: none; touch-a
   .choice { min-height: 2.9rem; }
 }
 
+/* 矮的手機直拿（iPhone SE 這類）：間距收一點，大廳一個畫面放得下 */
+@media (orientation: portrait) and (max-height: 42rem) {
+  .panel { gap: 1rem; padding: 0.6rem 0; }
+  .lobby-extra { gap: 0.9rem; }
+  .color-list { gap: 0.6rem 0.75rem; }
+  .colors legend { margin-bottom: 0.4rem; }
+  .wait-title { font-size: 1.5rem; }
+}
+
 .offline { position: fixed; top: 0; inset-inline: 0; background: var(--bad); color: var(--on-status); text-align: center; padding: max(0.6rem, env(safe-area-inset-top)) 1rem 0.6rem; font-weight: 700; z-index: var(--z-alert); }
 
 @media (prefers-contrast: more) {

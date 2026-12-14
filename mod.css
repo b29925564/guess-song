@@ -22,11 +22,12 @@ body { min-height: 100dvh; display: flex; flex-direction: column; }
 
 .content {
   flex: 1; width: 100%; max-width: 36rem; margin: 0 auto;
-  padding: 1rem max(1rem, env(safe-area-inset-right)) 7rem max(1rem, env(safe-area-inset-left));
+  /* 下面留動作列的高度（按鈕＋內距＋離底邊的距離），不多留，小手機才放得下 */
+  padding: 0.8rem max(1rem, env(safe-area-inset-right)) calc(var(--hit, 2.75rem) + 2.2rem + max(0.75rem, env(safe-area-inset-bottom))) max(1rem, env(safe-area-inset-left));
 }
-.view { display: none; flex-direction: column; gap: 1.2rem; }
+.view { display: none; flex-direction: column; gap: 1rem; }
 .view.active { display: flex; }
-.view-title { font-size: 1.6rem; font-weight: 700; line-height: 1.3; }
+.view-title { font-size: 1.4rem; font-weight: 700; line-height: 1.3; }
 .c-status { color: var(--muted); }
 
 .group { display: flex; flex-direction: column; gap: 0.9rem; }
@@ -37,19 +38,30 @@ body { min-height: 100dvh; display: flex; flex-direction: column; }
 .room-code { font-family: var(--mono); letter-spacing: 0.12em; color: var(--text); }
 
 /* 曲風 */
-.m-genres { display: grid; grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr)); gap: 0.75rem; }
+.m-genres { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.6rem; }
 .m-genres button {
-  position: relative; text-align: start; min-height: 3.6rem; padding: 0.55rem 0.8rem;
+  position: relative; text-align: center; min-height: 2.75rem; padding: 0.4rem 0.5rem;
   border-radius: var(--r-card); background: var(--surface); border: 2px solid transparent;
-  display: flex; flex-direction: column; justify-content: center; gap: 0.1rem;
+  display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 0.1rem;
 }
 .m-genres button[aria-pressed="true"] { border-color: var(--accent-line); }
-.g-name { font-weight: 700; font-size: 1rem; line-height: 1.25; padding-inline-end: 3.5rem; }
-.g-desc { font-size: 0.8rem; color: var(--muted); line-height: 1.3; }
+.g-name { font-weight: 700; font-size: 0.95rem; line-height: 1.25; }
+.g-desc { display: none; } /* 只留曲風名稱，一頁放得下；歌手範例大螢幕上有 */
 .m-genres .check {
-  position: absolute; inset-inline-end: 0.5rem; top: 0.5rem;
-  font-size: 0.75rem; font-weight: 700; padding: 0 0.5em; border-radius: var(--r-pill); background: var(--accent); color: var(--accent-ink);
+  position: absolute; inset-inline-end: -0.35rem; top: -0.35rem; /* 掛在角上，不佔名稱的位置 */
+  width: 1.2rem; height: 1.2rem; display: grid; place-items: center; font-size: 0.75rem; border-radius: 50%; background: var(--accent); color: var(--accent-ink);
 }
+.m-genres .check .ic { margin: 0; }
+
+/* 遊戲設定、玩家：一行摘要＋按鈕，詳細的開成面板 */
+.row-card { display: flex; align-items: center; gap: 0.75rem; padding: 0.6rem 0.6rem 0.6rem 1rem; border-radius: var(--r-card); background: var(--surface); border: 2px solid var(--line); }
+.row-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 0.15rem; }
+.row-sum { font-size: 0.9rem; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.m-panel { width: min(100% - 1.5rem, 32rem); max-height: 92dvh; }
+.m-panel[open] { display: flex; flex-direction: column; gap: 0.9rem; }
+.m-opts { display: flex; flex-direction: column; gap: 0.8rem; }
+.panel-title { font-size: 1.3rem; font-weight: 700; }
+.panel-actions { display: flex; justify-content: flex-end; }
 
 /* 玩家 */
 .players { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.5rem; }
@@ -138,4 +150,30 @@ body.big-text .content { padding-bottom: 1rem; }
 
 @media (prefers-contrast: more) {
   .m-genres button[aria-pressed="false"] { border-color: var(--line); }
+}
+
+/* 矮的手機：頁面標題只給螢幕閱讀器（導覽列已經寫了「主持人」），省下一行 */
+@media (max-height: 40rem) {
+  #l-title { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+}
+
+/* 一個畫面高、不捲整頁：分數和排名放在剩下的空間，人多時只有名單自己捲 */
+body:not(.big-text) { height: 100dvh; }
+body:not(.big-text) .content { min-height: 0; display: flex; flex-direction: column; }
+body:not(.big-text) .view.active { flex: 1; min-height: 0; }
+body:not(.big-text) #v-round > .group, body:not(.big-text) #o-list { flex: 1 1 auto; min-height: 4rem; }
+body:not(.big-text) #v-round > .group { display: flex; flex-direction: column; }
+body:not(.big-text) #scores, body:not(.big-text) #o-list { min-height: 0; overflow-y: auto; }
+/* 判定的時候專心判定：分數先收起來，三個判定鈕放得下 */
+#v-round:has(#judge:not([hidden])) > .group { display: none; }
+@media (max-height: 46rem) {
+  .ans-title { font-size: 1.6rem; }
+  .btn-yes, .btn-no { min-height: 3.2rem; }
+  .answer-card { padding: 0.8rem 1rem; }
+}
+@media (max-height: 37rem) {
+  #v-round { gap: 0.7rem; }
+  .judge { gap: 0.6rem; }
+  .btn-yes, .btn-no { min-height: 3rem; }
+  .ans-title { font-size: 1.45rem; }
 }

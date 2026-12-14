@@ -71,7 +71,7 @@
 
   // ---------- 設定 ----------
   const NUM_KEYS = new Set(['rounds', 'clipSeconds', 'answerSeconds']);
-  document.querySelectorAll('#v-lobby .seg[data-key]').forEach((seg) => {
+  document.querySelectorAll('#m-setup .seg[data-key]').forEach((seg) => {
     seg.addEventListener('click', (e) => {
       const b = e.target.closest('button');
       if (!b || !state) return;
@@ -83,6 +83,8 @@
     const b = e.target.closest('button[data-id]');
     if (b && state) cmd('settings', { ...state.settings, genre: b.dataset.id });
   });
+  $('set-btn').addEventListener('click', () => $('m-setup').showModal());
+  $('p-btn').addEventListener('click', () => $('m-players').showModal());
   $('players').addEventListener('click', async (e) => {
     const b = e.target.closest('button[data-kick]');
     if (!b) return;
@@ -147,9 +149,9 @@
     const st = s.settings;
     $('genres').innerHTML = s.genres.map((g) => {
       const on = g.id === st.genre;
-      return `<button data-id="${esc(g.id)}" aria-pressed="${on}"><span class="g-name">${esc(g.name)}</span><span class="g-desc">${esc(g.desc)}</span>${on ? `<span class="check" aria-hidden="true">${icon('check')}已選</span>` : ''}</button>`;
+      return `<button data-id="${esc(g.id)}" aria-pressed="${on}"><span class="g-name">${esc(g.name)}</span><span class="g-desc">${esc(g.desc)}</span>${on ? `<span class="check" aria-hidden="true">${icon('check')}</span>` : ''}</button>`;
     }).join('');
-    document.querySelectorAll('#v-lobby .seg[data-key]').forEach((seg) => {
+    document.querySelectorAll('#m-setup .seg[data-key]').forEach((seg) => {
       const val = String(st[seg.dataset.key]);
       seg.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.v === val)));
     });
@@ -159,6 +161,10 @@
       : '搶到的人在自己的手機上選出歌名';
     const ps = s.players;
     $('p-count').textContent = `${ps.length} 人`;
+    $('p-names').textContent = ps.length ? ps.map((p) => p.name).join('、') : '還沒有人加入';
+    const how = st.mode === 'choice' ? `手機四選一，作答 ${st.answerSeconds} 秒` : '口頭回答，你來判定';
+    const extras = [st.hint === 'on' ? '播到一半顯示歌手' : '', st.autoNext === 'on' ? '自動下一題' : ''].filter(Boolean);
+    $('set-sum').textContent = [`${st.rounds} 題`, `每題 ${st.clipSeconds} 秒`, how, ...extras].join('，');
     $('players').innerHTML = ps.length
       ? ps.map((p) => `<li style="--c:${p.color}"><span class="dot" aria-hidden="true"></span><span class="p-name">${esc(p.name)}</span><button class="btn-ghost" data-kick="${esc(p.id)}" data-name="${esc(p.name)}" aria-label="把 ${esc(p.name)} 移出遊戲">移出</button></li>`).join('')
       : '<li class="empty">還沒有人加入</li>';

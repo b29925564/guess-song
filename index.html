@@ -35,7 +35,7 @@
             <h2 id="sum-label" class="label">這一局</h2>
             <p id="sum-genre" class="sum-genre"></p>
             <p id="sum-detail" class="sum-detail"></p>
-            <p id="sum-who" class="sum-who"></p>
+            <p id="sum-who" class="sum-who" role="status"></p>
           </section>
 
           <!-- 曲風一直顯示在畫面上，不收起來 -->
@@ -52,95 +52,12 @@
             </div>
           </section>
 
-          <!-- 題數、作答方式等：沒有主持人手機時直接在這裡設定；主持人接手後收起來 -->
-          <details id="tv-setup" class="more tv-setup" open>
-            <summary class="btn-ghost">遊戲設定</summary>
-            <div class="setup-body">
-              <div class="options">
-                <div class="opt">
-                  <h2 class="label" id="o-rounds">題數</h2>
-                  <div class="seg" data-key="rounds" role="group" aria-labelledby="o-rounds">
-                    <button data-v="5">5 題</button><button data-v="10">10 題</button><button data-v="15">15 題</button><button data-v="20">20 題</button>
-                  </div>
-                </div>
-                <div class="opt">
-                  <h2 class="label" id="o-clip">每題播放</h2>
-                  <div class="seg" data-key="clipSeconds" role="group" aria-labelledby="o-clip">
-                    <button data-v="10">10 秒</button><button data-v="15">15 秒</button><button data-v="20">20 秒</button><button data-v="30">30 秒</button>
-                  </div>
-                </div>
-                <div class="opt">
-                  <h2 class="label" id="o-mode">作答方式</h2>
-                  <div class="seg" data-key="mode" role="group" aria-labelledby="o-mode">
-                    <button data-v="choice">手機四選一</button><button data-v="judge">口頭回答，主持人判定</button>
-                  </div>
-                </div>
-                <div class="opt">
-                  <h2 class="label" id="o-answer">四選一的作答時間</h2>
-                  <div class="seg" data-key="answerSeconds" role="group" aria-labelledby="o-answer">
-                    <button data-v="10">10 秒</button><button data-v="20">20 秒</button><button data-v="30">30 秒</button>
-                  </div>
-                </div>
-                <div class="opt">
-                  <h2 class="label" id="o-hint">提示</h2>
-                  <div class="seg" data-key="hint" role="group" aria-labelledby="o-hint">
-                    <button data-v="off">不提示</button><button data-v="on">播到一半顯示歌手</button>
-                  </div>
-                </div>
-                <div class="opt">
-                  <h2 class="label" id="o-auto">公布答案後</h2>
-                  <div class="seg" data-key="autoNext" role="group" aria-labelledby="o-auto">
-                    <button data-v="off">等主持人按下一題</button><button data-v="on">8 秒後自動下一題</button>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </details>
-
-          <details class="more" id="more">
-            <summary class="btn-ghost">偏好設定</summary>
-            <!-- 這台電腦的偏好設定：暫停時會搬到暫停選單裡，同一份控制項 -->
-            <div id="prefs-home">
-              <div id="prefs" class="prefs">
-                <h2 class="prefs-title">這台電腦的偏好設定</h2>
-                <div class="options">
-                  <div class="opt" data-light-only>
-                    <h3 class="label" id="o-look">外觀</h3>
-                    <div class="seg" data-appearance role="group" aria-labelledby="o-look">
-                      <button data-v="system">跟隨系統</button><button data-v="light">淺色</button><button data-v="dark">深色</button>
-                    </div>
-                  </div>
-                  <div class="opt">
-                    <label class="label" for="music-vol">音樂音量</label>
-                    <input id="music-vol" class="range" type="range" min="0" max="1" step="0.05">
-                  </div>
-                  <div class="opt">
-                    <label class="label" for="sfx-vol">音效音量</label>
-                    <input id="sfx-vol" class="range" type="range" min="0" max="1" step="0.05" aria-describedby="sfx-note">
-                    <p id="sfx-note" class="opt-note">拉到最左邊是關閉</p>
-                  </div>
-                  <div class="opt">
-                    <h3 class="label" id="o-ts">文字大小</h3>
-                    <div class="seg" id="text-size" role="group" aria-labelledby="o-ts">
-                      <button data-v="1">標準</button><button data-v="1.25">125%</button><button data-v="1.5">150%</button><button data-v="2">200%</button>
-                    </div>
-                  </div>
-                  <div class="opt">
-                    <h3 class="label" id="o-motion">動態效果</h3>
-                    <div class="seg" id="motion" role="group" aria-labelledby="o-motion">
-                      <button data-v="system">跟隨系統</button><button data-v="reduce">減少</button>
-                    </div>
-                  </div>
-                </div>
-                <div class="keys">
-                  <h3 class="label" id="o-keys">快捷鍵</h3>
-                  <p class="opt-note" id="keys-note">按一下要換的按鍵，再按新的鍵</p>
-                  <ul id="keymap" class="keymap" aria-labelledby="o-keys" aria-describedby="keys-note"></ul>
-                  <button id="keys-reset" class="btn-ghost" type="button">還原預設按鍵</button>
-                </div>
-              </div>
-            </div>
-          </details>
+          <!-- 設定都開成對話框，不把畫面撐長：大廳在任何螢幕都不用捲動 -->
+          <div class="setup-actions">
+            <button id="setup-btn" class="btn-ghost" type="button" aria-haspopup="dialog">遊戲設定</button>
+            <button id="prefs-btn" class="btn-ghost" type="button" aria-haspopup="dialog">偏好設定</button>
+            <button id="mod-btn" class="btn-ghost" type="button" aria-haspopup="dialog">用手機當主持人</button>
+          </div>
         </div>
 
         <aside class="join" aria-labelledby="join-title">
@@ -151,13 +68,6 @@
           <p id="net-status" class="net-status" data-s="connecting" role="status">連線中…</p>
           <p class="join-hint">玩家用手機掃描加入，房間代碼 <b id="room-code" class="room-code"></b></p>
           <p id="join-url" class="join-url"></p>
-          <div class="mod-card">
-            <div>
-              <h2 class="label">主持人</h2>
-              <p id="mod-line" class="mod-line" role="status">還沒有主持人</p>
-            </div>
-            <button id="mod-btn" class="btn-ghost" type="button">用手機當主持人</button>
-          </div>
           <div class="players-head">
             <h2 class="label">玩家</h2>
             <span id="player-count" class="count">0 人</span>
@@ -266,6 +176,95 @@
     <span id="notice-text"></span>
     <button id="notice-close" aria-label="關閉通知"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-x"/></svg></button>
   </div>
+  <!-- 題數、作答方式等：沒有主持人手機時在這裡設定；主持人接手後由手機設定 -->
+  <dialog id="setup-dialog" class="panel sheet" aria-labelledby="setup-title">
+    <h2 id="setup-title" class="panel-title">遊戲設定</h2>
+    <div class="setup-body">
+      <div class="options">
+        <div class="opt">
+          <h3 class="label" id="o-rounds">題數</h3>
+          <div class="seg" data-key="rounds" role="group" aria-labelledby="o-rounds">
+            <button data-v="5">5 題</button><button data-v="10">10 題</button><button data-v="15">15 題</button><button data-v="20">20 題</button>
+          </div>
+        </div>
+        <div class="opt">
+          <h3 class="label" id="o-clip">每題播放</h3>
+          <div class="seg" data-key="clipSeconds" role="group" aria-labelledby="o-clip">
+            <button data-v="10">10 秒</button><button data-v="15">15 秒</button><button data-v="20">20 秒</button><button data-v="30">30 秒</button>
+          </div>
+        </div>
+        <div class="opt">
+          <h3 class="label" id="o-mode">作答方式</h3>
+          <div class="seg" data-key="mode" role="group" aria-labelledby="o-mode">
+            <button data-v="choice">手機四選一</button><button data-v="judge">口頭回答，主持人判定</button>
+          </div>
+        </div>
+        <div class="opt">
+          <h3 class="label" id="o-answer">四選一的作答時間</h3>
+          <div class="seg" data-key="answerSeconds" role="group" aria-labelledby="o-answer">
+            <button data-v="10">10 秒</button><button data-v="20">20 秒</button><button data-v="30">30 秒</button>
+          </div>
+        </div>
+        <div class="opt">
+          <h3 class="label" id="o-hint">提示</h3>
+          <div class="seg" data-key="hint" role="group" aria-labelledby="o-hint">
+            <button data-v="off">不提示</button><button data-v="on">播到一半顯示歌手</button>
+          </div>
+        </div>
+        <div class="opt">
+          <h3 class="label" id="o-auto">公布答案後</h3>
+          <div class="seg" data-key="autoNext" role="group" aria-labelledby="o-auto">
+            <button data-v="off">等主持人按下一題</button><button data-v="on">8 秒後自動下一題</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <form method="dialog" class="dlg-actions"><button class="btn-primary">完成</button></form>
+  </dialog>
+  <dialog id="prefs-dialog" class="panel sheet" aria-labelledby="prefs-title">
+    <!-- 這台電腦的偏好設定：暫停時會搬到暫停選單裡，同一份控制項 -->
+    <div id="prefs-home">
+      <div id="prefs" class="prefs">
+        <h2 class="prefs-title" id="prefs-title">這台電腦的偏好設定</h2>
+        <div class="options">
+          <div class="opt" data-light-only>
+            <h3 class="label" id="o-look">外觀</h3>
+            <div class="seg" data-appearance role="group" aria-labelledby="o-look">
+              <button data-v="system">跟隨系統</button><button data-v="light">淺色</button><button data-v="dark">深色</button>
+            </div>
+          </div>
+          <div class="opt">
+            <label class="label" for="music-vol">音樂音量</label>
+            <input id="music-vol" class="range" type="range" min="0" max="1" step="0.05">
+          </div>
+          <div class="opt">
+            <label class="label" for="sfx-vol">音效音量</label>
+            <input id="sfx-vol" class="range" type="range" min="0" max="1" step="0.05" aria-describedby="sfx-note">
+            <p id="sfx-note" class="opt-note">拉到最左邊是關閉</p>
+          </div>
+          <div class="opt">
+            <h3 class="label" id="o-ts">文字大小</h3>
+            <div class="seg" id="text-size" role="group" aria-labelledby="o-ts">
+              <button data-v="1">標準</button><button data-v="1.25">125%</button><button data-v="1.5">150%</button><button data-v="2">200%</button>
+            </div>
+          </div>
+          <div class="opt">
+            <h3 class="label" id="o-motion">動態效果</h3>
+            <div class="seg" id="motion" role="group" aria-labelledby="o-motion">
+              <button data-v="system">跟隨系統</button><button data-v="reduce">減少</button>
+            </div>
+          </div>
+        </div>
+        <div class="keys">
+          <h3 class="label" id="o-keys">快捷鍵</h3>
+          <p class="opt-note" id="keys-note">按一下要換的按鍵，再按新的鍵</p>
+          <ul id="keymap" class="keymap" aria-labelledby="o-keys" aria-describedby="keys-note"></ul>
+          <button id="keys-reset" class="btn-ghost" type="button">還原預設按鍵</button>
+        </div>
+      </div>
+    </div>
+    <form method="dialog" class="dlg-actions"><button class="btn-primary">完成</button></form>
+  </dialog>
   <dialog id="invite" class="invite sheet" aria-labelledby="invite-title">
     <h2 id="invite-title">邀請更多人加入</h2>
     <img id="invite-qr" class="invite-qr" alt="玩家加入遊戲的 QR Code">
