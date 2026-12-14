@@ -78,7 +78,7 @@
       }
       if (['network', 'server-error', 'socket-error', 'socket-closed'].includes(err.type)) {
         netStatus = 'error';
-        netError = '連線伺服器失敗，請確認這台電腦有網路，稍後會自動重試';
+        netError = '連線伺服器失敗，請確認這台電腦有網路，稍後會自動重試。';
         engine.host('refresh');
         setTimeout(() => { if (peer.destroyed) startPeer(); else if (peer.disconnected) peer.reconnect(); }, 4000);
       }
@@ -89,17 +89,49 @@
   const preloader = $('preloader');
 
   let state = null;
-  let clockOffset = 0; // server - local
+  let clockOffset = 0;
   let loadedUrl = '';
   let pendingSeek = 0;
   let prevPhase = '';
   let prevScores = new Map();
   let prevLastResultKey = '';
   let rafId = 0;
-
   const now = () => Date.now() + clockOffset;
 
-  // ---------- 音效（WebAudio 小提示音） ----------
+  // ---------- 偏好設定（存在這台電腦） ----------
+  const store = {
+    get(k, d) { try { const v = localStorage.getItem(k); return v === null ? d : v; } catch (e) { return d; } },
+    set(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* */ } },
+  };
+  let sfxOn = store.get('gsp-sfx', '1') === '1';
+  let volume = Number(store.get('gsp-volume', '1'));
+  let textScale = store.get('gsp-ts', '1');
+
+  function applyTextScale() {
+    document.documentElement.style.setProperty('--ts', textScale);
+    $('text-size').querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.v === textScale)));
+  }
+  $('text-size').addEventListener('click', (e) => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    textScale = b.dataset.v;
+    store.set('gsp-ts', textScale);
+    applyTextScale();
+  });
+  applyTextScale();
+
+  function applySound() {
+    audio.volume = Math.max(0, Math.min(1, volume));
+    $('volume').value = String(volume);
+    $('volume').setAttribute('aria-valuetext', `${Math.round(volume * 100)}%`);
+    $('sfx-btn').setAttribute('aria-pressed', String(sfxOn));
+    $('sfx-btn').textContent = sfxOn ? '音效：開' : '音效：關';
+  }
+  $('volume').addEventListener('input', (e) => { volume = Number(e.target.value); store.set('gsp-volume', String(volume)); applySound(); });
+  $('sfx-btn').addEventListener('click', () => { sfxOn = !sfxOn; store.set('gsp-sfx', sfxOn ? '1' : '0'); applySound(); });
+  applySound();
+
+  // ---------- 音效（一定搭配畫面上的文字與手機震動） ----------
   let actx = null;
   function ensureCtx() {
     if (!actx) {
@@ -109,13 +141,13 @@
     if (actx && actx.state === 'suspended') actx.resume();
   }
   function tone(freqs, dur = 0.12, type = 'square', vol = 0.12) {
-    if (!actx) return;
+    if (!actx || !sfxOn) return;
     let t = actx.currentTime;
     for (const f of freqs) {
       const o = actx.createOscillator();
       const g = actx.createGain();
       o.type = type; o.frequency.value = f;
-      g.gain.setValueAtTime(vol, t);
+      g.gain.setValueAtTime(vol * Math.max(0.2, volume), t);
       g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
       o.connect(g).connect(actx.destination);
       o.start(t); o.stop(t + dur);
@@ -129,25 +161,24 @@
     tick: () => tone([1000], 0.05, 'sine', 0.08),
   };
 
-  function toast(msg) {
-    const t = $('toast');
-    t.textContent = msg;
-    t.hidden = false;
-    clearTimeout(toast._t);
-    toast._t = setTimeout(() => { t.hidden = true; }, 3500);
+  // ---------- 通知：不會自己消失 ----------
+  function notify(msg) {
+    $('notice-text').textContent = msg;
+    $('notice').hidden = false;
   }
+  $('notice-close').addEventListener('click', () => { $('notice').hidden = true; });
 
   // ---------- 大廳互動 ----------
+  const NUM_KEYS = new Set(['rounds', 'clipSeconds', 'answerSeconds']);
   function sendSettings(patch) {
     socket.emit('host:settings', { ...state.settings, ...patch });
   }
-  document.querySelectorAll('.seg').forEach((seg) => {
+  document.querySelectorAll('.seg[data-key]').forEach((seg) => {
     seg.addEventListener('click', (e) => {
       const b = e.target.closest('button');
       if (!b) return;
       const key = seg.dataset.key;
-      const v = key === 'mode' ? b.dataset.v : Number(b.dataset.v);
-      sendSettings({ [key]: v });
+      sendSettings({ [key]: NUM_KEYS.has(key) ? Number(b.dataset.v) : b.dataset.v });
     });
   });
   $('genres').addEventListener('click', (e) => {
@@ -156,37 +187,62 @@
   });
   $('lobby-players').addEventListener('click', (e) => {
     const b = e.target.closest('button[data-kick]');
-    if (b && confirm(`要把「${b.dataset.name}」移出遊戲嗎？`)) socket.emit('host:kick', b.dataset.kick);
+    if (b && confirm(`要把「${b.dataset.name}」移出這局遊戲嗎？`)) socket.emit('host:kick', b.dataset.kick);
   });
   $('start-btn').addEventListener('click', () => {
     ensureCtx();
     unlockAudio();
     socket.emit('host:start', state.settings);
   });
+  $('pause-btn').addEventListener('click', togglePause);
+  $('resume-btn').addEventListener('click', togglePause);
   $('skip-btn').addEventListener('click', () => socket.emit('host:skip'));
   $('next-btn').addEventListener('click', () => socket.emit('host:skip'));
-  $('end-btn').addEventListener('click', () => { if (confirm('確定要結束這局遊戲嗎？')) socket.emit('host:end'); });
+  $('end-btn').addEventListener('click', () => { if (confirm('要結束這局並看排名嗎？')) socket.emit('host:end'); });
   $('again-btn').addEventListener('click', () => socket.emit('host:lobby'));
   $('judge-yes').addEventListener('click', () => socket.emit('host:judge', true));
   $('judge-no').addEventListener('click', () => socket.emit('host:judge', false));
-  $('unlock-btn').addEventListener('click', () => {
-    ensureCtx();
-    $('unlock').hidden = true;
-    syncAudio(true);
-  });
+  $('unlock-btn').addEventListener('click', () => { ensureCtx(); $('unlock').hidden = true; syncAudio(true); });
 
+  function togglePause() {
+    if (!state) return;
+    socket.emit(state.paused ? 'host:resume' : 'host:pause');
+  }
+
+  // 鍵盤快捷鍵：焦點在按鈕或輸入框時不攔截，避免蓋掉系統與瀏覽器的按鍵行為
   document.addEventListener('keydown', (e) => {
-    if (!state || e.target.matches('input, textarea')) return;
+    if (!state || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.target.closest && e.target.closest('button, input, select, textarea, a')) return;
     const k = e.key.toLowerCase();
     if (state.phase === 'answering' && state.settings.mode === 'judge' && !state.lastResult) {
       if (k === 'y') socket.emit('host:judge', true);
       if (k === 'n') socket.emit('host:judge', false);
     }
+    if (k === 'p' && ['countdown', 'playing', 'reveal'].includes(state.phase)) togglePause();
     if (k === 's' && ['countdown', 'playing', 'answering', 'reveal'].includes(state.phase)) socket.emit('host:skip');
     if ((k === 'enter' || k === ' ') && state.phase === 'reveal') { e.preventDefault(); socket.emit('host:skip'); }
   });
 
-  // 在使用者點擊時先「解鎖」audio 元素，之後就能自動播放
+  // ---------- 自選音樂 ----------
+  $('pick-folder-btn').addEventListener('click', () => $('pick-folder').click());
+  $('pick-files-btn').addEventListener('click', () => $('pick-files').click());
+  function onPickFiles(e) {
+    const n = Songs.setLocalFiles(e.target.files || []);
+    e.target.value = '';
+    const st = $('mine-status');
+    if (!n) {
+      st.className = 'mine-status error';
+      st.textContent = '沒有找到音樂檔。請選 mp3、m4a、wav、ogg 或 flac 檔。';
+      return;
+    }
+    st.className = 'mine-status';
+    st.textContent = `已載入 ${n} 首歌，曲風已切換到「自選音樂」。`;
+    sendSettings({ genre: 'local' });
+  }
+  $('pick-folder').addEventListener('change', onPickFiles);
+  $('pick-files').addEventListener('change', onPickFiles);
+
+  // 在使用者按下按鈕時先解鎖 audio，之後才能自動播放
   function unlockAudio() {
     const p = audio.play();
     if (p) p.then(() => audio.pause()).catch(() => {});
@@ -194,20 +250,15 @@
 
   // ---------- 音樂播放 ----------
   audio.addEventListener('loadedmetadata', () => {
-    if (pendingSeek > 0 && isFinite(audio.duration) && audio.duration > 40) {
-      audio.currentTime = audio.duration * pendingSeek;
-    }
+    if (pendingSeek > 0 && isFinite(audio.duration) && audio.duration > 40) audio.currentTime = audio.duration * pendingSeek;
     pendingSeek = 0;
   });
   audio.addEventListener('error', () => {
     if (!state || !state.audio || !loadedUrl) return;
-    if (['countdown', 'playing'].includes(state.phase)) {
-      toast('這首歌無法播放，自動換下一首');
-      socket.emit('host:audioError');
-    }
+    if (['countdown', 'playing'].includes(state.phase)) socket.emit('host:audioError');
   });
   audio.addEventListener('ended', () => {
-    if (state && state.phase === 'playing') socket.emit('host:audioEnded');
+    if (state && state.phase === 'playing' && !state.paused) socket.emit('host:audioEnded');
   });
 
   function syncAudio(fromGesture = false) {
@@ -225,14 +276,15 @@
       preloader.src = state.nextAudio.url;
       preloader.load();
     }
+    if (state.paused) { audio.pause(); return; }
     if (state.phase === 'playing') {
-      audio.volume = 1;
+      applySound();
       const p = audio.play();
       if (p) p.then(() => { $('unlock').hidden = true; }).catch((err) => {
         if (err && err.name === 'NotAllowedError' && !fromGesture) $('unlock').hidden = false;
       });
     } else if (state.phase === 'reveal') {
-      // 公布答案時繼續播放一小段，讓大家聽清楚
+      // 公布答案時繼續播一小段，之後慢慢轉小聲
       if (audio.paused && audio.src) audio.play().catch(() => {});
       fadeOutLater();
     } else {
@@ -244,9 +296,10 @@
     clearInterval(fadeTimer);
     const start = Date.now();
     fadeTimer = setInterval(() => {
-      if (!state || state.phase !== 'reveal') { clearInterval(fadeTimer); audio.volume = 1; return; }
+      if (!state || state.phase !== 'reveal' || state.paused) { clearInterval(fadeTimer); applySound(); return; }
       const t = (Date.now() - start) / 1000;
-      if (t > 5) audio.volume = Math.max(0, 1 - (t - 5) / 2.5);
+      if (t > 6) audio.volume = Math.max(0, volume * (1 - (t - 6) / 3));
+      if (t > 9) { audio.pause(); clearInterval(fadeTimer); applySound(); }
     }, 100);
   }
 
@@ -254,23 +307,22 @@
   function showScreen(id) {
     document.querySelectorAll('.screen').forEach((s) => s.classList.toggle('active', s.id === id));
   }
-
   function esc(s) {
     return String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   }
-
-  function genreOf(id) {
-    return (state.genres || []).find((g) => g.id === id) || { name: id, color: '#ffcc33' };
-  }
+  const genreOf = (id) => (state.genres || []).find((g) => g.id === id) || { name: id };
 
   function renderLobby() {
     const s = state.settings;
-    $('genres').innerHTML = state.genres.map((g) => `
-      <button class="genre" role="radio" aria-checked="${g.id === s.genre}" data-id="${esc(g.id)}" style="--g:${g.color}">
+    $('genres').innerHTML = state.genres.map((g) => {
+      const on = g.id === s.genre;
+      return `<button class="genre" aria-pressed="${on}" data-id="${esc(g.id)}">
+        ${on ? '<span class="check" aria-hidden="true">✓ 已選</span>' : ''}
         <span class="genre-name">${esc(g.name)}</span>
         <span class="genre-desc">${esc(g.desc)}</span>
-      </button>`).join('');
-    document.querySelectorAll('.seg').forEach((seg) => {
+      </button>`;
+    }).join('');
+    document.querySelectorAll('.seg[data-key]').forEach((seg) => {
       const val = String(s[seg.dataset.key]);
       seg.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.v === val)));
     });
@@ -279,16 +331,16 @@
     $('room-code').textContent = state.roomCode;
     const ns = $('net-status');
     ns.dataset.s = state.netStatus;
-    ns.textContent = state.netStatus === 'online' ? '已連線，可以加入' : state.netStatus === 'error' ? state.netError : '連線中…';
+    ns.textContent = state.netStatus === 'online' ? '✓ 已連線，可以加入' : state.netStatus === 'error' ? state.netError : '連線中…';
     $('qr-card').classList.toggle('dim', state.netStatus !== 'online');
     const ps = state.players;
     $('player-count').textContent = `${ps.length} 人`;
     $('lobby-players').innerHTML = ps.length
-      ? ps.map((p) => `<li style="--c:${p.color}"><span class="dot"></span>${esc(p.name)}<button data-kick="${esc(p.id)}" data-name="${esc(p.name)}" aria-label="移除 ${esc(p.name)}">✕</button></li>`).join('')
-      : '<li class="empty">還沒有人加入</li>';
+      ? ps.map((p) => `<li style="--c:${p.color}"><span class="dot" aria-hidden="true"></span>${esc(p.name)}<button data-kick="${esc(p.id)}" data-name="${esc(p.name)}" aria-label="把 ${esc(p.name)} 移出遊戲">✕</button></li>`).join('')
+      : '<li class="empty">還沒有人加入。用手機掃描上面的 QR Code 就能加入。</li>';
     const btn = $('start-btn');
     btn.disabled = ps.length === 0;
-    btn.textContent = ps.length ? `開始遊戲・${genreOf(s.genre).name}` : '等待玩家加入';
+    btn.textContent = ps.length ? `開始遊戲：${genreOf(s.genre).name}` : '開始遊戲';
     const err = $('lobby-error');
     err.hidden = !state.error;
     err.textContent = state.error;
@@ -296,12 +348,12 @@
 
   function renderScorebar() {
     const locked = new Set(state.lockedOut);
-    const bar = $('scorebar');
-    bar.innerHTML = state.players.map((p, i) => {
+    $('scorebar').innerHTML = state.players.map((p, i) => {
       const prev = prevScores.get(p.id);
       const bump = prev !== undefined && p.score > prev;
+      const tag = !p.connected ? '離線' : locked.has(p.id) ? '✕ 這題已答錯' : '';
       const cls = [locked.has(p.id) ? 'locked' : '', p.connected ? '' : 'offline', bump ? 'bump' : ''].join(' ');
-      return `<li class="${cls}" style="--c:${p.color}"><span class="rank">${i + 1}</span><span class="name">${esc(p.name)}</span><span class="score">${p.score}</span></li>`;
+      return `<li class="${cls}" style="--c:${p.color}"><span class="rank">第 ${i + 1}</span><span class="name">${esc(p.name)}</span><span class="score">${p.score}</span>${tag ? `<span class="tag">${tag}</span>` : ''}</li>`;
     }).join('');
     prevScores = new Map(state.players.map((p) => [p.id, p.score]));
   }
@@ -310,30 +362,26 @@
     const s = state;
     $('round-no').textContent = s.round;
     $('round-total').textContent = s.totalRounds;
-    const g = genreOf(s.settings.genre);
-    const chip = $('genre-chip');
-    chip.textContent = g.name;
-    chip.style.setProperty('--g', g.color);
+    $('genre-chip').textContent = genreOf(s.settings.genre).name;
 
-    const record = $('record');
-    const eq = $('eq');
-    record.classList.toggle('playing', ['playing', 'answering'].includes(s.phase));
-    record.classList.toggle('paused', s.phase === 'answering');
-    eq.classList.toggle('on', s.phase === 'playing');
+    const canPause = ['countdown', 'playing', 'reveal'].includes(s.phase);
+    $('pause-btn').disabled = !canPause && !s.paused;
+    $('pause-btn').textContent = s.paused ? '繼續' : '暫停';
+    $('paused-overlay').hidden = !s.paused;
 
-    // 倒數
-    $('countdown').hidden = s.phase !== 'countdown';
+    $('record').classList.toggle('playing', ['playing', 'answering'].includes(s.phase) && !s.paused);
+    $('record').classList.toggle('paused', s.phase === 'answering');
+    $('eq').classList.toggle('on', s.phase === 'playing' && !s.paused);
+    $('countdown').hidden = s.phase !== 'countdown' || s.paused;
     document.querySelector('.deck').style.visibility = s.phase === 'reveal' ? 'hidden' : '';
 
-    // 訊息
     const msg = $('stage-msg');
-    if (s.phase === 'countdown') msg.innerHTML = '準備…';
+    const sub = $('stage-sub');
+    if (s.phase === 'countdown') { msg.textContent = '準備…'; sub.textContent = ''; }
     else if (s.phase === 'playing') {
-      const lockedN = s.lockedOut.length;
-      msg.innerHTML = lockedN
-        ? `繼續搶答！<small>已經有 ${lockedN} 人答錯，不能再搶</small>`
-        : '知道歌名就按下手機搶答！';
-    } else msg.textContent = '';
+      msg.textContent = '知道歌名就按手機上的「搶答」';
+      sub.textContent = s.lockedOut.length ? `已有 ${s.lockedOut.length} 人答錯，這題不能再搶` : '';
+    } else { msg.textContent = ''; sub.textContent = ''; }
 
     // 搶答
     const ov = $('buzz-overlay');
@@ -344,15 +392,14 @@
       $('buzz-name').textContent = s.buzzer.name;
       const judge = s.settings.mode === 'judge';
       const res = s.lastResult;
-      $('buzz-sub').textContent = judge ? '請大聲說出歌名！' : '正在手機上作答…';
+      $('buzz-sub').textContent = judge ? '請大聲說出歌名' : '正在手機上作答…';
       $('answer-ring').hidden = judge || !!res;
       $('judge-btns').hidden = !judge || !!res;
       const r = $('buzz-result');
       r.hidden = !res;
       if (res) {
-        r.className = 'buzz-result wrong';
-        r.textContent = res.type === 'timeout' ? '時間到！−50' : '答錯了！−50';
-        $('buzz-sub').textContent = '音樂繼續，其他人可以搶答';
+        r.textContent = res.type === 'timeout' ? '✕ 時間到，扣 50 分' : '✕ 答錯了，扣 50 分';
+        $('buzz-sub').textContent = '音樂馬上繼續，其他人可以搶答';
       }
     }
 
@@ -365,6 +412,7 @@
       if (r.artwork) {
         if (img.getAttribute('src') !== r.artwork) img.src = r.artwork;
         img.hidden = false;
+        img.alt = `${r.title} 的專輯封面`;
         img.onerror = () => { img.hidden = true; $('reveal-art-ph').hidden = false; };
       } else { img.removeAttribute('src'); img.hidden = true; }
       $('reveal-art-ph').hidden = !img.hidden;
@@ -374,25 +422,27 @@
       if (r.winner) {
         who.className = 'reveal-who win';
         who.style.setProperty('--c', r.winner.color);
-        who.textContent = `${r.winner.name} 答對了！+${r.points}`;
+        who.textContent = `✓ ${r.winner.name} 答對了，加 ${r.points} 分`;
       } else {
         who.className = 'reveal-who';
-        who.textContent = '沒有人答對';
+        who.textContent = '這題沒有人答對';
       }
-      $('next-btn').firstChild.textContent = s.round >= s.totalRounds ? '看結果 ' : '下一題 ';
+      $('next-label').textContent = s.round >= s.totalRounds ? '看排名' : '下一題';
     }
-
-    $('skip-btn').textContent = s.phase === 'reveal' ? '下一題' : '跳過';
+    $('skip-btn').textContent = s.phase === 'reveal' ? '下一題' : '跳過這題';
     renderScorebar();
   }
 
   function renderGameover() {
     const ps = state.players;
-    $('champion').textContent = ps[0] ? ps[0].name : '';
-    $('final-list').innerHTML = ps.map((p, i) => `
-      <li style="--c:${p.color}; animation-delay:${i * 90}ms">
-        <span class="pos">${i + 1}</span><span class="name">${esc(p.name)}</span>
-        <span class="meta">答對 ${p.correct} 題</span><span class="score">${p.score}</span>
+    // 同分同名次；最高分不只一人就是平手
+    const rank = (p) => 1 + ps.filter((q) => q.score > p.score || (q.score === p.score && q.correct > p.correct)).length;
+    const tops = ps.filter((p) => rank(p) === 1);
+    $('champion').textContent = tops.length > 1 ? `${tops.map((p) => p.name).join('、')} 平手` : (tops[0] ? tops[0].name : '');
+    $('final-list').innerHTML = ps.map((p) => `
+      <li style="--c:${p.color}">
+        <span class="pos">${rank(p)}${rank(p) === 1 ? '<small> 冠軍</small>' : ''}</span><span class="name">${esc(p.name)}</span>
+        <span class="meta">答對 ${p.correct} 題</span><span class="score">${p.score} 分</span>
       </li>`).join('');
   }
 
@@ -404,7 +454,6 @@
     else if (phase === 'gameover') { showScreen('gameover'); renderGameover(); }
     else { showScreen('stage'); renderStage(); }
 
-    // 音效
     if (phase !== prevPhase) {
       if (phase === 'answering') sfx.buzz();
       if (phase === 'reveal' && s.reveal && s.reveal.winner) sfx.correct();
@@ -414,55 +463,51 @@
     if (lr && lrKey !== prevLastResultKey && lr.type !== 'correct') sfx.wrong();
     prevLastResultKey = lrKey;
 
-    if (s.message && (!old || old.message !== s.message)) toast(s.message);
+    if (s.message && (!old || old.message !== s.message)) notify(s.message);
     prevPhase = phase;
     syncAudio();
     startTicker();
   }
 
-  // ---------- 選擇我的音樂 ----------
-  function onPickFiles(e) {
-    const n = Songs.setLocalFiles(e.target.files || []);
-    e.target.value = '';
-    if (!n) { toast('沒有找到音樂檔（支援 mp3、m4a、wav、ogg…）'); return; }
-    toast(`已載入 ${n} 首歌`);
-    sendSettings({ genre: 'local' });
-  }
-  $('pick-folder').addEventListener('change', onPickFiles);
-  $('pick-files').addEventListener('change', onPickFiles);
-
-  // ---------- 計時動畫 ----------
+  // ---------- 計時（只在需要時更新） ----------
   let lastCount = -1;
+  let lastHintShown = false;
   function startTicker() {
     cancelAnimationFrame(rafId);
     const loop = () => {
       if (!state) return;
       const s = state;
       const t = now();
-      if (s.phase === 'countdown') {
+      if (s.phase === 'countdown' && !s.paused) {
         const n = Math.max(1, Math.ceil((s.phaseEndsAt - t) / 1000));
-        if (n !== lastCount) {
-          lastCount = n;
-          $('countdown').innerHTML = `<span>${n}</span>`;
-          sfx.tick();
-        }
+        if (n !== lastCount) { lastCount = n; $('countdown').innerHTML = `<span>${n}</span>`; sfx.tick(); }
       } else lastCount = -1;
 
-      // 播放進度
       let played = s.playedMs;
-      if (s.phase === 'playing') played += t - s.serverNow;
+      if (s.phase === 'playing' && !s.paused) played += t - s.serverNow;
       const frac = s.phase === 'countdown' ? 1 : Math.max(0, 1 - played / s.clipMs);
-      $('timebar-fill').style.transform = `scaleX(${s.phase === 'reveal' ? 0 : frac})`;
+      const shownFrac = s.phase === 'reveal' ? 0 : frac;
+      $('timebar-fill').style.transform = `scaleX(${shownFrac})`;
+      $('timebar').setAttribute('aria-valuenow', String(Math.round(shownFrac * 100)));
+
+      // 提示：播放超過一半時顯示歌手
+      const showHint = !!s.hintArtist && ['playing', 'answering'].includes(s.phase) && played >= s.clipMs / 2;
+      if (showHint !== lastHintShown) {
+        lastHintShown = showHint;
+        $('hint').hidden = !showHint;
+        $('hint').textContent = showHint ? `提示：歌手是 ${s.hintArtist}` : '';
+      }
 
       if (s.phase === 'answering' && s.answerDeadline) {
         const left = Math.max(0, s.answerDeadline - t);
         $('answer-sec').textContent = Math.ceil(left / 1000);
-        $('answer-ring').style.setProperty('--p', (left / 10000).toFixed(3));
+        $('answer-ring').style.setProperty('--p', (left / s.answerMs).toFixed(3));
       }
       if (s.phase === 'reveal') {
-        $('next-sec').textContent = `(${Math.max(0, Math.ceil((s.phaseEndsAt - t) / 1000))})`;
+        $('next-sec').textContent = s.phaseEndsAt && !s.paused ? `（${Math.max(0, Math.ceil((s.phaseEndsAt - t) / 1000))}）` : '';
       }
-      rafId = requestAnimationFrame(loop);
+      const animating = ['countdown', 'playing', 'answering', 'reveal'].includes(s.phase);
+      if (animating) rafId = requestAnimationFrame(loop);
     };
     loop();
   }

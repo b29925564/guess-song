@@ -84,7 +84,7 @@
         wantOnline = false;
         show('join');
         setStatus('');
-        $('join-error').textContent = `找不到房間「${room}」。請確認代碼，以及主機畫面是否開著。`;
+        $('join-error').textContent = `找不到房間「${room}」。請核對大螢幕上的房間代碼，並確認主機畫面還開著。`;
         $('join-error').hidden = false;
         $('room-field').hidden = false;
         $('join-btn').disabled = false;
@@ -128,7 +128,7 @@
       } else {
         joined = false;
         show('join');
-        $('join-error').textContent = msg.error || '加入失敗';
+        $('join-error').textContent = msg.error || '沒有加入成功，請再按一次「加入遊戲」。';
         $('join-error').hidden = false;
       }
     } else if (msg.t === 'state') {
@@ -142,7 +142,7 @@
       if (!msg.msg) { myName = ''; localStorage.removeItem(LS_NAME); $('name').value = ''; }
       cleanup();
       show('join');
-      $('join-error').textContent = msg.msg || '你已被主持人移出遊戲';
+      $('join-error').textContent = msg.msg || '主持人已將你移出這局遊戲。要再加入，請輸入暱稱後按「加入遊戲」。';
       $('join-error').hidden = false;
     } else if (msg.t === 'buzzResult') {
       buzzBtn.classList.remove('pressed');
@@ -156,10 +156,16 @@
     e.preventDefault();
     const name = $('name').value.trim();
     const code = $('room-field').hidden ? room : cleanCode($('room').value);
-    if (!name) return;
     if (code.length !== 5) {
-      $('join-error').textContent = '請輸入 5 個字的房間代碼';
+      $('join-error').textContent = '請輸入大螢幕上 5 個字的房間代碼。';
       $('join-error').hidden = false;
+      $('room').focus();
+      return;
+    }
+    if (!name) {
+      $('join-error').textContent = '請輸入暱稱，最多 12 個字。';
+      $('join-error').hidden = false;
+      $('name').focus();
       return;
     }
     $('name').blur();
@@ -192,8 +198,15 @@
     send({ t: 'buzz' });
     setTimeout(() => buzzBtn.classList.remove('pressed'), 400);
   }
-  buzzBtn.addEventListener('pointerdown', doBuzz);
-  buzzBtn.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') doBuzz(e); });
+  // 觸控用 pointerdown 最快；VoiceOver、切換控制等輔助功能觸發的是 click，兩者都接，但同一次按壓只送一次
+  let lastBuzzAt = 0;
+  function buzzOnce(e) {
+    if (Date.now() - lastBuzzAt < 600) { e.preventDefault(); return; }
+    lastBuzzAt = Date.now();
+    doBuzz(e);
+  }
+  buzzBtn.addEventListener('pointerdown', buzzOnce);
+  buzzBtn.addEventListener('click', buzzOnce);
 
   $('choice-list').addEventListener('click', (e) => {
     const b = e.target.closest('.choice');
@@ -212,12 +225,6 @@
     $('wait-sub').innerHTML = sub;
   }
 
-  function flash(kind) {
-    const p = document.body;
-    p.classList.remove('flash-good', 'flash-bad');
-    void p.offsetWidth;
-    p.classList.add(kind === 'good' ? 'flash-good' : 'flash-bad');
-  }
 
   function render() {
     const s = state;
@@ -237,14 +244,18 @@
     // 震動回饋
     const rk = lr ? `${s.round}-${lr.playerId}-${lr.type}` : '';
     if (rk && rk !== prevResultKey && myResult) {
-      if (lr.type === 'correct') { vibrate([50, 50, 120]); flash('good'); } else { vibrate(300); flash('bad'); }
+      if (lr.type === 'correct') vibrate([50, 50, 120]); else vibrate(300);
     }
     prevResultKey = rk;
     if (s.phase !== 'answering' || !s.myTurn) picked = null;
 
-    switch (s.phase) {
+    const face = $('buzz-face');
+    switch (s.paused ? 'paused' : s.phase) {
+      case 'paused':
+        setWait('已暫停', '主持人按「繼續」後就會接著玩');
+        break;
       case 'lobby':
-        setWait('已加入！', '看大螢幕，等主持人選好曲風開始遊戲');
+        setWait('已加入', '等主持人開始遊戲。<ul class="rules"><li>音樂播出後，知道歌名就按「搶答」。</li><li>最快按的人作答，答對加 100 分，越早搶到加越多。</li><li>答錯扣 50 分，這題不能再搶。</li></ul>');
         break;
       case 'loading':
         setWait('準備歌曲中…', '馬上開始');
@@ -252,39 +263,40 @@
       case 'countdown':
         showBuzz = true;
         buzzBtn.disabled = true;
+        face.textContent = '準備';
         break;
       case 'playing':
-        if (s.locked) setWait('這題你已經答錯', '等下一題再搶吧', 'bad');
-        else { showBuzz = true; buzzBtn.disabled = false; }
+        if (s.locked) setWait('✕ 這題你已經答錯', '下一題再搶', 'bad');
+        else { showBuzz = true; buzzBtn.disabled = false; face.textContent = '搶答'; }
         break;
       case 'answering':
         if (s.myTurn && s.settings.mode === 'choice') {
           showChoices = true;
         } else if (s.myTurn) {
-          setWait('你搶到了！', '大聲說出歌名，主持人會判定對錯', 'good');
+          setWait('你搶到了', '大聲說出歌名，主持人會判定對錯', 'good');
         } else if (myResult && lr.type !== 'correct') {
-          setWait(lr.type === 'timeout' ? '時間到！' : '答錯了！', `扣 50 分，這題不能再搶`, 'bad');
+          setWait(lr.type === 'timeout' ? '✕ 時間到' : '✕ 答錯了', '扣 50 分，這題不能再搶', 'bad');
         } else if (s.buzzer) {
-          setWait(`${esc(s.buzzer.name)} 搶到了`, lr ? '答錯了！音樂馬上繼續，準備再搶' : '等他作答…');
+          setWait(`${esc(s.buzzer.name)} 搶到了`, lr ? '沒答對，音樂馬上繼續，準備再搶' : '正在作答…');
         }
         break;
       case 'reveal': {
         const r = s.reveal || {};
         const ans = `<span class="answer">${esc(r.title || '')}</span>${r.artist ? esc(r.artist) : ''}`;
-        if (r.winner && r.winner.id === me.id) setWait(`答對了！+${r.points}`, ans, 'good');
+        if (r.winner && r.winner.id === me.id) setWait(`✓ 答對了，加 ${r.points} 分`, ans, 'good');
         else if (r.winner) setWait(`${esc(r.winner.name)} 答對了`, ans);
-        else setWait('沒有人答對', ans);
+        else setWait('這題沒有人答對', ans);
         break;
       }
       case 'gameover':
-        setWait(me.rank === 1 ? '你是冠軍！' : `你是第 ${me.rank} 名`, `總分 ${me.score} 分<br>看大螢幕上的排名`, me.rank === 1 ? 'good' : '');
+        setWait(me.rank === 1 ? '你是冠軍' : `你是第 ${me.rank} 名`, `總分 ${me.score} 分，完整排名在大螢幕上`, me.rank === 1 ? 'good' : '');
         break;
       default:
         setWait('');
     }
 
     buzzBtn.hidden = !showBuzz;
-    buzzBtn.classList.toggle('ready', showBuzz && !buzzBtn.disabled);
+    buzzBtn.setAttribute('aria-label', buzzBtn.disabled ? '搶答（準備中，還不能按）' : '搶答');
     $('wait').hidden = showBuzz || showChoices;
     $('choices').hidden = !showChoices;
 
@@ -295,8 +307,11 @@
         $('choice-list').dataset.key = key;
         $('choice-list').innerHTML = s.choices.map((c, i) => `
           <button class="choice" data-i="${i}" ${wrong.has(i) ? 'disabled' : ''}>
-            <span class="k">${'ABCD'[i]}</span><span>${esc(c)}</span>
+            <span class="k" aria-hidden="true">${'ABCD'[i]}</span><span class="t">${esc(c)}</span>${wrong.has(i) ? '<span class="why">已有人選過，答錯</span>' : ''}
           </button>`).join('');
+        // 輪到自己作答時，把焦點移到第一個可選的答案，VoiceOver 會直接讀出來
+        const first = $('choice-list').querySelector('.choice:not([disabled])');
+        if (first) first.focus({ preventScroll: true });
       }
     }
 
@@ -310,7 +325,7 @@
     if (!state || !state.myTurn || !state.answerDeadline) return;
     const left = Math.max(0, Math.ceil((state.answerDeadline - (Date.now() + clockOffset)) / 1000));
     const el = $('choice-sec');
-    el.textContent = left;
+    el.textContent = `剩 ${left} 秒`;
     el.classList.toggle('urgent', left <= 3);
   }, 200);
 

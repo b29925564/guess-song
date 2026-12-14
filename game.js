@@ -1,18 +1,20 @@
 // 遊戲引擎：在主機瀏覽器裡執行，玩家手機透過 WebRTC（PeerJS）連進來
 window.GameEngine = (() => {
   const COUNTDOWN_MS = 3000;
-  const ANSWER_MS = 10000;
   const WRONG_PAUSE_MS = 1800;
   const REVEAL_MS = 8000;
   const STALE_MS = 12000; // 這麼久沒收到手機訊息就視為離線
-  const MAX_PLAYERS = 12;
-  const PLAYER_COLORS = ['#ff5a5f', '#4cc9f0', '#ffcc33', '#52b788', '#9b8cff', '#ff8c42',
-    '#ff7eb6', '#2ec4b6', '#c9e265', '#e0aaff', '#f4a261', '#8ecae6'];
+  const MAX_PLAYERS = 10;
+  // 玩家代表色：避開黃（主要動作）、綠（答對）、紅（答錯），一個顏色只代表一件事。
+  // 每個顏色上的深色字對比都 ≥ 7:1，畫面上也一定和玩家名字一起出現，不單靠顏色辨識。
+  const PLAYER_COLORS = ['#5cc8ff', '#b4a5ff', '#ff8fc4', '#ffa65c', '#3fd4c2', '#e2b8ff',
+    '#a8d4ec', '#f2b680', '#d7a3b4', '#b9c7a0'];
 
   function create({ onHostState, extraHostState }) {
     const game = {
       phase: 'lobby',
-      settings: { genre: 'mandopop', rounds: 10, mode: 'choice', clipSeconds: 30 },
+      settings: { genre: 'mandopop', rounds: 10, mode: 'choice', clipSeconds: 30, answerSeconds: 10, hint: 'off', autoNext: 'off' },
+      paused: false,
       players: new Map(), // id -> { id, name, color, score, correct, conn, connected, lastSeen }
       rounds: [],
       roundIndex: -1,
@@ -33,6 +35,7 @@ window.GameEngine = (() => {
     const clearTimer = () => { if (game.timer) clearTimeout(game.timer); game.timer = null; };
     const after = (ms, fn) => { clearTimer(); game.timer = setTimeout(() => { game.timer = null; fn(); }, ms); };
     const clipMs = () => game.settings.clipSeconds * 1000;
+    const answerMs = () => game.settings.answerSeconds * 1000;
     const current = () => game.rounds[game.roundIndex] || null;
     const playersArr = () => [...game.players.values()];
 
@@ -52,6 +55,7 @@ window.GameEngine = (() => {
       const buzzer = game.buzz ? game.players.get(game.buzz.playerId) : null;
       return {
         phase: game.phase,
+        paused: game.paused,
         settings: { ...game.settings },
         round: game.roundIndex + 1,
         totalRounds: game.rounds.length,
@@ -63,6 +67,7 @@ window.GameEngine = (() => {
         phaseEndsAt: game.phaseEndsAt,
         playedMs: game.playedMs + (game.phase === 'playing' ? Date.now() - game.playStartedAt : 0),
         clipMs: clipMs(),
+        answerMs: answerMs(),
         serverNow: Date.now(),
         message: game.message,
         error: game.error,
@@ -81,6 +86,7 @@ window.GameEngine = (() => {
         ...extraHostState(),
         genres: Songs.listGenres(),
         audio: song ? { url: song.audioUrl, startFraction: song.startFraction } : null,
+        hintArtist: song && game.settings.hint === 'on' ? song.artist : '',
         nextAudio: next ? { url: next.audioUrl } : null,
       };
     }
@@ -90,7 +96,7 @@ window.GameEngine = (() => {
       const isAnswering = game.phase === 'answering' && game.buzz && game.buzz.playerId === p.id && !game.lastResult;
       return {
         ...base,
-        me: { id: p.id, name: p.name, color: p.color, score: p.score, rank: base.players.findIndex((r) => r.id === p.id) + 1 },
+        me: { id: p.id, name: p.name, color: p.color, score: p.score, rank: 1 + base.players.filter((r) => r.score > p.score || (r.score === p.score && r.correct > p.correct)).length },
         locked: game.lockedOut.has(p.id),
         myTurn: isAnswering,
         choices: isAnswering && game.settings.mode === 'choice' && song ? song.choices : null,
@@ -114,12 +120,15 @@ window.GameEngine = (() => {
       if ([5, 10, 15, 20].includes(Number(s.rounds))) g.rounds = Number(s.rounds);
       if (['choice', 'judge'].includes(s.mode)) g.mode = s.mode;
       if ([10, 15, 20, 30].includes(Number(s.clipSeconds))) g.clipSeconds = Number(s.clipSeconds);
+      if ([10, 20, 30].includes(Number(s.answerSeconds))) g.answerSeconds = Number(s.answerSeconds);
+      if (['on', 'off'].includes(s.hint)) g.hint = s.hint;
+      if (['on', 'off'].includes(s.autoNext)) g.autoNext = s.autoNext;
     }
 
     async function startGame(settings) {
       if (game.phase !== 'lobby' && game.phase !== 'gameover') return;
       applySettings(settings);
-      if (!game.players.size) { game.error = '至少需要 1 位玩家加入才能開始'; broadcast(); return; }
+      if (!game.players.size) { game.error = '還沒有玩家。請先用手機掃描 QR Code 加入，再開始遊戲。'; broadcast(); return; }
       game.phase = 'loading';
       game.error = '';
       game.message = '';
@@ -141,6 +150,7 @@ window.GameEngine = (() => {
 
     function nextRound() {
       clearTimer();
+      game.paused = false;
       game.roundIndex += 1;
       game.lockedOut = new Set();
       game.wrongChoices = new Set();
@@ -177,16 +187,16 @@ window.GameEngine = (() => {
 
     function handleBuzz(playerId) {
       const p = game.players.get(playerId);
-      if (!p || game.phase !== 'playing' || game.lockedOut.has(playerId)) return false;
+      if (!p || game.phase !== 'playing' || game.paused || game.lockedOut.has(playerId)) return false;
       pausePlaying();
       clearTimer();
       game.phase = 'answering';
       game.lastResult = null;
       const judge = game.settings.mode === 'judge';
-      game.buzz = { playerId, deadline: judge ? 0 : Date.now() + ANSWER_MS };
+      game.buzz = { playerId, deadline: judge ? 0 : Date.now() + answerMs() };
       game.phaseEndsAt = game.buzz.deadline;
       broadcast();
-      if (!judge) after(ANSWER_MS, () => resolveAnswer(playerId, false, null, true));
+      if (!judge) after(answerMs(), () => resolveAnswer(playerId, false, null, true));
       return true;
     }
 
@@ -217,11 +227,14 @@ window.GameEngine = (() => {
       clearTimer();
       pausePlaying();
       game.phase = 'reveal';
+      game.paused = false;
       game.roundWinner = winner;
       game.roundPoints = points;
-      game.phaseEndsAt = Date.now() + REVEAL_MS;
+      // 預設不自動跳下一題，等主持人按（HIG：避免計時自動消失的畫面）
+      const auto = game.settings.autoNext === 'on';
+      game.phaseEndsAt = auto ? Date.now() + REVEAL_MS : 0;
       broadcast();
-      after(REVEAL_MS, nextRound);
+      if (auto) after(REVEAL_MS, nextRound);
     }
 
     function skipBrokenSong() {
@@ -229,13 +242,13 @@ window.GameEngine = (() => {
       if (!song) return;
       game.rounds.splice(game.roundIndex, 1);
       game.roundIndex -= 1;
-      game.message = `「${song.title}」無法播放，已跳過`;
+      game.message = `「${song.title}」無法播放，已換下一首。`;
       nextRound();
     }
 
     function backToLobby() {
       clearTimer();
-      Object.assign(game, { phase: 'lobby', rounds: [], roundIndex: -1, buzz: null, lastResult: null, message: '', error: '' });
+      Object.assign(game, { phase: 'lobby', paused: false, rounds: [], roundIndex: -1, buzz: null, lastResult: null, message: '', error: '' });
       for (const [id, p] of game.players) {
         p.score = 0; p.correct = 0;
         if (!p.connected) game.players.delete(id);
@@ -265,6 +278,28 @@ window.GameEngine = (() => {
       for (const p of playersArr()) if (p.connected && now - p.lastSeen > STALE_MS) markOffline(p);
     }, 2000);
 
+    // 暫停：倒數、播放、自動下一題都可以暫停；有人作答時不暫停
+    function pause() {
+      if (game.paused || !['countdown', 'playing', 'reveal'].includes(game.phase)) return;
+      if (game.phase === 'playing') pausePlaying();
+      clearTimer();
+      game.paused = true;
+      broadcast();
+    }
+    function resume() {
+      if (!game.paused) return;
+      game.paused = false;
+      if (game.phase === 'countdown') {
+        game.phaseEndsAt = Date.now() + COUNTDOWN_MS;
+        broadcast();
+        after(COUNTDOWN_MS, startPlaying);
+      } else if (game.phase === 'playing') {
+        startPlaying();
+      } else if (game.phase === 'reveal') {
+        reveal(game.roundWinner, game.roundPoints);
+      }
+    }
+
     // ---------- 對外介面 ----------
     function host(action, payload) {
       switch (action) {
@@ -276,18 +311,21 @@ window.GameEngine = (() => {
           if (game.settings.mode === 'judge' && game.buzz) resolveAnswer(game.buzz.playerId, !!payload, null);
           break;
         case 'skip':
+          game.paused = false;
           if (game.phase === 'reveal') nextRound();
           else if (['countdown', 'playing', 'answering'].includes(game.phase)) reveal(null, 0);
           break;
         case 'audioEnded': if (game.phase === 'playing') reveal(null, 0); break;
         case 'audioError': if (['countdown', 'playing'].includes(game.phase)) skipBrokenSong(); break;
-        case 'end': clearTimer(); game.phase = 'gameover'; broadcast(); break;
+        case 'end': clearTimer(); game.paused = false; game.phase = 'gameover'; broadcast(); break;
         case 'lobby': backToLobby(); break;
         case 'kick': {
           const p = game.players.get(payload);
           if (p) { send(p.conn, { t: 'kicked' }); game.players.delete(payload); broadcast(); }
           break;
         }
+        case 'pause': pause(); break;
+        case 'resume': resume(); break;
         case 'refresh': broadcast(); break;
         default: break;
       }
@@ -304,16 +342,16 @@ window.GameEngine = (() => {
           const id = String(msg.id || '').slice(0, 40);
           const name = String(msg.name || '').trim().slice(0, 12);
           const reply = (ok, error) => send(conn, { t: 'joinResult', ok, error });
-          if (!id) return reply(false, '缺少玩家 ID');
+          if (!id) return reply(false, '這支手機無法辨識，請重新整理頁面再加入。');
           let pl = game.players.get(id);
           if (!pl) {
-            if (!name) return reply(false, '請輸入暱稱');
-            if (game.players.size >= MAX_PLAYERS) return reply(false, `人數已滿（最多 ${MAX_PLAYERS} 人）`);
-            if (playersArr().some((x) => x.name === name)) return reply(false, '這個暱稱已經有人用了');
+            if (!name) return reply(false, '請輸入暱稱。');
+            if (game.players.size >= MAX_PLAYERS) return reply(false, `這一局已經 ${MAX_PLAYERS} 人了，請等下一局再加入。`);
+            if (playersArr().some((x) => x.name === name)) return reply(false, '這個暱稱已有人使用，請換一個。');
             pl = { id, name, color: nextColor(), score: 0, correct: 0, conn: null, connected: false, lastSeen: 0 };
             game.players.set(id, pl);
           }
-          if (pl.conn && pl.conn !== conn) { send(pl.conn, { t: 'kicked', msg: '你在另一個分頁登入了' }); try { pl.conn.close(); } catch (e) { /* */ } }
+          if (pl.conn && pl.conn !== conn) { send(pl.conn, { t: 'kicked', msg: '你已在另一個分頁加入遊戲，這個分頁已中斷連線。' }); try { pl.conn.close(); } catch (e) { /* */ } }
           pl.conn = conn;
           pl.connected = true;
           pl.lastSeen = Date.now();

@@ -1,80 +1,151 @@
+/* 共用設計變數
+   - 深色、淺色跟著系統設定自動切換（HIG：不做 App 內的外觀開關）
+   - prefers-contrast: more 時改用高對比配色（HIG：提供 Increase Contrast 版本）
+   - 一個顏色只代表一件事：黃色＝可以按的主要動作與選取狀態、綠＝答對、紅＝答錯
+     玩家代表色避開這三種顏色 */
 :root {
+  color-scheme: dark;
   --bg: #111018;
-  --bg-2: #181722;
-  --surface: #211f2d;
-  --surface-2: #2b2939;
-  --line: #3a3749;
-  --text: #f5f1e8;
-  --muted: #a7a2b5;
-  --accent: #ffcc33;
-  --accent-ink: #1a1405;
-  --hot: #ff5a5f;
-  --good: #52d18b;
-  --bad: #ff5a5f;
-  --radius: 14px;
+  --bg-2: #17161f;
+  --surface: #1f1d2a;
+  --surface-2: #2a2838;
+  --line: #75718c;          /* 控制項邊框：對背景、卡片都 ≥ 3:1 */
+  --text: #f5f1e8;          /* 對 --bg 17:1 */
+  --muted: #c9c4d6;         /* 次要文字：對 --surface ≥ 8:1 */
+  --accent: #ffcc33;        /* 主要按鈕底色、選取狀態 */
+  --accent-ink: #1a1405;    /* 主要按鈕上的字 */
+  --accent-line: #ffcc33;   /* 選取框線、焦點框 */
+  --good: #5be08f;          /* 答對（一定搭配 ✓ 與文字） */
+  --bad: #ff8a8a;           /* 答錯（一定搭配 ✕ 與文字） */
+  --on-color: #111018;      /* 放在玩家色上的字 */
+  --on-status: #111018;     /* 放在答對綠、答錯紅上的字 */
+  --scrim: rgba(17, 16, 24, 0.86);
+  --shadow: 0 1.2rem 3rem rgba(0, 0, 0, 0.45);
+  --radius: 0.875rem;
   --font: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", "Heiti TC", system-ui, -apple-system, "Segoe UI", sans-serif;
   --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
-  color-scheme: dark;
+}
+
+@media (prefers-color-scheme: light) {
+  :root {
+    color-scheme: light;
+    --bg: #f6f4ef;
+    --bg-2: #efece5;
+    --surface: #ffffff;
+    --surface-2: #e8e4db;
+    --line: #8a8475;
+    --text: #17151f;
+    --muted: #46424f;
+    --accent: #ffcc33;
+    --accent-ink: #1a1405;
+    --accent-line: #8a5a00;
+    --good: #0f5f30;
+    --bad: #9c1822;
+    --on-color: #111018;
+    --on-status: #ffffff;
+    --scrim: rgba(246, 244, 239, 0.9);
+    --shadow: 0 1rem 2.5rem rgba(40, 30, 10, 0.18);
+  }
+}
+
+@media (prefers-contrast: more) {
+  :root {
+    --line: #d8d4e2;
+    --muted: #ebe7f2;
+    --surface: #000000;
+    --surface-2: #26242f;
+    --bg: #000000;
+    --bg-2: #000000;
+    --good: #7dffad;
+    --bad: #ff9b9b;
+  }
+}
+@media (prefers-contrast: more) and (prefers-color-scheme: light) {
+  :root {
+    --bg: #ffffff;
+    --bg-2: #ffffff;
+    --surface: #ffffff;
+    --surface-2: #dedad0;
+    --line: #2a2733;
+    --text: #000000;
+    --muted: #1f1c26;
+    --accent-line: #5c3b00;
+    --good: #0b5a2b;
+    --bad: #8f1019;
+    --on-status: #ffffff;
+  }
 }
 
 *, *::before, *::after { box-sizing: border-box; }
-html, body { margin: 0; height: 100%; }
+html, body { margin: 0; }
 body {
   font-family: var(--font);
   background: var(--bg);
   color: var(--text);
+  line-height: 1.45;
   -webkit-font-smoothing: antialiased;
   -webkit-tap-highlight-color: transparent;
-  font-feature-settings: "tnum" 1;
+  font-variant-numeric: tabular-nums;
 }
+h1, h2, h3, p { margin: 0; }
 button { font: inherit; color: inherit; cursor: pointer; border: 0; background: none; }
 button:disabled { cursor: not-allowed; }
-:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+:focus-visible { outline: 3px solid var(--accent-line); outline-offset: 3px; }
 [hidden] { display: none !important; }
 
-.label {
-  margin: 0;
-  font-size: 0.8rem;
-  font-weight: 700;
-  letter-spacing: 0.12em;
-  color: var(--muted);
-}
+.label { font-size: 0.8rem; font-weight: 700; color: var(--muted); }
 
+/* 主要動作：黃底深字（對比 12:1） */
 .btn-primary {
   display: inline-flex; align-items: center; justify-content: center; gap: 0.5em;
-  min-height: 52px;
-  padding: 0.7em 1.6em;
+  min-height: 2.75rem; min-width: 2.75rem;
+  padding: 0.6em 1.5em;
   border-radius: 999px;
   background: var(--accent);
   color: var(--accent-ink);
-  font-weight: 800;
-  font-size: 1.1rem;
-  transition: transform 160ms var(--ease-out), opacity 160ms;
+  font-weight: 700;
+  font-size: 1rem;
 }
-.btn-primary:active:not(:disabled) { transform: scale(0.97); }
-.btn-primary:disabled { opacity: 0.35; }
+.btn-primary:disabled { background: var(--surface-2); color: var(--muted); }
 
+/* 次要動作：有外框（有框控制項之間約 12pt） */
 .btn-ghost {
-  min-height: 40px;
-  padding: 0.4em 1em;
+  display: inline-flex; align-items: center; justify-content: center; gap: 0.4em;
+  min-height: 2.75rem; min-width: 2.75rem;
+  padding: 0.35em 1em;
   border-radius: 999px;
-  border: 1px solid var(--line);
-  color: var(--muted);
-  font-size: 0.9rem;
-  transition: color 160ms, border-color 160ms;
+  border: 2px solid var(--line);
+  color: var(--text);
+  font-size: 0.85rem;
+  font-weight: 700;
 }
-.btn-ghost:hover { color: var(--text); border-color: var(--muted); }
+.btn-ghost:hover { border-color: var(--text); }
+.btn-ghost[aria-pressed="true"] { border-color: var(--accent-line); }
 
 .error { color: var(--bad); font-weight: 700; }
 
-.toast {
-  position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%);
-  background: var(--surface-2); border: 1px solid var(--line);
-  padding: 0.7em 1.2em; border-radius: 999px; font-size: 0.95rem; z-index: 50;
-  box-shadow: 0 10px 30px rgba(0,0,0,0.4);
+/* 狀態通知：不會自己消失，要按 ✕ 關閉（HIG：避免計時自動消失的畫面） */
+.notice {
+  position: fixed; inset-inline: 0; margin-inline: auto; bottom: 1.5rem; width: max-content; max-width: calc(100% - 2rem);
+  display: flex; align-items: center; gap: 0.75rem;
+  background: var(--surface); color: var(--text); border: 2px solid var(--line);
+  padding: 0.4rem 0.4rem 0.4rem 1.1rem; border-radius: 999px; font-size: 0.85rem; font-weight: 700; z-index: 50;
+  box-shadow: var(--shadow);
+}
+.notice button { min-width: 2.75rem; min-height: 2.75rem; border-radius: 50%; font-size: 1rem; }
+.notice button:hover { background: var(--surface-2); }
+
+.sr-only {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
 }
 
+/* 減少動態效果：取消自動、重複播放的動畫，轉場改成淡入淡出 */
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-property: opacity, background-color, border-color, color !important;
+  }
 }

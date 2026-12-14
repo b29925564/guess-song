@@ -112,7 +112,7 @@ window.Songs = (() => {
 
   function listGenres() {
     const list = Object.entries(GENRES).map(([id, g]) => ({ id, name: g.name, desc: g.desc, color: g.color }));
-    if (localSongs.length) list.push({ id: 'local', name: '我的音樂', desc: `自己選的 ${localSongs.length} 首`, color: '#c9c3b6' });
+    if (localSongs.length) list.push({ id: 'local', name: '自選音樂', desc: `電腦裡的 ${localSongs.length} 首歌`, color: '' });
     return list;
   }
 
@@ -149,19 +149,19 @@ window.Songs = (() => {
     if (genreId === 'local') {
       pool = localSongs.slice();
     } else {
-      if (!GENRES[genreId]) throw new Error('未知的曲風');
+      if (!GENRES[genreId]) throw new Error('請先選一個曲風。');
       const ids = genreId === 'mix' ? BUILTIN_IDS : [genreId];
       let artists = shuffle(ids.flatMap((id) => GENRES[id].artists));
       artists = artists.slice(0, Math.min(artists.length, Math.max(6, Math.ceil(roundCount / 2) + 2)));
       const results = await Promise.allSettled(artists.map(searchItunes));
       const ok = results.filter((r) => r.status === 'fulfilled');
       if (!ok.length) {
-        throw new Error('無法從 iTunes 取得歌曲。請確認這台電腦有連上網路，或改用「選擇我的音樂」放自己的歌。');
+        throw new Error('無法從 iTunes 取得歌曲。請確認這台電腦有連上網路，或按「選擇音樂檔」改用電腦裡的歌。');
       }
       pool = ok.flatMap((r) => r.value.slice(0, 8));
     }
     pool = dedupe(pool);
-    if (pool.length < 4) throw new Error(`歌曲太少（${pool.length} 首），至少需要 4 首不同的歌。`);
+    if (pool.length < 4) throw new Error(`目前只有 ${pool.length} 首不同的歌，請再多選幾首，至少要 4 首。`);
 
     const picked = interleaveByArtist(pool).slice(0, roundCount);
     if (picked.length < roundCount) warning = `歌曲數量不足，本局只有 ${picked.length} 題。`;
