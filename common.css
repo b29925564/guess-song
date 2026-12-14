@@ -1,35 +1,32 @@
-/* 共用設計變數：聖誕夜主題
+/* 共用設計變數：紅、金、綠的聖誕主題
    - 外觀由 html[data-theme] 決定：每台裝置都可以選跟隨系統、淺色或深色（ui.js）
    - prefers-contrast: more 時改用高對比配色（HIG：每種外觀都提供 Increase Contrast 版本）
    - 一個顏色只代表一件事：金色＝主要動作與選取狀態、綠＝答對、紅＝答錯。
-     聖誕裝飾（夜空、雪、松樹剪影）只用低彩度的藍與灰綠，不表示任何狀態；
-     玩家代表色也避開這三種顏色
-   - Liquid Glass 只用在控制與導覽層：工具列、選單、對話框、通知。內容層（題目、分數、答案）用實心底 */
+     背景（bg.js 的絲緞與金粉）的紅和綠都壓得很深、很灰，不表示任何狀態；
+     答對、答錯一定是亮綠、亮紅，而且一定搭配圖示和文字。玩家代表色也避開這三種顏色
+   - 玻璃只用在控制與導覽層：工具列、選單、對話框、通知、直接放在背景上的按鈕。
+     內容層（題目、分數、答案）用實心底 */
 :root {
   color-scheme: dark;
-  --bg: #0c1424;            /* 聖誕夜空 */
-  --bg-2: #111b2e;
-  --surface: #18233a;
-  --surface-2: #243252;
-  --line: #7586aa;          /* 控制項邊框：對背景、卡片都 ≥ 3:1 */
-  --text: #f8f5ee;          /* 雪白：對 --bg 17:1 */
-  --muted: #c6cfe2;         /* 次要文字：對 --surface ≥ 10:1 */
+  --bg: #0b0708;            /* 深酒紅黑：絲緞背景最暗的地方 */
+  --bg-2: #140d0e;
+  --surface: #1a1213;
+  --surface-2: #2e2224;
+  --line: #8f7f72;          /* 控制項邊框：對背景、卡片都 ≥ 3:1 */
+  --text: #f8f2e6;          /* 象牙白：對 --bg 17:1 */
+  --muted: #d6cbb8;         /* 次要文字：對 --surface ≥ 10:1 */
   --accent: #f6c453;        /* 金色星星：主要按鈕底色、選取狀態 */
   --accent-ink: #1f1604;    /* 主要按鈕上的字 */
   --accent-line: #f6c453;   /* 選取框線、焦點框 */
   --good: #6fe3a1;          /* 答對（一定搭配打勾圖示與文字） */
   --bad: #ff9696;           /* 答錯（一定搭配叉叉圖示與文字） */
-  --on-color: #0c1424;      /* 放在玩家色上的字 */
-  --on-status: #0c1424;     /* 放在答對綠、答錯紅上的字 */
-  --scrim: rgba(6, 10, 20, 0.72);
-  --shadow: 0 1.2rem 3rem rgba(3, 7, 16, 0.5);   /* 陰影帶一點夜空藍，不用純黑 */
-  /* 裝飾（不表示任何狀態） */
-  --snow: rgba(255, 255, 255, 0.55);
-  --pine-1: #13253a;
-  --pine-2: #182f45;
-  /* Liquid Glass：半透明＋模糊＋邊緣高光。玻璃上的字在最亮的底色上仍 ≥ 4.5:1 */
-  --glass: rgba(22, 32, 54, 0.77);
-  --glass-strong: rgba(16, 25, 44, 0.9);  /* 蓋住內容的面板用比較不透明的玻璃 */
+  --on-color: #0b0708;      /* 放在玩家色上的字 */
+  --on-status: #0b0708;     /* 放在答對綠、答錯紅上的字 */
+  --scrim: rgba(10, 6, 6, 0.72);
+  --shadow: 0 1.2rem 3rem rgba(8, 3, 3, 0.5);    /* 陰影帶一點酒紅，不用純黑 */
+  /* 玻璃面板：半透明＋模糊＋邊緣高光。玻璃上的字在最亮的底色上仍 ≥ 4.5:1 */
+  --glass: rgba(26, 17, 18, 0.77);
+  --glass-strong: rgba(20, 13, 14, 0.9);  /* 蓋住內容的面板用比較不透明的玻璃 */
   --glass-edge: rgba(255, 255, 255, 0.16);
   --glass-hi: rgba(255, 255, 255, 0.24);
   --glass-lo: rgba(0, 0, 0, 0.3);
@@ -44,7 +41,7 @@
   --r-hit: 1.375rem;        /* 2.75rem 高的膠囊按鈕的半徑，算同心圓角用 */
   --radius: var(--r-tile);
   /* 圖層順序：只用這幾層 */
-  --z-deco: -1;             /* 雪、松樹 */
+  --z-deco: -1;             /* 背景畫布 */
   --z-stage: 3;             /* 舞台上的倒數、搶答、公布答案 */
   --z-bar: 6;               /* 手機上浮著的玻璃列 */
   --z-alert: 10;            /* 斷線提示 */
@@ -56,64 +53,55 @@
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-/* 淺色：雪地白天 */
+/* 淺色：珍珠白，帶一點紅、綠和香檳金 */
 :root[data-theme="light"] {
   color-scheme: light;
-  --bg: #f2f5f9;
-  --bg-2: #e8edf4;
-  --surface: #fcfdfe;
-  --surface-2: #dbe3ee;
-  --line: #6c7a91;
-  --text: #0f1a2c;
-  --muted: #3c495e;
+  --bg: #f3efe9;
+  --bg-2: #ebe5dc;
+  --surface: #fdfcf9;
+  --surface-2: #e6dfd4;
+  --line: #7a6c5c;
+  --text: #17110c;
+  --muted: #4b4034;
   --accent: #f6c453;
   --accent-ink: #1f1604;
   --accent-line: #8a5a00;
   --good: #0d6334;
   --bad: #a3162a;
-  --on-color: #0c1424;
-  --on-status: #fcfdfe;
-  --scrim: rgba(226, 232, 241, 0.78);
-  --shadow: 0 1rem 2.5rem rgba(20, 35, 60, 0.16);
-  --snow: rgba(120, 140, 175, 0.4);
-  --pine-1: #dbe6e6;
-  --pine-2: #d1dfe0;
-  --glass: rgba(255, 255, 255, 0.74);
-  --glass-strong: rgba(250, 252, 255, 0.92);
-  --glass-edge: rgba(15, 26, 44, 0.14);
+  --on-color: #0b0708;
+  --on-status: #fdfcf9;
+  --scrim: rgba(240, 234, 226, 0.78);
+  --shadow: 0 1rem 2.5rem rgba(50, 30, 20, 0.16);
+  --glass: rgba(255, 252, 248, 0.74);
+  --glass-strong: rgba(253, 251, 247, 0.92);
+  --glass-edge: rgba(23, 17, 12, 0.14);
   --glass-hi: rgba(255, 255, 255, 0.95);
-  --glass-lo: rgba(15, 26, 44, 0.08);
+  --glass-lo: rgba(23, 17, 12, 0.08);
 }
 
 @media (prefers-contrast: more) {
   :root {
-    --line: #d8deea;
-    --muted: #eef1f7;
-    --surface: #05070b;
-    --surface-2: #22283a;
-    --bg: #05070b;
-    --bg-2: #05070b;
+    --line: #e0d8cc;
+    --muted: #f0ebe2;
+    --surface: #070505;
+    --surface-2: #2a2224;
+    --bg: #070505;
+    --bg-2: #070505;
     --good: #85ffb6;
     --bad: #ffa3a3;
-    --snow: rgba(255, 255, 255, 0.3);
-    --pine-1: #0a0f18;
-    --pine-2: #0d1320;
   }
   :root[data-theme="light"] {
-    --bg: #fcfdfe;
-    --bg-2: #fcfdfe;
-    --surface: #fcfdfe;
-    --surface-2: #d9e0eb;
-    --line: #26303f;
-    --text: #05070b;
-    --muted: #1a2232;
+    --bg: #fdfcf9;
+    --bg-2: #fdfcf9;
+    --surface: #fdfcf9;
+    --surface-2: #ddd5c9;
+    --line: #2a221a;
+    --text: #070505;
+    --muted: #221a14;
     --accent-line: #5c3b00;
     --good: #0a5229;
     --bad: #8f1019;
-    --on-status: #fcfdfe;
-    --snow: rgba(90, 110, 140, 0.25);
-    --pine-1: #edf1f4;
-    --pine-2: #e6ecf0;
+    --on-status: #fdfcf9;
   }
 }
 
@@ -134,27 +122,13 @@ button:disabled { cursor: not-allowed; }
 :focus-visible { outline: 3px solid var(--accent-line); outline-offset: 3px; }
 [hidden] { display: none !important; }
 
-/* ---------- 聖誕裝飾：在所有內容後面，點不到，也不影響字的對比 ---------- */
-/* 雪：只移動整層（transform），不重畫。四層雪花的格子都是 960px 的因數，往下移 960px 剛好接回原位 */
-body::before {
-  content: ""; position: fixed; inset-inline: 0; top: -960px; height: calc(100% + 960px); z-index: var(--z-deco); pointer-events: none;
-  will-change: transform;
-  background-image:
-    radial-gradient(circle at 20% 30%, var(--snow) 0 1.5px, transparent 2.5px),
-    radial-gradient(circle at 70% 60%, var(--snow) 0 1px, transparent 2px),
-    radial-gradient(circle at 45% 85%, var(--snow) 0 2px, transparent 3px),
-    radial-gradient(circle at 85% 15%, var(--snow) 0 1px, transparent 2px);
-  background-size: 240px 240px, 160px 160px, 320px 320px, 120px 120px;
-  animation: snowfall 120s linear infinite;
-}
-@keyframes snowfall { to { transform: translateY(960px); } }
-/* 松樹剪影：只在畫面最下面一條，顏色和背景只差一點點 */
-body::after {
-  content: ""; position: fixed; inset-inline: 0; bottom: 0; height: min(16vh, 9rem); z-index: var(--z-deco); pointer-events: none;
-  background:
-    conic-gradient(from 150deg at 50% 0%, var(--pine-2) 0 60deg, transparent 60deg) 0 100% / 7rem 100% repeat-x,
-    conic-gradient(from 150deg at 50% 0%, var(--pine-1) 0 60deg, transparent 60deg) 3.5rem 100% / 5rem 70% repeat-x;
-}
+/* ---------- 背景：bg.js 畫的絲緞與金粉，在所有內容後面，點不到 ---------- */
+#bg-canvas { position: fixed; inset: 0; width: 100%; height: 100%; z-index: var(--z-deco); display: block; pointer-events: none; }
+#bg-canvas[hidden] { display: none; }
+/* 不支援 WebGL 時：酒紅和墨綠的漸層 */
+html.no-gl { background: radial-gradient(80% 60% at 15% 15%, #3a0a14, transparent 70%), radial-gradient(80% 60% at 85% 85%, #08301f, transparent 70%), var(--bg) fixed; }
+html.no-gl[data-theme="light"] { background: radial-gradient(80% 60% at 15% 15%, #f3e4e2, transparent 70%), radial-gradient(80% 60% at 85% 85%, #e1ece4, transparent 70%), var(--bg) fixed; }
+@media (prefers-contrast: more) { html.no-gl, html.no-gl[data-theme="light"] { background: var(--bg); } }
 
 .label { font-size: 0.8rem; font-weight: 700; color: var(--muted); }
 
@@ -226,6 +200,21 @@ details[open] > summary::before, details[open] > summary::after { transform: rot
   .glass, .sheet, .notice { background: var(--surface); -webkit-backdrop-filter: none; backdrop-filter: none; border: 2px solid var(--line); box-shadow: none; }
 }
 
+/* ---------- 液態玻璃按鈕 ----------
+   直接放在背景上的膠囊按鈕，bg.js 會加上 .lg，並在背景 shader 裡畫出玻璃：
+   邊緣折射背後的絲緞、色散的彩虹邊、隨光線移動的細亮邊、落影，滑過會亮、按下會脹起來。
+   按鈕本身變透明，只留字；shader 會限制玻璃後面的亮度，讓字的對比一直 ≥ 4.5:1。
+   增加對比、降低透明度、不支援 WebGL 時不會加 .lg，按鈕維持上面的實心樣子 */
+html.lg-on .lg, html.lg-on .lg:hover, html.lg-on .lg:disabled {
+  background: transparent; border-color: transparent; box-shadow: none;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5), 0 0 10px rgba(0, 0, 0, 0.3);
+}
+/* 金色玻璃一定是亮的（bg.js 讓玻璃後面的相對亮度最低 0.30），上面用深色字（≥ 5.9:1） */
+html.lg-on .btn-primary.lg { color: var(--accent-ink); }
+html.lg-on .btn-primary.lg:disabled { color: var(--muted); }
+html.lg-on[data-theme="light"] .lg, html.lg-on .btn-primary.lg:not(:disabled) { text-shadow: 0 1px 1px rgba(255, 255, 255, 0.5); }
+html.lg-on .lg:not(:disabled):active { filter: none; }
+
 /* 狀態通知：不會自己消失，要按關閉鈕（HIG：避免計時自動消失的畫面） */
 .notice {
   position: fixed; inset-inline: 0; margin-inline: auto; bottom: 1.5rem; width: max-content; max-width: calc(100% - 2rem);
@@ -267,14 +256,13 @@ kbd {
 }
 
 /* 減少動態效果：系統設定或主機上的「動態效果：減少」。
-   取消自動、重複播放的動畫（包含下雪）與縮放，按壓只改亮度 */
+   取消自動、重複播放的動畫與縮放，按壓只改亮度；背景停在一張不動的畫面（bg.js） */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-property: opacity, background-color, border-color, color, filter !important;
   }
-  body::before { animation: none !important; }
   button:not(:disabled):active, summary:active { transform: none; }
 }
 html.rm *, html.rm *::before, html.rm *::after {
@@ -282,5 +270,4 @@ html.rm *, html.rm *::before, html.rm *::after {
   animation-iteration-count: 1 !important;
   transition-property: opacity, background-color, border-color, color, filter !important;
 }
-html.rm body::before { animation: none !important; }
 html.rm button:not(:disabled):active, html.rm summary:active { transform: none; }

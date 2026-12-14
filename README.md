@@ -104,6 +104,6 @@
 
 - [`HIG檢查.md`](HIG檢查.md)：Foundations（無障礙、顏色、字體、版面…）
 - [`HIG遊戲檢查.md`](HIG遊戲檢查.md)：Designing for games（快速開始、輸入方式、手把、暫停、存檔、包容…）
-- [`HIG聖誕版檢查.md`](HIG聖誕版檢查.md)：聖誕版的改動（主持人手機、Liquid Glass、外觀切換、介面文字）怎麼對照兩份規範，以及用 design-taste-frontend 技能再檢查的結果
+- [`HIG聖誕版檢查.md`](HIG聖誕版檢查.md)：聖誕版的改動（主持人手機、Liquid Glass、外觀切換、介面文字、紅金綠絲緞背景和液態玻璃按鈕）怎麼對照兩份規範，以及用 design-taste-frontend 技能再檢查的結果
 
 圖示來自 [Phosphor Icons](https://phosphoricons.com)（MIT License）。

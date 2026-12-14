@@ -1,0 +1,315 @@
+/* 背景與液態玻璃（主機、玩家、主持人三個畫面共用）
+   - 背景：紅綠兩色的絲緞慢慢起伏，皺褶上有金色光澤，加上一直亮著、不時閃得更亮的金粉
+   - 液態玻璃：直接放在背景上的膠囊按鈕（.btn-primary、.btn-ghost），由 shader 畫出
+     玻璃的折射、色散、邊緣高光和落影；按鈕本身變透明，只負責字和點擊範圍
+   - 玻璃後面的亮度會被限制：淺色字的玻璃不會亮到讓字低於 5:1，深色字的玻璃（淺色模式、金色按鈕）不會暗到讓字低於 5.9:1
+   - 用 WebGL 在低解析度畫再放大，最多 30 fps；畫面切走時停住
+   - 減少動態效果（系統設定或主機上的設定）：停在一張不動的畫面
+   - 增加對比：不畫背景也不用玻璃，回到實心底色
+   - 降低透明度：背景照畫，但按鈕回到實心的樣子
+   - 不支援 WebGL：用 CSS 漸層當背景（html.no-gl），按鈕維持原本的樣子 */
+(() => {
+  const root = document.documentElement;
+  const mq = (q) => matchMedia(q);
+  const contrastMore = mq('(prefers-contrast: more)');
+  const lessGlass = mq('(prefers-reduced-transparency: reduce)');
+  const lessMotion = mq('(prefers-reduced-motion: reduce)');
+  const MAX = 16;   // 一個畫面最多幾片玻璃
+
+  const FS = `
+#ifdef GL_FRAGMENT_PRECISION_HIGH
+precision highp float;
+#else
+precision mediump float;
+#endif
+uniform vec2 uRes;
+uniform float uTime, uLight, uPx, uN;
+uniform vec4 uR[${MAX}];   // 每片玻璃：中心、半寬、半高（畫布像素，y 軸朝上）
+uniform vec3 uK[${MAX}];   // 圓角、種類（0 一般、1 金色、2 停用）、按壓／滑過程度
+
+float hash(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+float noise(vec2 p) {
+  vec2 i = floor(p), f = fract(p);
+  vec2 u = f * f * (3.0 - 2.0 * f);
+  return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), u.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), u.x), u.y);
+}
+float fbm3(vec2 p) {
+  float v = 0.0, a = 0.5;
+  mat2 m = mat2(1.6, 1.2, -1.2, 1.6);
+  for (int i = 0; i < 3; i++) { v += a * noise(p); p = m * p; a *= 0.5; }
+  return v;
+}
+
+// 調色盤：深色是酒紅、墨綠、金；淺色是珍珠白底，帶一點紅、綠和香檳金。
+// 紅綠都壓得很深、很灰，不會和表示答對、答錯的亮綠、亮紅混在一起
+const vec3 GREEN_D = vec3(0.012, 0.075, 0.050), GREEN_L = vec3(0.035, 0.230, 0.150);
+const vec3 RED_D   = vec3(0.090, 0.012, 0.022), RED_L   = vec3(0.330, 0.035, 0.075);
+const vec3 GOLD    = vec3(0.960, 0.760, 0.360);
+const vec3 W = vec3(0.2126, 0.7152, 0.0722);
+
+vec3 tone(vec3 dark) {
+  vec3 pearl = vec3(0.955, 0.945, 0.930);
+  return mix(dark, pearl - (vec3(0.4) - dark) * 0.12 - 0.03, uLight);
+}
+float redGreen(vec2 p, vec2 q, float t) {
+  return smoothstep(-0.35, 0.35, sin(p.x * 2.3 - p.y * 1.5 + 3.2 * q.x + t * 0.8));
+}
+float silkH(vec2 p, vec2 q, float t) {
+  return 0.5 + 0.28 * sin(p.x * 5.5 + 6.0 * q.y + t * 1.6) + 0.2 * sin(p.y * 4.2 + 6.5 * q.x - t * 1.2) + 0.08 * sin((p.x + p.y) * 8.0 + 4.0 * q.x);
+}
+vec3 silk(vec2 p, float t) {
+  vec2 pp = p * 0.55;
+  vec2 q = vec2(fbm3(pp + vec2(0.0, t)), fbm3(pp + vec2(5.2, 1.3) - t));
+  float e = 0.004;
+  float h = silkH(pp, q, t), hx = silkH(pp + vec2(e, 0.0), q, t), hy = silkH(pp + vec2(0.0, e), q, t);
+  vec3 n = normalize(vec3((h - hx) / e * 0.85, (h - hy) / e * 0.85, 1.0));
+  vec3 L = normalize(vec3(-0.45 + 0.25 * sin(t * 0.7), 0.55, 0.7));
+  float diff = 0.02 + 0.98 * pow(max(dot(n, L), 0.0), 1.8);
+  float spec = pow(max(dot(reflect(-L, n), vec3(0.0, 0.0, 1.0)), 0.0), 10.0);
+  float region = redGreen(pp, q, t);
+  vec3 green = mix(GREEN_D * 0.35, GREEN_L * 1.45, diff);
+  vec3 red = mix(RED_D * 0.35, RED_L * 1.45, diff);
+  vec3 col = tone(mix(green, red, region));
+  col *= mix(1.0, 0.76 + 0.3 * diff, uLight);
+  return col + mix(GOLD, vec3(0.80, 0.66, 0.40), uLight) * spec * mix(0.65, 0.2, uLight);
+}
+
+vec3 scene(vec2 fc) {
+  vec2 uv = fc / uRes;
+  float aspect = uRes.x / uRes.y;
+  vec3 col = silk(vec2(uv.x * aspect, uv.y) * 1.6, uTime * 0.099);
+
+  // 金粉：一直亮著，每顆各自用不同的速度和起點不時閃得更亮；亮起來時長出四道細光芒
+  vec2 g = fc / max(7.0 * uPx, 4.5);   // 金粉的格子：約 7 個 CSS 像素，大電視上至少 4.5 個畫布像素，不會糊成一片
+  vec2 id = floor(g);
+  if (hash(id) > 0.985) {
+    vec2 f = fract(g) - 0.5;
+    float peak = pow(0.5 + 0.5 * sin(uTime * (0.5 + 0.6 * hash(id + 4.3)) + 6.2832 * hash(id + 1.7)), 6.0);
+    float d = length(f);
+    float core = smoothstep(0.22, 0.0, d) * 0.6 + smoothstep(0.12, 0.0, d) * 2.2 * peak;
+    float len = 0.12 + 0.36 * peak;
+    float rays = smoothstep(0.045, 0.0, abs(f.x)) * smoothstep(len, 0.0, abs(f.y))
+               + smoothstep(0.045, 0.0, abs(f.y)) * smoothstep(len, 0.0, abs(f.x));
+    vec3 sc = mix(vec3(1.0, 0.8, 0.45), vec3(1.0, 0.96, 0.86), peak);
+    col += mix(sc, vec3(0.6, 0.42, 0.12), uLight) * (core + rays * 1.6 * peak) * mix(1.0, 0.6, uLight);
+  }
+  // 四周暗一點（淺色時亮一點），讓中間的內容更突出
+  float vig = smoothstep(1.25, 0.25, length((uv - 0.5) * vec2(aspect * 0.8, 1.0)));
+  return mix(col * mix(0.55, 1.0, vig), mix(col, vec3(0.97, 0.965, 0.955), 0.35 * (1.0 - vig)), uLight);
+}
+
+float sdBox(vec2 p, vec2 b, float r) { vec2 q = abs(p) - b + r; return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r; }
+
+void main() {
+  vec2 fc = gl_FragCoord.xy;
+  float sd = 1e5, shadow = 0.0;
+  vec4 R = vec4(0.0); vec3 K = vec3(0.0);
+  bool hit = false;
+  for (int i = 0; i < ${MAX}; i++) {
+    if (float(i) >= uN) break;
+    vec4 r = uR[i]; vec3 k = uK[i];
+    vec2 hb = r.zw + 2.5 * uPx * k.z;                      // 按下去時玻璃微微脹大
+    float rr = min(k.x, hb.y);
+    float d = sdBox(fc - r.xy, hb, rr);
+    float ds = sdBox(fc - r.xy + vec2(0.0, 5.0 * uPx), hb, rr);
+    shadow = max(shadow, exp(-max(ds, 0.0) / (12.0 * uPx)) * step(0.0, d) * mix(0.45, 0.16, uLight));
+    if (d < 0.0) { hit = true; sd = d; R = vec4(r.xy, hb); K = k; }
+  }
+  vec3 col;
+  if (!hit) {
+    col = scene(fc) * (1.0 - shadow);
+  } else {
+    float depth = -sd, rr = min(K.x, R.w);
+    vec2 n = normalize(vec2(sdBox(fc + vec2(1.0, 0.0) - R.xy, R.zw, rr) - sdBox(fc - vec2(1.0, 0.0) - R.xy, R.zw, rr),
+                            sdBox(fc + vec2(0.0, 1.0) - R.xy, R.zw, rr) - sdBox(fc - vec2(0.0, 1.0) - R.xy, R.zw, rr)) + 1e-5);
+    // 玻璃邊緣是一圈弧面：越靠邊越彎、折射越強；中間把背後放大
+    float bevel = min(R.w, 30.0 * uPx);
+    float k = 1.0 - clamp(depth / bevel, 0.0, 1.0);
+    float bend = k * k;
+    vec2 base = R.xy + (fc - R.xy) * 0.78;
+    vec2 off = n * bend * bevel * 3.2;
+    // 色散：紅綠藍折射量略有不同，邊緣透出一點彩虹邊
+    vec3 c = vec3(scene(base - off * 0.9).r, scene(base - off).g, scene(base - off * 1.14).b);
+    c = mix(vec3(dot(c, W)), c, 1.25) * 1.15 + mix(0.035, 0.06, uLight);
+    c += vec3(0.035) * clamp((fc.y - R.y) / R.w, -1.0, 1.0);   // 上緣稍亮、下緣稍暗，看得出厚度
+    if (K.y > 1.5) c = mix(c, vec3(dot(c, W)), 0.6);              // 停用：去掉顏色
+    else if (K.y > 0.5) c = mix(c * vec3(1.5, 1.08, 0.55) + vec3(0.10, 0.065, 0.015), mix(vec3(0.93, 0.70, 0.30), vec3(0.98, 0.82, 0.48), uLight), 0.72);  // 金色玻璃：不管背後是紅是綠都看得出是金色
+    float a = 2.3 + 0.35 * sin(uTime * 0.25);                     // 光從左上照來，會慢慢移動
+    vec2 L = vec2(cos(a), sin(a));
+    float facing = dot(n, L);
+    c += bend * 0.35 * pow(max(facing, 0.0), 3.0) * (1.0 + 0.6 * K.z);
+    c *= 1.0 - 0.18 * bend * max(-facing, 0.0);
+    // 字的對比（用 WCAG 的相對亮度算，先把顏色轉成線性）：
+    // 深色玻璃上是淺色字，玻璃後面最亮只到 0.13（象牙白字 ≥ 5:1）；
+    // 淺色玻璃和金色玻璃上是深色字，玻璃後面最暗只到 0.30（深色字 ≥ 5.9:1）
+    vec3 cl = pow(max(c, 0.0), vec3(2.2));
+    float lum = dot(cl, W);
+    bool gold = K.y > 0.5 && K.y < 1.5;
+    if (uLight < 0.5 && !gold) { if (lum > 0.13) cl *= 0.13 / lum; }
+    else if (lum < 0.30) {
+      vec3 T = gold ? vec3(1.0, 0.62, 0.16) : vec3(1.0);   // 往這個顏色提亮（線性）
+      cl = mix(cl, T, (0.30 - lum) / (dot(T, W) - lum));
+    }
+    c = pow(cl, vec3(1.0 / 2.2));
+    // 很細的亮邊：迎光那側最亮，對面那側也透出一點（只在最外緣，不在字的後面）
+    float rim = smoothstep(1.8 * uPx, 0.0, depth - 0.5 * uPx);
+    float spec = rim * (0.18 + 0.9 * pow(max(facing, 0.0), 2.0) + 0.45 * pow(max(-facing, 0.0), 3.0));
+    vec3 sc = K.y > 0.5 && K.y < 1.5 ? vec3(1.0, 0.9, 0.7) : vec3(1.0, 0.97, 0.92);
+    col = c + sc * spec * (1.0 + 0.6 * K.z) * mix(1.0, 0.7, uLight);
+    if (uLight > 0.5) col = mix(col, col * 0.75, rim * 0.5 * max(-facing, 0.0));  // 淺色時背光那側描一點暗邊
+  }
+  col += (hash(fc + fract(uTime)) - 0.5) / 255.0;   // 抖色，避免漸層出現色帶
+  gl_FragColor = vec4(col, 1.0);
+}`;
+
+  let canvas = null, gl = null, draw = null, raf = 0;
+  // 自動調整解析度：裝置跑不動時（每格超過 1/20 秒）就降低解析度，
+  // 免得拖慢整個頁面（例如手把的按鍵偵測）；跑得很順時再慢慢調回來
+  let quality = 1, avgGap = 33, prevTick = 0, fastFor = 0;
+  const R = new Float32Array(MAX * 4), K = new Float32Array(MAX * 3);
+  let targets = [];
+  let hot = null, hotAmt = 0, pressing = false;
+
+  const enabled = () => !contrastMore.matches;
+  const glassOn = () => enabled() && !lessGlass.matches && !!gl;
+  const moving = () => !lessMotion.matches && !root.classList.contains('rm');
+
+  function setup() {
+    canvas = document.createElement('canvas');
+    canvas.id = 'bg-canvas';
+    canvas.setAttribute('aria-hidden', 'true');
+    document.body.prepend(canvas);
+    try {
+      gl = canvas.getContext('webgl', { antialias: false, alpha: false, powerPreference: 'low-power' });
+    } catch (e) { gl = null; }
+    if (!gl) { canvas.remove(); canvas = null; root.classList.add('no-gl'); return; }
+    const sh = (type, src) => {
+      const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s);
+      if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s));
+      return s;
+    };
+    try {
+      const prog = gl.createProgram();
+      gl.attachShader(prog, sh(gl.VERTEX_SHADER, 'attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}'));
+      gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, FS));
+      gl.linkProgram(prog);
+      if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog));
+      gl.useProgram(prog);
+      gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+      const loc = gl.getAttribLocation(prog, 'a');
+      gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+      const u = {};
+      for (const n of ['uRes', 'uTime', 'uLight', 'uPx', 'uN', 'uR', 'uK']) u[n] = gl.getUniformLocation(prog, n);
+      const t0 = performance.now();
+      let frozen = 40;
+      draw = (now) => {
+        // 背景很柔和，用低解析度算再放大：電視和手機都跑得動
+        const scale = Math.min(devicePixelRatio || 1, 1080 / Math.max(innerWidth, innerHeight)) * quality;
+        const w = Math.max(1, Math.round(innerWidth * scale)), h = Math.max(1, Math.round(innerHeight * scale));
+        if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; gl.viewport(0, 0, w, h); }
+        const px = w / innerWidth;
+        if (moving()) frozen = 40 + (now - t0) / 1000;
+        let n = 0;
+        if (glassOn()) {
+          for (const el of targets) {
+            if (n >= MAX) break;
+            const b = el.getBoundingClientRect();
+            if (!b.width || !b.height || b.bottom < 0 || b.top > innerHeight || b.right < 0 || b.left > innerWidth) continue;
+            R.set([(b.left + b.width / 2) * px, h - (b.top + b.height / 2) * px, b.width / 2 * px, b.height / 2 * px], n * 4);
+            const rad = parseFloat(getComputedStyle(el).borderTopLeftRadius) || 0;
+            const kind = el.classList.contains('btn-primary') ? (el.disabled ? 2 : 1) : 0;
+            K.set([Math.min(rad, b.height / 2) * px, kind, el === hot ? hotAmt : 0], n * 3);
+            n++;
+          }
+        }
+        gl.uniform2f(u.uRes, w, h);
+        gl.uniform1f(u.uTime, frozen);
+        gl.uniform1f(u.uLight, root.dataset.theme === 'light' ? 1 : 0);
+        gl.uniform1f(u.uPx, px);
+        gl.uniform1f(u.uN, n);
+        gl.uniform4fv(u.uR, R); gl.uniform3fv(u.uK, K);
+        gl.drawArrays(gl.TRIANGLES, 0, 3);
+      };
+    } catch (e) {
+      console.warn('背景 shader 無法使用，改用 CSS 背景', e);
+      canvas.remove(); canvas = null; gl = null; root.classList.add('no-gl');
+    }
+  }
+
+  // 找出直接放在背景上的按鈕：一路往上的容器都沒有底色、不是浮動的列、不在對話框裡
+  function isTransparent(cs) {
+    const bg = cs.backgroundColor;
+    return (bg === 'transparent' || /rgba\(.*,\s*0\)$/.test(bg)) && cs.backgroundImage === 'none'
+      && (cs.backdropFilter || cs.webkitBackdropFilter || 'none') === 'none';
+  }
+  function onBackground(el) {
+    if (el.closest('dialog, .sheet, .glass, .notice')) return false;
+    for (let a = el.parentElement; a && a !== document.body; a = a.parentElement) {
+      const cs = getComputedStyle(a);
+      if (!isTransparent(cs) || cs.position === 'fixed' || cs.position === 'sticky') return false;
+    }
+    return true;
+  }
+  function refresh() {
+    const next = glassOn() ? [...document.querySelectorAll('.btn-primary, .btn-ghost')].filter(onBackground) : [];
+    for (const el of targets) if (!next.includes(el)) el.classList.remove('lg');
+    for (const el of next) if (!el.classList.contains('lg')) el.classList.add('lg');
+    targets = next;
+    if (root.classList.contains('lg-on') !== next.length > 0) root.classList.toggle('lg-on', next.length > 0);
+    kick();
+  }
+
+  let last = 0, refreshTimer = 0;
+  function loop(now) {
+    raf = 0;
+    if (!draw || document.hidden || !enabled()) { prevTick = 0; return; }
+    const target = hot ? (pressing ? 1 : 0.35) : 0;
+    const animating = Math.abs(hotAmt - target) > 0.01;
+    if (animating) hotAmt += (target - hotAmt) * 0.3;
+    else hotAmt = target;
+    if (animating || moving()) {
+      if (prevTick) {
+        const gap = now - prevTick;
+        if (gap < 500) avgGap = avgGap * 0.9 + gap * 0.1;
+        if (avgGap > 50 && quality > 0.3) { quality *= 0.8; avgGap = 33; fastFor = 0; }
+        else if (avgGap < 24 && quality < 1 && (fastFor += gap) > 3000) { quality = Math.min(1, quality * 1.15); fastFor = 0; }
+      }
+      prevTick = now;
+      if (now - last >= 33 || animating) { last = now; draw(now); }
+      raf = requestAnimationFrame(loop);
+    } else { prevTick = 0; draw(now); }
+  }
+  function kick() { if (!raf && draw) raf = requestAnimationFrame(loop); }
+  function later() { clearTimeout(refreshTimer); refreshTimer = setTimeout(refresh, 120); kick(); }
+
+  function apply() {
+    if (enabled()) {
+      if (!canvas && !root.classList.contains('no-gl')) setup();
+      if (canvas) canvas.hidden = false;
+    } else if (canvas) canvas.hidden = true;
+    refresh();
+  }
+
+  function start() {
+    apply();
+    for (const m of [contrastMore, lessGlass, lessMotion]) m.addEventListener('change', apply);
+    addEventListener('resize', kick);
+    addEventListener('scroll', kick, { capture: true, passive: true });
+    document.addEventListener('visibilitychange', kick);
+    // 畫面內容換了（換畫面、展開設定、按鈕停用…）就重新找按鈕、重畫一次
+    new MutationObserver(later).observe(document.body, { subtree: true, childList: true, attributes: true,
+      attributeFilter: ['hidden', 'class', 'open', 'disabled', 'style'] });
+    new MutationObserver(() => { later(); }).observe(root, { attributes: true, attributeFilter: ['data-theme', 'class'] });
+    document.addEventListener('transitionend', kick, true);
+    // 滑過時玻璃亮一點，按下去時脹起來、更亮
+    const pick = (e) => (e.target.closest ? e.target.closest('.lg') : null);
+    addEventListener('pointerover', (e) => { if (!pressing) { const el = pick(e); if (el !== hot) { hot = el; hotAmt = 0; } kick(); } });
+    addEventListener('pointerdown', (e) => { const el = pick(e); if (el) { hot = el; pressing = true; kick(); } });
+    const up = () => { pressing = false; kick(); };
+    addEventListener('pointerup', up); addEventListener('pointercancel', up);
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
+  else start();
+})();
