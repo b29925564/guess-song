@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="dark light">
   <meta name="theme-color" content="#0b0708">
-  <script>/* 先套用外觀，避免畫面閃一下 */try{var t=localStorage.getItem('gsp-theme');if(t!=='light'&&t!=='dark')t=matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';document.documentElement.dataset.theme=t}catch(e){}</script>
+  <script>/* 先套用外觀，避免畫面閃一下。L=false：淺色模式暫時藏起來（見 ui.js 的 LIGHT_MODE） */try{var L=false,t=localStorage.getItem('gsp-theme');if(t!=='light'&&t!=='dark')t=matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';if(!L)t='dark';document.documentElement.dataset.theme=t}catch(e){document.documentElement.dataset.theme='dark'}</script>
   <title>猜歌名派對・主機</title>
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -100,7 +100,7 @@
               <div id="prefs" class="prefs">
                 <h2 class="prefs-title">這台電腦的偏好設定</h2>
                 <div class="options">
-                  <div class="opt">
+                  <div class="opt" data-light-only>
                     <h3 class="label" id="o-look">外觀</h3>
                     <div class="seg" data-appearance role="group" aria-labelledby="o-look">
                       <button data-v="system">跟隨系統</button><button data-v="light">淺色</button><button data-v="dark">深色</button>

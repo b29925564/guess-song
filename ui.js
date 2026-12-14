@@ -32,11 +32,15 @@ window.UI = (() => {
   const icon = (name, cls = '') => `<svg class="ic${cls ? ' ' + cls : ''}" aria-hidden="true" focusable="false"><use href="#i-${name}"/></svg>`;
 
   // ---------- 外觀：每個人都能在自己的裝置上選 ----------
+  // 淺色模式暫時藏起來：全部固定用深色，外觀選項也不顯示。
+  // 淺色的配色和程式都還在，要恢復時把這裡改成 true，並把三個頁面 <head> 裡的 L=false 改成 L=true
+  const LIGHT_MODE = false;
+  if (LIGHT_MODE) document.documentElement.classList.add('light-ok');
   const THEME_KEY = 'gsp-theme';
   const mq = window.matchMedia ? matchMedia('(prefers-color-scheme: light)') : null;
   let themePref = store.get(THEME_KEY, 'system');
   if (!['system', 'light', 'dark'].includes(themePref)) themePref = 'system';
-  const resolvedTheme = () => (themePref === 'system' ? (mq && mq.matches ? 'light' : 'dark') : themePref);
+  const resolvedTheme = () => (!LIGHT_MODE ? 'dark' : themePref === 'system' ? (mq && mq.matches ? 'light' : 'dark') : themePref);
   function applyTheme() {
     const root = document.documentElement;
     root.dataset.theme = resolvedTheme();
