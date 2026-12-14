@@ -1,8 +1,17 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
-  <rect width="1024" height="1024" fill="#ffcc33"/>
-  <circle cx="512" cy="512" r="330" fill="#17151f"/>
-  <circle cx="512" cy="512" r="262" fill="none" stroke="#3a3647" stroke-width="18"/>
-  <circle cx="512" cy="512" r="196" fill="none" stroke="#3a3647" stroke-width="18"/>
-  <circle cx="512" cy="512" r="118" fill="#ffcc33"/>
-  <circle cx="512" cy="512" r="26" fill="#17151f"/>
+  <!-- 聖誕夜：唱片做成的聖誕球，上面一顆金色星星。簡單的實心形狀，交給系統處理遮罩與光影 -->
+  <rect width="1024" height="1024" fill="#0c1424"/>
+  <path d="M150 640 L40 900 H260 Z M874 600 L750 900 H998 Z" fill="#17304a"/>
+  <path d="M0 960 Q512 880 1024 960 V1024 H0 Z" fill="#1d3452"/>
+  <g fill="#ffffff" opacity="0.55">
+    <circle cx="170" cy="220" r="12"/><circle cx="850" cy="170" r="10"/><circle cx="300" cy="420" r="8"/>
+    <circle cx="790" cy="400" r="12"/><circle cx="140" cy="640" r="9"/><circle cx="880" cy="690" r="9"/>
+  </g>
+  <rect x="467" y="300" width="90" height="56" rx="14" fill="#f6c453"/>
+  <circle cx="512" cy="620" r="290" fill="#1f2c48"/>
+  <circle cx="512" cy="620" r="228" fill="none" stroke="#33466d" stroke-width="16"/>
+  <circle cx="512" cy="620" r="168" fill="none" stroke="#33466d" stroke-width="16"/>
+  <circle cx="512" cy="620" r="104" fill="#f6c453"/>
+  <circle cx="512" cy="620" r="24" fill="#0c1424"/>
+  <polygon points="512.0,100.0 535.5,163.6 603.3,166.3 550.0,208.4 568.4,273.7 512.0,236.0 455.6,273.7 474.0,208.4 420.7,166.3 488.5,163.6" fill="#f6c453"/>
 </svg>

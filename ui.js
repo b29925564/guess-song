@@ -1,0 +1,154 @@
+// 三個畫面（大螢幕、玩家手機、主持人手機）共用的小工具：
+// 偏好設定、外觀（跟隨系統／淺色／深色）、確認對話框、數字格式、手機連線
+window.UI = (() => {
+  const store = {
+    get(k, d) { try { const v = localStorage.getItem(k); return v === null ? d : v; } catch (e) { return d; } },
+    set(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* */ } },
+    remove(k) { try { localStorage.removeItem(k); } catch (e) { /* */ } },
+    json(k) { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } },
+  };
+  const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  // 1,000 以上加千分位逗號；負數用連字號（-50）
+  const fmt = (n) => Number(n || 0).toLocaleString('en-US');
+
+  // ---------- 外觀：每個人都能在自己的裝置上選 ----------
+  const THEME_KEY = 'gsp-theme';
+  const mq = window.matchMedia ? matchMedia('(prefers-color-scheme: light)') : null;
+  let themePref = store.get(THEME_KEY, 'system');
+  if (!['system', 'light', 'dark'].includes(themePref)) themePref = 'system';
+  const resolvedTheme = () => (themePref === 'system' ? (mq && mq.matches ? 'light' : 'dark') : themePref);
+  function applyTheme() {
+    const root = document.documentElement;
+    root.dataset.theme = resolvedTheme();
+    // 讓瀏覽器的網址列、捲軸和表單控制項跟著變
+    let meta = document.querySelector('meta[name="theme-color"]');
+    if (!meta) { meta = document.createElement('meta'); meta.name = 'theme-color'; document.head.appendChild(meta); }
+    meta.content = getComputedStyle(root).getPropertyValue('--bg').trim() || '#0c1424';
+    document.querySelectorAll('[data-appearance]').forEach((seg) => {
+      seg.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.v === themePref)));
+    });
+  }
+  if (mq) {
+    const onChange = () => { if (themePref === 'system') applyTheme(); };
+    if (mq.addEventListener) mq.addEventListener('change', onChange); else mq.addListener(onChange);
+  }
+  function bindAppearance(root = document) {
+    root.querySelectorAll('[data-appearance]').forEach((seg) => {
+      if (seg.__bound) return;
+      seg.__bound = true;
+      seg.addEventListener('click', (e) => {
+        const b = e.target.closest('button[data-v]');
+        if (!b) return;
+        themePref = b.dataset.v;
+        store.set(THEME_KEY, themePref);
+        applyTheme();
+      });
+    });
+    applyTheme();
+  }
+
+  // ---------- 確認對話框：頁面裡的 <dialog>，不用瀏覽器的 confirm()（confirm() 會讓全螢幕跳出來） ----------
+  let dlgSeq = 0;
+  function confirmDialog({ title, body = '', ok = '確定', cancel = '取消', danger = false }) {
+    return new Promise((resolve) => {
+      const id = `cf${++dlgSeq}`;
+      const d = document.createElement('dialog');
+      d.className = 'confirm sheet';
+      d.setAttribute('aria-labelledby', `${id}-t`);
+      if (body) d.setAttribute('aria-describedby', `${id}-b`);
+      d.innerHTML = `<h2 id="${id}-t">${esc(title)}</h2>${body ? `<p id="${id}-b">${esc(body)}</p>` : ''}
+        <div class="confirm-actions">
+          <button type="button" class="btn-ghost" value="cancel">${esc(cancel)}</button>
+          <button type="button" class="${danger ? 'btn-danger' : 'btn-primary'}" value="ok">${esc(ok)}</button>
+        </div>`;
+      const prev = document.activeElement;
+      d.addEventListener('click', (e) => {
+        const b = e.target.closest('button[value]');
+        if (b) d.close(b.value);
+      });
+      d.addEventListener('close', () => {
+        resolve(d.returnValue === 'ok');
+        d.remove();
+        if (prev && prev.focus && document.contains(prev)) prev.focus({ preventScroll: true });
+      });
+      // 放在全螢幕的元素裡面，才不會被擋住
+      (document.fullscreenElement && document.fullscreenElement !== document.documentElement ? document.fullscreenElement : document.body).appendChild(d);
+      d.showModal();
+      // 會刪東西或結束的動作，預設停在「取消」
+      d.querySelector(danger ? 'button[value=cancel]' : 'button[value=ok]').focus();
+    });
+  }
+
+  // ---------- PeerJS 設定（測試時可以用 ?peer=host:port 指到自架伺服器） ----------
+  const params = new URLSearchParams(location.search);
+  const peerParam = params.get('peer');
+  const peerOpts = { debug: 1 };
+  if (peerParam) {
+    const [h, port] = peerParam.split(':');
+    Object.assign(peerOpts, { host: h, port: Number(port) || 9000, path: '/', secure: location.protocol === 'https:' });
+  }
+  const cleanCode = (c) => String(c || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 5);
+
+  // ---------- 手機連到大螢幕：斷線自動重連、心跳 ----------
+  // opts: room(), onOpen(), onData(msg), onOffline(isOffline), onUnavailable() → true 表示不要再重試
+  function client(opts) {
+    let peer = null;
+    let conn = null;
+    let want = false;
+    let retryTimer = 0;
+    let openTimer = 0;
+    let lastHeard = 0;
+    let delay = 1500;
+    const send = (msg) => { try { if (conn && conn.open) conn.send(msg); } catch (e) { /* */ } };
+    function cleanup() {
+      clearTimeout(retryTimer);
+      clearTimeout(openTimer);
+      if (conn) { if (conn.removeAllListeners) conn.removeAllListeners(); try { conn.close(); } catch (e) { /* */ } }
+      if (peer) { if (peer.removeAllListeners) peer.removeAllListeners(); try { peer.destroy(); } catch (e) { /* */ } }
+      conn = null;
+      peer = null;
+    }
+    function connect() {
+      cleanup();
+      want = true;
+      peer = new Peer(peerOpts);
+      openTimer = setTimeout(lost, 12000);
+      peer.on('open', () => {
+        conn = peer.connect(`gsp-${opts.room()}`, { serialization: 'json', reliable: true });
+        conn.on('open', () => {
+          clearTimeout(openTimer);
+          delay = 1500;
+          lastHeard = Date.now();
+          opts.onOffline(false);
+          opts.onOpen();
+        });
+        conn.on('data', (msg) => { lastHeard = Date.now(); opts.onData(msg); });
+        conn.on('close', lost);
+        conn.on('error', lost);
+      });
+      peer.on('error', (err) => {
+        if (err && err.type === 'peer-unavailable' && opts.onUnavailable && opts.onUnavailable()) { stop(); return; }
+        lost();
+      });
+    }
+    function lost() {
+      if (!want) return;
+      cleanup();
+      opts.onOffline(true);
+      retryTimer = setTimeout(connect, delay);
+      delay = Math.min(delay * 1.5, 6000);
+    }
+    function stop() { want = false; cleanup(); }
+    setInterval(() => {
+      if (!conn || !conn.open) return;
+      send({ t: 'ping' });
+      if (Date.now() - lastHeard > 12000) lost();
+    }, 3000);
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible' && want && (!conn || !conn.open)) { delay = 500; lost(); }
+    });
+    return { connect, stop, send, isOpen: () => !!(conn && conn.open), wanted: () => want };
+  }
+
+  return { store, esc, fmt, applyTheme, bindAppearance, confirm: confirmDialog, client, peerOpts, peerParam, params, cleanCode };
+})();

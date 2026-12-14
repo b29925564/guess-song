@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="dark light">
+  <meta name="theme-color" content="#0c1424">
+  <meta name="robots" content="noindex">
+  <script>/* 先套用外觀，避免畫面閃一下 */try{var t=localStorage.getItem('gsp-theme');if(t!=='light'&&t!=='dark')t=matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';document.documentElement.dataset.theme=t}catch(e){}</script>
+  <title>猜歌名派對・主持人</title>
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <link rel="stylesheet" href="common.css">
+  <link rel="stylesheet" href="mod.css">
+</head>
+<body>
+  <!-- 導覽列（Liquid Glass） -->
+  <header class="bar glass">
+    <div class="bar-titles">
+      <p class="bar-kicker"><span class="star" aria-hidden="true">★</span>主持人</p>
+      <p id="bar-title" class="bar-title">猜歌名派對</p>
+    </div>
+    <button id="menu-btn" class="btn-ghost" aria-haspopup="dialog">選單</button>
+  </header>
+
+  <main class="content">
+    <!-- 連線 -->
+    <section id="v-connect" class="view active" aria-labelledby="c-title">
+      <h1 id="c-title" class="view-title">連到大螢幕</h1>
+      <p id="c-status" class="c-status" role="status">連線中…</p>
+      <p id="c-error" class="error" role="alert" hidden></p>
+      <button id="c-retry" class="btn-primary" type="button" hidden>再試一次</button>
+    </section>
+
+    <!-- 大廳：設定這一局 -->
+    <section id="v-lobby" class="view" aria-labelledby="l-title">
+      <h1 id="l-title" class="view-title">設定這一局</h1>
+      <p id="l-error" class="error" role="alert" hidden></p>
+      <section class="group" aria-labelledby="g-genre">
+        <h2 id="g-genre" class="label">曲風</h2>
+        <div id="genres" class="m-genres" role="group" aria-labelledby="g-genre"></div>
+      </section>
+      <div class="group">
+        <div class="opt">
+          <h2 class="label" id="o-rounds">題數</h2>
+          <div class="seg" data-key="rounds" role="group" aria-labelledby="o-rounds">
+            <button data-v="5">5 題</button><button data-v="10">10 題</button><button data-v="15">15 題</button><button data-v="20">20 題</button>
+          </div>
+        </div>
+        <div class="opt">
+          <h2 class="label" id="o-clip">每題播放</h2>
+          <div class="seg" data-key="clipSeconds" role="group" aria-labelledby="o-clip">
+            <button data-v="10">10 秒</button><button data-v="15">15 秒</button><button data-v="20">20 秒</button><button data-v="30">30 秒</button>
+          </div>
+        </div>
+        <div class="opt">
+          <h2 class="label" id="o-mode">作答方式</h2>
+          <div class="seg" data-key="mode" role="group" aria-labelledby="o-mode">
+            <button data-v="judge">口頭回答，你來判定</button><button data-v="choice">手機四選一</button>
+          </div>
+          <p id="mode-note" class="opt-note"></p>
+        </div>
+        <div class="opt" id="opt-answer">
+          <h2 class="label" id="o-answer">四選一的作答時間</h2>
+          <div class="seg" data-key="answerSeconds" role="group" aria-labelledby="o-answer">
+            <button data-v="10">10 秒</button><button data-v="20">20 秒</button><button data-v="30">30 秒</button>
+          </div>
+        </div>
+        <div class="opt">
+          <h2 class="label" id="o-hint">提示</h2>
+          <div class="seg" data-key="hint" role="group" aria-labelledby="o-hint">
+            <button data-v="off">不提示</button><button data-v="on">播到一半顯示歌手</button>
+          </div>
+        </div>
+        <div class="opt">
+          <h2 class="label" id="o-auto">公布答案後</h2>
+          <div class="seg" data-key="autoNext" role="group" aria-labelledby="o-auto">
+            <button data-v="off">等你按下一題</button><button data-v="on">8 秒後自動下一題</button>
+          </div>
+        </div>
+      </div>
+      <section class="group" aria-labelledby="g-players">
+        <div class="group-head"><h2 id="g-players" class="label">玩家</h2><span id="p-count" class="count"></span></div>
+        <ul id="players" class="players" aria-live="polite"></ul>
+        <p class="opt-note">玩家掃描大螢幕上的 QR Code 加入，房間代碼 <b id="l-code" class="room-code"></b></p>
+      </section>
+    </section>
+
+    <!-- 準備中 -->
+    <section id="v-loading" class="view" aria-labelledby="ld-title">
+      <h1 id="ld-title" class="view-title">正在挑選歌曲…</h1>
+      <div id="ld-bar" class="timebar" role="progressbar" aria-labelledby="ld-title" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div id="ld-fill" class="fill"></div></div>
+      <p id="ld-count" class="opt-note" role="status"></p>
+    </section>
+
+    <!-- 遊戲中 -->
+    <section id="v-round" class="view" aria-label="遊戲進行中">
+      <div id="ans" class="answer-card">
+        <div class="ans-head">
+          <h2 class="label" id="ans-label">這題的答案</h2>
+          <button id="ans-toggle" class="btn-ghost" type="button" aria-pressed="false">遮住答案</button>
+        </div>
+        <div id="ans-body" class="ans-body">
+          <p id="ans-title" class="ans-title"></p>
+          <p id="ans-artist" class="ans-artist"></p>
+          <ol id="ans-choices" class="ans-choices" aria-label="手機上的選項"></ol>
+        </div>
+        <p id="ans-hidden" class="ans-hidden" hidden>答案已遮住，旁邊的人看不到</p>
+      </div>
+
+      <div class="status">
+        <p id="r-phase" class="r-phase" role="status"></p>
+        <p id="r-sub" class="r-sub"></p>
+        <div id="r-bar" class="timebar" role="progressbar" aria-label="剩餘播放時間" aria-valuemin="0" aria-valuemax="100"><div id="r-fill" class="fill"></div></div>
+      </div>
+
+      <div id="judge" class="judge" hidden>
+        <p id="j-q" class="judge-q"></p>
+        <button id="j-title" class="btn-yes" type="button"><span>✓ 歌名對</span><small id="j-title-pts"></small></button>
+        <button id="j-both" class="btn-yes" type="button"><span>✓ 歌名和歌手都對</span><small id="j-both-pts"></small></button>
+        <button id="j-wrong" class="btn-no" type="button"><span>✕ 答錯</span><small>-50 分</small></button>
+      </div>
+
+      <section class="group" aria-labelledby="sc-label">
+        <h2 id="sc-label" class="label">分數</h2>
+        <ol id="scores" class="scores"></ol>
+      </section>
+    </section>
+
+    <!-- 結束 -->
+    <section id="v-over" class="view" aria-labelledby="o-title">
+      <h1 id="o-title" class="view-title">最終排名</h1>
+      <p id="o-champ" class="o-champ"></p>
+      <ol id="o-list" class="scores"></ol>
+    </section>
+  </main>
+
+  <!-- 動作列（Liquid Glass）：主要動作在拇指最容易按到的地方 -->
+  <footer id="actions" class="actions glass" hidden>
+    <button id="a-pause" class="btn-ghost" type="button">暫停</button>
+    <button id="a-skip" class="btn-ghost" type="button">跳過這題</button>
+    <button id="a-end" class="btn-ghost" type="button">結束遊戲</button>
+    <button id="a-main" class="btn-primary" type="button">開始遊戲</button>
+  </footer>
+
+  <dialog id="menu" class="menu sheet" aria-labelledby="menu-title">
+    <h2 id="menu-title">選單</h2>
+    <div class="menu-rows">
+      <div class="menu-row">
+        <h3 class="label" id="m-look">外觀</h3>
+        <div class="seg" data-appearance role="group" aria-labelledby="m-look">
+          <button data-v="system">跟隨系統</button><button data-v="light">淺色</button><button data-v="dark">深色</button>
+        </div>
+      </div>
+      <p class="menu-note">玩家的房間代碼 <b id="m-code" class="room-code"></b></p>
+      <p class="menu-note">大螢幕上也有同樣的按鈕，沒有這支手機也能繼續玩</p>
+    </div>
+    <div class="menu-actions">
+      <button id="leave-btn" class="btn-ghost leave" type="button">不當主持人</button>
+      <form method="dialog"><button class="btn-primary">完成</button></form>
+    </div>
+  </dialog>
+
+  <div id="offline" class="offline" role="alert" hidden>連線中斷，正在重新連線…</div>
+
+  <script src="vendor/peerjs.min.js"></script>
+  <script src="ui.js"></script>
+  <script src="mod.js"></script>
+</body>
+</html>

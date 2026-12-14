@@ -1,13 +1,10 @@
 (() => {
   const $ = (id) => document.getElementById(id);
   // ---------- 房間 & 連線（PeerJS / WebRTC） ----------
-  const params = new URLSearchParams(location.search);
-  const peerParam = params.get('peer'); // 測試用：自架 PeerJS 伺服器 host:port
-  const peerOpts = { debug: 1 };
-  if (peerParam) {
-    const [h, port] = peerParam.split(':');
-    Object.assign(peerOpts, { host: h, port: Number(port) || 9000, path: '/', secure: location.protocol === 'https:' });
-  }
+  const { peerOpts, peerParam } = UI; // 測試用：?peer=host:port 指到自架 PeerJS 伺服器
+  const store = UI.store;
+  const esc = UI.esc;
+  const fmt = UI.fmt;
   const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
   const newCode = () => Array.from({ length: 5 }, () => CODE_CHARS[Math.floor(Math.random() * CODE_CHARS.length)]).join('');
   let roomCode = '';
@@ -17,18 +14,33 @@
   let netError = '';
   let joinUrl = '';
   let joinQr = '';
+  // 主持人連結帶一組只有這台電腦知道的鑰匙，玩家猜不到
+  const newKey = () => Array.from({ length: 10 }, () => CODE_CHARS[Math.floor(Math.random() * CODE_CHARS.length)]).join('');
+  let modKey = store.get('gsp-modkey', '');
+  if (!/^[A-Z0-9]{10}$/.test(modKey)) { modKey = newKey(); store.set('gsp-modkey', modKey); }
+  let modUrl = '';
+  let modQr = '';
 
-  function makeJoinInfo() {
-    const u = new URL('play.html', location.href);
+  function pageUrl(page, extra = {}) {
+    const u = new URL(page, location.href);
     u.search = '';
     u.hash = '';
     u.searchParams.set('room', roomCode);
+    for (const [k, v] of Object.entries(extra)) u.searchParams.set(k, v);
     if (peerParam) u.searchParams.set('peer', peerParam);
-    joinUrl = u.toString();
+    return u.toString();
+  }
+  function qrOf(text) {
     const qr = qrcode(0, 'M');
-    qr.addData(joinUrl);
+    qr.addData(text);
     qr.make();
-    joinQr = qr.createDataURL(10, 2);
+    return qr.createDataURL(10, 2);
+  }
+  function makeJoinInfo() {
+    joinUrl = pageUrl('play.html');
+    joinQr = qrOf(joinUrl);
+    modUrl = pageUrl('mod.html', { key: modKey });
+    modQr = qrOf(modUrl);
   }
 
   const engine = GameEngine.create({
@@ -38,7 +50,9 @@
       state = s;
       render(old);
     },
-    extraHostState: () => ({ joinUrl, joinQr, roomCode, netStatus, netError }),
+    // 傳給主持人手機的不包含 QR Code 圖片（太大，手機也用不到）
+    extraHostState: (forMod) => (forMod ? { joinUrl, roomCode } : { joinUrl, joinQr, modUrl, modQr, roomCode, netStatus, netError }),
+    modKey: () => modKey,
   });
   // 保留原本 socket.emit('host:xxx') 的寫法
   const socket = { emit: (ev, payload) => engine.host(ev.replace(/^host:/, ''), payload) };
@@ -78,7 +92,7 @@
       }
       if (['network', 'server-error', 'socket-error', 'socket-closed'].includes(err.type)) {
         netStatus = 'error';
-        netError = '連線伺服器失敗，請確認這台電腦有網路，稍後會自動重試。';
+        netError = '連線伺服器失敗，請確認這台電腦有網路，稍後會自動重試';
         engine.host('refresh');
         setTimeout(() => { if (peer.destroyed) startPeer(); else if (peer.disconnected) peer.reconnect(); }, 4000);
       }
@@ -99,12 +113,7 @@
   const now = () => Date.now() + clockOffset;
 
   // ---------- 偏好設定（存在這台電腦） ----------
-  const store = {
-    get(k, d) { try { const v = localStorage.getItem(k); return v === null ? d : v; } catch (e) { return d; } },
-    set(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* */ } },
-    remove(k) { try { localStorage.removeItem(k); } catch (e) { /* */ } },
-    json(k) { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } },
-  };
+  UI.bindAppearance(); // 外觀：跟隨系統、淺色、深色
   // 音量只調「相對大小」：最終音量由系統音量決定（HIG：音樂和音效分開調，讓玩家自己平衡）
   let musicVol = Number(store.get('gsp-volume', '1'));
   let sfxVol = Number(store.get('gsp-sfx-vol', store.get('gsp-sfx', '1') === '0' ? '0' : '0.6'));
@@ -147,7 +156,7 @@
     $('music-vol').value = String(musicVol);
     $('music-vol').setAttribute('aria-valuetext', pct(musicVol));
     $('sfx-vol').value = String(sfxVol);
-    $('sfx-vol').setAttribute('aria-valuetext', sfxVol > 0 ? pct(sfxVol) : '關閉');
+    $('sfx-vol').setAttribute('aria-valuetext', sfxVol > 0 ? pct(sfxVol) : '沒有音效');
   }
   $('music-vol').addEventListener('input', (e) => { musicVol = Number(e.target.value); store.set('gsp-volume', String(musicVol)); applySound(); });
   $('sfx-vol').addEventListener('input', (e) => { sfxVol = Number(e.target.value); store.set('gsp-sfx-vol', String(sfxVol)); applySound(); });
@@ -189,11 +198,12 @@
 
   // ---------- 快捷鍵：單鍵、可以重新指定（Esc 固定是暫停／設定選單） ----------
   const KEY_ACTIONS = [
-    ['pause', '暫停／繼續', 'p'],
+    ['pause', '暫停或繼續', 'p'],
     ['skip', '跳過這題', 's'],
-    ['next', '公布答案後：下一題', 'Enter'],
-    ['yes', '主持人判定：答對', 'y'],
-    ['no', '主持人判定：答錯', 'n'],
+    ['next', '下一題', 'Enter'],
+    ['yes', '判定歌名對', 'y'],
+    ['both', '判定歌名和歌手都對', 'b'],
+    ['no', '判定答錯', 'n'],
     ['invite', '顯示加入代碼', 'i'],
     ['fullscreen', '全螢幕', 'f'],
   ];
@@ -207,7 +217,7 @@
   function renderKeymap() {
     $('keymap').innerHTML = KEY_ACTIONS.map(([id, label]) => `
       <li><span id="km-${id}">${label}</span>
-        <button class="key-btn" id="kb-${id}" data-act="${id}" aria-labelledby="km-${id} kb-${id}" aria-pressed="${capturing === id}">${capturing === id ? '請按新按鍵…' : kb(id)}</button></li>`).join('');
+        <button class="key-btn" id="kb-${id}" data-act="${id}" aria-labelledby="km-${id} kb-${id}" aria-pressed="${capturing === id}">${capturing === id ? '請按新的按鍵' : kb(id)}</button></li>`).join('');
   }
   $('keymap').addEventListener('click', (e) => {
     const b = e.target.closest('.key-btn');
@@ -265,9 +275,18 @@
     const b = e.target.closest('.genre');
     if (b) sendSettings({ genre: b.dataset.id });
   });
+  // 確認都用頁面裡的對話框：瀏覽器的 confirm() 會讓全螢幕跳出來
+  async function confirmKick(id, name) {
+    const yes = await UI.confirm({ title: `要把「${name}」移出這局嗎？`, body: '對方可以重新輸入暱稱再加入', ok: '移出', cancel: '取消', danger: true });
+    if (yes) socket.emit('host:kick', id);
+  }
+  async function confirmEnd() {
+    const yes = await UI.confirm({ title: '要結束這局嗎？', body: '會直接顯示目前的排名', ok: '結束遊戲', cancel: '繼續玩', danger: true });
+    if (yes) socket.emit('host:end');
+  }
   $('lobby-players').addEventListener('click', (e) => {
     const b = e.target.closest('button[data-kick]');
-    if (b && confirm(`要把「${b.dataset.name}」移出這局遊戲嗎？`)) socket.emit('host:kick', b.dataset.kick);
+    if (b) confirmKick(b.dataset.kick, b.dataset.name);
   });
   $('start-btn').addEventListener('click', () => {
     ensureCtx();
@@ -278,16 +297,45 @@
   $('resume-btn').addEventListener('click', togglePause);
   $('skip-btn').addEventListener('click', () => socket.emit('host:skip'));
   $('next-btn').addEventListener('click', () => socket.emit('host:skip'));
-  $('end-btn').addEventListener('click', () => { if (confirm('要結束這局並看排名嗎？')) socket.emit('host:end'); });
+  $('end-btn').addEventListener('click', confirmEnd);
   $('again-btn').addEventListener('click', () => socket.emit('host:lobby'));
-  $('judge-yes').addEventListener('click', () => socket.emit('host:judge', true));
-  $('judge-no').addEventListener('click', () => socket.emit('host:judge', false));
+  $('judge-yes').addEventListener('click', () => socket.emit('host:judge', 'title'));
+  $('judge-both').addEventListener('click', () => socket.emit('host:judge', 'both'));
+  $('judge-no').addEventListener('click', () => socket.emit('host:judge', 'wrong'));
   $('unlock-btn').addEventListener('click', () => { ensureCtx(); $('unlock').hidden = true; syncAudio(true); });
   $('invite-btn').addEventListener('click', openInvite);
   // 暫停選單蓋住整個畫面，所以必要的動作在選單裡也都有
   $('pm-invite').addEventListener('click', openInvite);
   $('pm-skip').addEventListener('click', () => { autoPaused = false; socket.emit('host:skip'); });
-  $('pm-end').addEventListener('click', () => $('end-btn').click());
+  $('pm-end').addEventListener('click', confirmEnd);
+
+  // ---------- 主持人手機 ----------
+  $('mod-btn').addEventListener('click', () => {
+    $('mod-qr').src = modQr;
+    $('mod-url').textContent = modUrl;
+    if (!$('mod-dialog').open) $('mod-dialog').showModal();
+  });
+  $('mod-reset').addEventListener('click', async () => {
+    const yes = await UI.confirm({ title: '要換新的主持人連結嗎？', body: '目前的主持人手機會中斷連線，要重新掃描新的 QR Code', ok: '換新連結', cancel: '取消' });
+    if (!yes) return;
+    modKey = newKey();
+    store.set('gsp-modkey', modKey);
+    makeJoinInfo();
+    $('mod-qr').src = modQr;
+    $('mod-url').textContent = modUrl;
+    engine.host('dropMod');
+  });
+
+  // 主持人從手機開始遊戲時，這台電腦沒有人按過按鈕，瀏覽器可能不讓音樂自動播放：
+  // 在這台電腦上第一次按任何東西時就先解鎖聲音
+  const firstGesture = () => {
+    ensureCtx();
+    unlockAudio();
+    document.removeEventListener('pointerdown', firstGesture, true);
+    document.removeEventListener('keydown', firstGesture, true);
+  };
+  document.addEventListener('pointerdown', firstGesture, true);
+  document.addEventListener('keydown', firstGesture, true);
 
   let autoPaused = false;
   const canPause = () => !!state && ['countdown', 'playing', 'answering', 'reveal'].includes(state.phase);
@@ -300,6 +348,7 @@
   document.addEventListener('visibilitychange', () => {
     if (document.hidden && canPause() && !state.paused) { autoPaused = true; socket.emit('host:pause'); }
   });
+  const openDialog = () => document.querySelector('dialog[open]');
 
   // ---------- 邀請：遊戲中也看得到加入代碼 ----------
   function openInvite() {
@@ -312,10 +361,14 @@
 
   // ---------- 全螢幕：由玩家自己決定進出 ----------
   const fsSupported = !!(document.fullscreenEnabled && document.documentElement.requestFullscreen);
-  function toggleFullscreen() {
+  async function toggleFullscreen() {
     if (!fsSupported) return;
-    if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
-    else document.documentElement.requestFullscreen().catch(() => {});
+    if (document.fullscreenElement) { document.exitFullscreen().catch(() => {}); return; }
+    try {
+      await document.documentElement.requestFullscreen();
+      // Esc 是暫停鍵：全螢幕時讓 Esc 交給遊戲，按住 Esc 才離開全螢幕（Chrome、Edge）
+      if (navigator.keyboard && navigator.keyboard.lock) await navigator.keyboard.lock(['Escape']);
+    } catch (e) { /* 不支援就維持瀏覽器預設 */ }
   }
   function renderFsButtons() {
     document.querySelectorAll('.fs-btn').forEach((b) => {
@@ -324,13 +377,16 @@
     });
   }
   document.querySelectorAll('.fs-btn').forEach((b) => b.addEventListener('click', toggleFullscreen));
-  document.addEventListener('fullscreenchange', renderFsButtons);
+  document.addEventListener('fullscreenchange', () => {
+    if (!document.fullscreenElement && navigator.keyboard && navigator.keyboard.unlock) navigator.keyboard.unlock();
+    renderFsButtons();
+  });
   renderFsButtons();
 
   // ---------- Esc／手把選單鍵：暫停並打開設定（大廳裡打開「更多設定」）；返回鍵：關閉 ----------
   function menuAction() {
     if (!state) return;
-    if ($('invite').open) { $('invite').close(); return; }
+    if (openDialog()) { openDialog().close(); return; }
     if (state.phase === 'lobby') {
       const more = $('more');
       more.open = !more.open;
@@ -341,7 +397,7 @@
     if (state.paused || canPause()) togglePause();
   }
   function backAction() {
-    if ($('invite').open) { $('invite').close(); return; }
+    if (openDialog()) { openDialog().close(); return; }
     if (capturing) { const a = capturing; capturing = null; renderKeymap(); $(`kb-${a}`).focus(); return; }
     if (state && state.paused) { togglePause(); return; }
     if (state && state.phase === 'lobby' && $('more').open) { $('more').open = false; $('more').querySelector('summary').focus(); }
@@ -356,8 +412,9 @@
       case 'pause': if (s.paused || canPause()) { togglePause(); return true; } return false;
       case 'skip': if (inRound) { socket.emit('host:skip'); return true; } return false;
       case 'next': if (s.phase === 'reveal') { socket.emit('host:skip'); return true; } return false;
-      case 'yes': if (judging) { socket.emit('host:judge', true); return true; } return false;
-      case 'no': if (judging) { socket.emit('host:judge', false); return true; } return false;
+      case 'yes': if (judging) { socket.emit('host:judge', 'title'); return true; } return false;
+      case 'both': if (judging) { socket.emit('host:judge', 'both'); return true; } return false;
+      case 'no': if (judging) { socket.emit('host:judge', 'wrong'); return true; } return false;
       case 'invite': if (s.phase !== 'loading') { openInvite(); return true; } return false;
       case 'fullscreen': toggleFullscreen(); return true;
       default: return false;
@@ -371,7 +428,7 @@
     const t = e.target;
     if (t.closest && t.closest('textarea, select, input:not([type=range])')) return;
     if (e.key === 'Escape') {
-      if ($('invite').open) return; // 對話框自己會關
+      if (openDialog()) return; // 對話框自己會關
       e.preventDefault();
       menuAction();
       return;
@@ -380,7 +437,7 @@
     if ((k === 'Enter' || k === ' ') && t.closest && t.closest('button, summary, a, input')) return;
     if (t.type === 'range' && k.startsWith('Arrow')) return;
     const act = Object.keys(keymap).find((a) => keymap[a] === k);
-    if (act && !$('invite').open && runAction(act)) e.preventDefault();
+    if (act && !openDialog() && runAction(act)) e.preventDefault();
   });
 
   // ---------- 遊戲手把（Gamepad API）：鍵位照平台慣例 ----------
@@ -403,10 +460,10 @@
     document.body.classList.toggle('has-pad', !!pad);
     if (!pad) return;
     const g = glyphsFor(pad);
-    hint.innerHTML = `<span><b>${g.a}</b> 選擇</span><span><b>${g.b}</b> 返回</span><span><b>${g.menu}</b> 暫停／設定</span><span><b>方向鍵</b> 移動</span>`;
+    hint.innerHTML = `<span><b>${g.a}</b> 選擇</span><span><b>${g.b}</b> 返回</span><span><b>${g.menu}</b> 暫停或設定</span><span><b>方向鍵</b> 移動</span>`;
   }
   function focusableEls() {
-    const scope = $('invite').open ? $('invite') : document;
+    const scope = openDialog() || document;
     return [...scope.querySelectorAll('button, summary, input[type=range]')].filter((el) => {
       if (el.disabled || !el.getClientRects().length) return false;
       if (el.closest('[hidden], .screen:not(.active)')) return false;
@@ -508,7 +565,7 @@
       return;
     }
     st.className = 'mine-status';
-    st.textContent = `已載入 ${n} 首歌，曲風已切換到「自選音樂」。`;
+    st.textContent = `已載入 ${n} 首歌，曲風已切換到「自選音樂」`;
     sendSettings({ genre: 'local' });
   }
   $('pick-folder').addEventListener('change', onPickFiles);
@@ -516,8 +573,9 @@
 
   // 在使用者按下按鈕時先解鎖 audio，之後才能自動播放
   function unlockAudio() {
+    if (!audio.paused) return; // 正在播題目就不要動它
     const p = audio.play();
-    if (p) p.then(() => audio.pause()).catch(() => {});
+    if (p) p.then(() => { if (!(state && state.phase === 'playing' && !state.paused)) audio.pause(); }).catch(() => {});
   }
 
   // ---------- 音樂播放 ----------
@@ -579,9 +637,6 @@
   function showScreen(id) {
     document.querySelectorAll('.screen').forEach((s) => s.classList.toggle('active', s.id === id));
   }
-  function esc(s) {
-    return String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  }
   const genreOf = (id) => (state.genres || []).find((g) => g.id === id) || { name: id };
 
   function renderLobby() {
@@ -598,6 +653,16 @@
       const val = String(s[seg.dataset.key]);
       seg.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.v === val)));
     });
+    // 這一局的設定摘要：主持人在手機上改，大螢幕跟著更新
+    $('sum-genre').textContent = genreOf(s.genre).name;
+    const how = s.mode === 'choice' ? `手機四選一，作答 ${s.answerSeconds} 秒` : '口頭回答，主持人判定';
+    const extras = [s.hint === 'on' ? '播到一半顯示歌手' : '', s.autoNext === 'on' ? '自動下一題' : ''].filter(Boolean);
+    $('sum-detail').textContent = [`${s.rounds} 題`, `每題播放 ${s.clipSeconds} 秒`, how, ...extras].join(' · ');
+    $('sum-who').textContent = state.hasMod ? '主持人正在用手機設定' : '用手機當主持人，或在下面直接設定';
+    $('mod-line').textContent = state.hasMod ? '✓ 主持人已連線' : '還沒有主持人';
+    $('mod-line').classList.toggle('on', state.hasMod);
+    if (state.hasMod && !hadMod) $('tv-setup').open = false; // 主持人接手後，收起這台電腦上的設定
+    hadMod = state.hasMod;
     if ($('qr').getAttribute('src') !== state.joinQr) $('qr').src = state.joinQr;
     $('join-url').textContent = state.joinUrl;
     $('room-code').textContent = state.roomCode;
@@ -612,14 +677,13 @@
       : '<li class="empty">還沒有人加入。用手機掃描上面的 QR Code 就能加入。</li>';
     const btn = $('start-btn');
     btn.disabled = ps.length === 0;
-    btn.textContent = ps.length ? `開始遊戲：${genreOf(s.genre).name}` : '開始遊戲';
     const err = $('lobby-error');
     err.hidden = !state.error;
     err.textContent = state.error;
 
     // 記住大廳設定，下次打開沿用（自選音樂的檔案不會保留，所以不記這個曲風）
     const keep = { ...s };
-    if (keep.genre === 'local') keep.genre = (store.json(SETTINGS_KEY) || {}).genre || 'mandopop';
+    if (keep.genre === 'local') keep.genre = (store.json(SETTINGS_KEY) || {}).genre || 'xmas';
     store.set(SETTINGS_KEY, JSON.stringify(keep));
     // 選好曲風就先在背景抓歌
     const pk = `${s.genre}:${s.rounds}`;
@@ -630,16 +694,18 @@
     }
   }
   const SETTINGS_KEY = 'gsp-settings';
+  let hadMod = false;
   let prepKey = '';
   let prepTimer = 0;
 
   // ---------- 準備中：看得到進度，順便給提示 ----------
   const TIPS = [
-    () => '越早搶答，答對時加的分越多。',
-    () => '答錯會扣 50 分，而且這題不能再搶，沒把握可以先等一下。',
-    () => `按 ${keyName(keymap.pause)} 或 Esc 可以暫停，暫停選單裡可以調音量和文字大小。`,
-    () => '遊戲進行中也能加入：按上方的「加入代碼」就會顯示 QR Code。',
-    () => '在「更多設定」可以把作答時間調長，或打開歌手提示。',
+    () => '越早搶答，答對時加的分越多',
+    () => '答錯會扣 50 分，而且這題不能再搶，沒把握可以先等一下',
+    () => `按 ${keyName(keymap.pause)} 或 Esc 可以暫停，暫停選單裡可以調音量、文字大小和外觀`,
+    () => '遊戲進行中也能加入，按上方的「加入代碼」就會顯示 QR Code',
+    () => '口頭回答時，歌名和歌手都說對會多加 50 分',
+    () => '主持人可以用手機設定遊戲，音樂一播就看得到答案',
   ];
   let tipShown = '';
   function renderLoading(entering) {
@@ -650,7 +716,7 @@
       const f = L.done / L.total;
       $('loading-fill').style.transform = `scaleX(${f})`;
       $('loading-bar').setAttribute('aria-valuenow', String(Math.round(f * 100)));
-      $('loading-count').textContent = `已找到 ${L.done} / ${L.total} 位歌手的歌`;
+      $('loading-count').textContent = `搜尋進度 ${L.done} / ${L.total}`;
     } else $('loading-count').textContent = '';
     if (entering || !tipShown) {
       tipShown = TIPS[Math.floor(Math.random() * TIPS.length)]();
@@ -665,7 +731,7 @@
       const bump = prev !== undefined && p.score > prev;
       const tag = !p.connected ? '離線' : locked.has(p.id) ? '✕ 這題已答錯' : '';
       const cls = [locked.has(p.id) ? 'locked' : '', p.connected ? '' : 'offline', bump ? 'bump' : ''].join(' ');
-      return `<li class="${cls}" style="--c:${p.color}"><span class="rank">第 ${i + 1}</span><span class="name">${esc(p.name)}</span><span class="score">${p.score}</span>${tag ? `<span class="tag">${tag}</span>` : ''}</li>`;
+      return `<li class="${cls}" style="--c:${p.color}"><span class="rank">第 ${i + 1}</span><span class="name">${esc(p.name)}</span><span class="score">${fmt(p.score)}</span>${tag ? `<span class="tag">${tag}</span>` : ''}</li>`;
     }).join('');
     prevScores = new Map(state.players.map((p) => [p.id, p.score]));
   }
@@ -682,10 +748,11 @@
     $('paused-overlay').hidden = !s.paused;
     // 暫停選單蓋住整個畫面：後面的東西暫時不能被點到或用 Tab、手把移過去
     for (const el of [document.querySelector('.stage-head'), $('scorebar'), document.querySelector('.deck'), $('reveal'), $('buzz-overlay'), $('countdown')]) el.inert = !!s.paused;
-    $('paused-why').textContent = autoPaused ? '切換到別的視窗時，遊戲自動暫停了。' : '';
+    $('paused-why').textContent = autoPaused ? '切換到別的視窗時，遊戲自動暫停了' : '';
     $('stage-code').textContent = s.roomCode;
     $('invite-key').textContent = keyName(keymap.invite);
-    $('judge-yes').innerHTML = `✓ 答對${kb('yes')}`;
+    $('judge-yes').innerHTML = `✓ 歌名對${kb('yes')}`;
+    $('judge-both').innerHTML = `✓ 歌名和歌手都對${kb('both')}`;
     $('judge-no').innerHTML = `✕ 答錯${kb('no')}`;
 
     $('record').classList.toggle('playing', ['playing', 'answering'].includes(s.phase) && !s.paused);
@@ -711,9 +778,11 @@
       $('buzz-name').textContent = s.buzzer.name;
       const judge = s.settings.mode === 'judge';
       const res = s.lastResult;
-      $('buzz-sub').textContent = judge ? '請大聲說出歌名' : '正在手機上作答…';
+      $('buzz-sub').textContent = judge ? '請大聲說出歌名，連歌手也說對再加 50 分' : '正在手機上作答…';
       $('answer-ring').hidden = judge || !!res;
-      $('judge-btns').hidden = !judge || !!res;
+      // 有主持人手機時由主持人判定；沒有的話，這台電腦上也能判定
+      $('judge-btns').hidden = !judge || !!res || s.hasMod;
+      $('judge-wait').hidden = !judge || !!res || !s.hasMod;
       const r = $('buzz-result');
       r.hidden = !res;
       if (res) {
@@ -741,7 +810,8 @@
       if (r.winner) {
         who.className = 'reveal-who win';
         who.style.setProperty('--c', r.winner.color);
-        who.textContent = `✓ ${r.winner.name} 答對了，加 ${r.points} 分`;
+        const what = r.kind === 'both' ? '歌名和歌手都答對' : r.kind === 'title' ? '答對歌名' : '答對了';
+        who.textContent = `✓ ${r.winner.name} ${what}，加 ${fmt(r.points)} 分`;
       } else {
         who.className = 'reveal-who';
         who.textContent = '這題沒有人答對';
@@ -764,7 +834,7 @@
     $('final-list').innerHTML = ps.map((p) => `
       <li style="--c:${p.color}">
         <span class="pos">${rank(p)}${rank(p) === 1 ? '<small> 冠軍</small>' : ''}</span><span class="name">${esc(p.name)}</span>
-        <span class="meta">答對 ${p.correct} 題</span><span class="score">${p.score} 分</span>
+        <span class="meta">答對 ${p.correct} 題</span><span class="score">${fmt(p.score)} 分</span>
       </li>`).join('');
   }
 
@@ -844,7 +914,7 @@
         $('answer-ring').style.setProperty('--p', (left / s.answerMs).toFixed(3));
       }
       if (s.phase === 'reveal') {
-        $('next-sec').textContent = s.phaseEndsAt && !s.paused ? `（${Math.max(0, Math.ceil((s.phaseEndsAt - t) / 1000))}）` : '';
+        $('next-sec').textContent = s.phaseEndsAt && !s.paused ? ` · ${Math.max(0, Math.ceil((s.phaseEndsAt - t) / 1000))} 秒` : '';
       }
       const animating = ['countdown', 'playing', 'answering', 'reveal'].includes(s.phase);
       if (animating) rafId = requestAnimationFrame(loop);

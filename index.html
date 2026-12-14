@@ -4,6 +4,8 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="dark light">
+  <meta name="theme-color" content="#0c1424">
+  <script>/* 先套用外觀，避免畫面閃一下 */try{var t=localStorage.getItem('gsp-theme');if(t!=='light'&&t!=='dark')t=matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';document.documentElement.dataset.theme=t}catch(e){}</script>
   <title>猜歌名派對・主機</title>
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -16,8 +18,8 @@
     <section id="lobby" class="screen" aria-labelledby="lobby-title">
       <header class="lobby-head">
         <div class="titles">
-          <h1 id="lobby-title">猜歌名派對</h1>
-          <p class="tagline">聽歌、搶答、說出歌名</p>
+          <h1 id="lobby-title"><span class="star" aria-hidden="true">★</span>猜歌名派對</h1>
+          <p class="tagline">聖誕特別版 · 聽歌、搶答、說出歌名</p>
         </div>
         <div class="head-actions">
           <button id="fs-btn" class="btn-ghost fs-btn" type="button" hidden>全螢幕</button>
@@ -28,71 +30,90 @@
 
       <div class="lobby-grid">
         <div class="setup">
-          <h2 class="label" id="genre-label">曲風</h2>
-          <div id="genres" class="genres" role="group" aria-labelledby="genre-label"></div>
-          <div class="mine">
-            <p class="mine-text">也可以用電腦裡的歌，檔名取成「歌手 - 歌名.mp3」。音樂檔只在這台電腦播放，不會上傳。</p>
-            <button id="pick-folder-btn" class="btn-ghost" type="button">選擇音樂資料夾…</button>
-            <button id="pick-files-btn" class="btn-ghost" type="button">選擇音樂檔…</button>
-            <input id="pick-folder" type="file" webkitdirectory multiple hidden>
-            <input id="pick-files" type="file" accept="audio/*,.mp3,.m4a,.wav,.ogg,.flac" multiple hidden>
-            <p id="mine-status" class="mine-status" role="status"></p>
-          </div>
+          <!-- 這一局的設定：主持人在手機上改，大螢幕跟著顯示 -->
+          <section class="summary" aria-labelledby="sum-label">
+            <h2 id="sum-label" class="label">這一局</h2>
+            <p id="sum-genre" class="sum-genre"></p>
+            <p id="sum-detail" class="sum-detail"></p>
+            <p id="sum-who" class="sum-who"></p>
+          </section>
 
-          <div class="options">
-            <div class="opt">
-              <h2 class="label" id="o-rounds">題數</h2>
-              <div class="seg" data-key="rounds" role="group" aria-labelledby="o-rounds">
-                <button data-v="5">5 題</button><button data-v="10">10 題</button><button data-v="15">15 題</button><button data-v="20">20 題</button>
+          <!-- 沒有主持人手機時，也能直接在這台電腦上設定 -->
+          <details id="tv-setup" class="more tv-setup" open>
+            <summary class="btn-ghost">在這台電腦上設定</summary>
+            <div class="setup-body">
+              <h2 class="label" id="genre-label">曲風</h2>
+              <div id="genres" class="genres" role="group" aria-labelledby="genre-label"></div>
+              <div class="mine">
+                <p class="mine-text">也可以用電腦裡的歌，檔名取成「歌手 - 歌名.mp3」。音樂檔只在這台電腦播放，不會上傳。</p>
+                <button id="pick-folder-btn" class="btn-ghost" type="button">選擇音樂資料夾</button>
+                <button id="pick-files-btn" class="btn-ghost" type="button">選擇音樂檔</button>
+                <input id="pick-folder" type="file" webkitdirectory multiple hidden>
+                <input id="pick-files" type="file" accept="audio/*,.mp3,.m4a,.wav,.ogg,.flac" multiple hidden>
+                <p id="mine-status" class="mine-status" role="status"></p>
+              </div>
+              <div class="options">
+                <div class="opt">
+                  <h2 class="label" id="o-rounds">題數</h2>
+                  <div class="seg" data-key="rounds" role="group" aria-labelledby="o-rounds">
+                    <button data-v="5">5 題</button><button data-v="10">10 題</button><button data-v="15">15 題</button><button data-v="20">20 題</button>
+                  </div>
+                </div>
+                <div class="opt">
+                  <h2 class="label" id="o-clip">每題播放</h2>
+                  <div class="seg" data-key="clipSeconds" role="group" aria-labelledby="o-clip">
+                    <button data-v="10">10 秒</button><button data-v="15">15 秒</button><button data-v="20">20 秒</button><button data-v="30">30 秒</button>
+                  </div>
+                </div>
+                <div class="opt">
+                  <h2 class="label" id="o-mode">作答方式</h2>
+                  <div class="seg" data-key="mode" role="group" aria-labelledby="o-mode">
+                    <button data-v="choice">手機四選一</button><button data-v="judge">口頭回答，主持人判定</button>
+                  </div>
+                </div>
+                <div class="opt">
+                  <h2 class="label" id="o-answer">四選一的作答時間</h2>
+                  <div class="seg" data-key="answerSeconds" role="group" aria-labelledby="o-answer">
+                    <button data-v="10">10 秒</button><button data-v="20">20 秒</button><button data-v="30">30 秒</button>
+                  </div>
+                </div>
+                <div class="opt">
+                  <h2 class="label" id="o-hint">提示</h2>
+                  <div class="seg" data-key="hint" role="group" aria-labelledby="o-hint">
+                    <button data-v="off">不提示</button><button data-v="on">播到一半顯示歌手</button>
+                  </div>
+                </div>
+                <div class="opt">
+                  <h2 class="label" id="o-auto">公布答案後</h2>
+                  <div class="seg" data-key="autoNext" role="group" aria-labelledby="o-auto">
+                    <button data-v="off">等主持人按下一題</button><button data-v="on">8 秒後自動下一題</button>
+                  </div>
+                </div>
               </div>
             </div>
-            <div class="opt">
-              <h2 class="label" id="o-clip">每題播放</h2>
-              <div class="seg" data-key="clipSeconds" role="group" aria-labelledby="o-clip">
-                <button data-v="10">10 秒</button><button data-v="15">15 秒</button><button data-v="20">20 秒</button><button data-v="30">30 秒</button>
-              </div>
-            </div>
-            <div class="opt">
-              <h2 class="label" id="o-mode">作答方式</h2>
-              <div class="seg" data-key="mode" role="group" aria-labelledby="o-mode">
-                <button data-v="choice">手機四選一</button><button data-v="judge">口頭回答，主持人判定</button>
-              </div>
-            </div>
-          </div>
+          </details>
+
           <details class="more" id="more">
-            <summary class="btn-ghost">更多設定：作答時間、提示、音量、文字、按鍵<kbd>Esc</kbd></summary>
-            <div class="options">
-            <div class="opt">
-              <h2 class="label" id="o-answer">作答時間（手機四選一）</h2>
-              <div class="seg" data-key="answerSeconds" role="group" aria-labelledby="o-answer">
-                <button data-v="10">10 秒</button><button data-v="20">20 秒</button><button data-v="30">30 秒</button>
-              </div>
-            </div>
-            <div class="opt">
-              <h2 class="label" id="o-hint">提示</h2>
-              <div class="seg" data-key="hint" role="group" aria-labelledby="o-hint">
-                <button data-v="off">不提示</button><button data-v="on">播到一半顯示歌手</button>
-              </div>
-            </div>
-            <div class="opt">
-              <h2 class="label" id="o-auto">公布答案後</h2>
-              <div class="seg" data-key="autoNext" role="group" aria-labelledby="o-auto">
-                <button data-v="off">等主持人按下一題</button><button data-v="on">8 秒後自動下一題</button>
-              </div>
-            </div>
-            </div>
+            <summary class="btn-ghost">偏好設定<kbd>Esc</kbd></summary>
             <!-- 這台電腦的偏好設定：暫停時會搬到暫停選單裡，同一份控制項 -->
             <div id="prefs-home">
               <div id="prefs" class="prefs">
                 <h2 class="prefs-title">這台電腦的偏好設定</h2>
                 <div class="options">
                   <div class="opt">
+                    <h3 class="label" id="o-look">外觀</h3>
+                    <div class="seg" data-appearance role="group" aria-labelledby="o-look">
+                      <button data-v="system">跟隨系統</button><button data-v="light">淺色</button><button data-v="dark">深色</button>
+                    </div>
+                  </div>
+                  <div class="opt">
                     <label class="label" for="music-vol">音樂音量</label>
                     <input id="music-vol" class="range" type="range" min="0" max="1" step="0.05">
                   </div>
                   <div class="opt">
-                    <label class="label" for="sfx-vol">音效音量（0 是關閉）</label>
-                    <input id="sfx-vol" class="range" type="range" min="0" max="1" step="0.05">
+                    <label class="label" for="sfx-vol">音效音量</label>
+                    <input id="sfx-vol" class="range" type="range" min="0" max="1" step="0.05" aria-describedby="sfx-note">
+                    <p id="sfx-note" class="opt-note">拉到最左邊是關閉</p>
                   </div>
                   <div class="opt">
                     <h3 class="label" id="o-ts">文字大小</h3>
@@ -108,8 +129,9 @@
                   </div>
                 </div>
                 <div class="keys">
-                  <h3 class="label" id="o-keys">快捷鍵（按一下再按新的鍵就能更換）</h3>
-                  <ul id="keymap" class="keymap" aria-labelledby="o-keys"></ul>
+                  <h3 class="label" id="o-keys">快捷鍵</h3>
+                  <p class="opt-note" id="keys-note">按一下要換的按鍵，再按新的鍵</p>
+                  <ul id="keymap" class="keymap" aria-labelledby="o-keys" aria-describedby="keys-note"></ul>
                   <button id="keys-reset" class="btn-ghost" type="button">還原預設按鍵</button>
                 </div>
               </div>
@@ -120,11 +142,18 @@
         <aside class="join" aria-labelledby="join-title">
           <h2 id="join-title" class="sr-only">加入遊戲</h2>
           <div id="qr-card" class="qr-card dim">
-            <img id="qr" alt="加入遊戲的 QR Code">
+            <img id="qr" alt="玩家加入遊戲的 QR Code">
           </div>
           <p id="net-status" class="net-status" data-s="connecting" role="status">連線中…</p>
-          <p class="join-hint">用手機掃描加入，房間代碼 <b id="room-code" class="room-code"></b></p>
+          <p class="join-hint">玩家用手機掃描加入，房間代碼 <b id="room-code" class="room-code"></b></p>
           <p id="join-url" class="join-url"></p>
+          <div class="mod-card">
+            <div>
+              <h2 class="label">主持人</h2>
+              <p id="mod-line" class="mod-line" role="status">還沒有主持人</p>
+            </div>
+            <button id="mod-btn" class="btn-ghost" type="button">用手機當主持人</button>
+          </div>
           <div class="players-head">
             <h2 class="label">玩家</h2>
             <span id="player-count" class="count">0 人</span>
@@ -148,7 +177,8 @@
       <header class="stage-head">
         <p class="round-info">第 <b id="round-no">1</b> / <span id="round-total">10</span> 題</p>
         <p id="genre-chip" class="genre-chip"></p>
-        <div class="stage-actions">
+        <!-- 工具列：同一類的控制放在同一塊玻璃上 -->
+        <div class="stage-actions glass" role="toolbar" aria-label="遊戲控制">
           <button id="pause-btn" class="btn-ghost">暫停</button>
           <button id="invite-btn" class="btn-ghost">加入代碼 <b id="stage-code" class="room-code"></b><kbd id="invite-key"></kbd></button>
           <button id="skip-btn" class="btn-ghost">跳過這題</button>
@@ -171,7 +201,7 @@
         <div id="countdown" class="countdown" hidden aria-live="assertive"></div>
 
         <div id="paused-overlay" class="paused-overlay" hidden role="dialog" aria-modal="true" aria-labelledby="paused-title">
-          <div class="pause-menu">
+          <div class="pause-menu sheet">
             <div class="pause-head">
               <h2 id="paused-title">已暫停</h2>
               <p id="paused-why" class="paused-why"></p>
@@ -194,9 +224,11 @@
           <p id="buzz-sub" class="buzz-sub"></p>
           <div id="answer-ring" class="answer-ring" aria-hidden="true"><span id="answer-sec">10</span></div>
           <div id="judge-btns" class="judge-btns" hidden>
-            <button id="judge-yes" class="btn-yes">✓ 答對<kbd>Y</kbd></button>
-            <button id="judge-no" class="btn-no">✕ 答錯<kbd>N</kbd></button>
+            <button id="judge-yes" class="btn-yes">✓ 歌名對</button>
+            <button id="judge-both" class="btn-yes">✓ 歌名和歌手都對</button>
+            <button id="judge-no" class="btn-no">✕ 答錯</button>
           </div>
+          <p id="judge-wait" class="judge-wait" hidden>主持人判定中…</p>
           <p id="buzz-result" class="buzz-result" hidden></p>
         </div>
 
@@ -218,7 +250,7 @@
       <div class="over-head">
         <div>
           <p class="label">最終排名</p>
-          <h2 id="final-title" class="final-title">恭喜 <span id="champion"></span></h2>
+          <h2 id="final-title" class="final-title">恭喜 <span id="champion"></span>！</h2>
         </div>
         <button id="again-btn" class="btn-primary">再玩一局</button>
       </div>
@@ -230,15 +262,26 @@
     <span id="notice-text"></span>
     <button id="notice-close" aria-label="關閉通知">✕</button>
   </div>
-  <dialog id="invite" class="invite" aria-labelledby="invite-title">
+  <dialog id="invite" class="invite sheet" aria-labelledby="invite-title">
     <h2 id="invite-title">邀請更多人加入</h2>
-    <img id="invite-qr" class="invite-qr" alt="加入遊戲的 QR Code">
+    <img id="invite-qr" class="invite-qr" alt="玩家加入遊戲的 QR Code">
     <p>用手機掃描，或在搶答器頁面輸入代碼 <b id="invite-code" class="room-code"></b></p>
     <p id="invite-url" class="join-url"></p>
-    <p class="invite-note">遊戲進行中也可以加入，從 0 分開始。</p>
+    <p class="invite-note">遊戲進行中也可以加入，從 0 分開始</p>
     <form method="dialog"><button class="btn-primary">關閉</button></form>
   </dialog>
-  <p id="pad-hint" class="pad-hint" hidden aria-hidden="true"></p>
+  <dialog id="mod-dialog" class="invite sheet" aria-labelledby="mod-title" aria-describedby="mod-desc">
+    <h2 id="mod-title">用手機當主持人</h2>
+    <img id="mod-qr" class="invite-qr" alt="主持人連結的 QR Code">
+    <p id="mod-desc">主持人用手機掃描後，可以設定遊戲、看答案和判定對錯</p>
+    <p id="mod-url" class="join-url"></p>
+    <p class="invite-note">答案會顯示在主持人的手機上，請不要讓玩家掃描這個 QR Code</p>
+    <div class="dlg-actions">
+      <button id="mod-reset" class="btn-ghost" type="button">換新的主持人連結</button>
+      <form method="dialog"><button class="btn-primary">關閉</button></form>
+    </div>
+  </dialog>
+  <p id="pad-hint" class="pad-hint glass" hidden aria-hidden="true"></p>
   <div id="unlock" class="unlock" hidden>
     <button id="unlock-btn" class="btn-primary">按一下開始播放音樂</button>
   </div>
@@ -248,6 +291,7 @@
 
   <script src="vendor/peerjs.min.js"></script>
   <script src="vendor/qrcode.js"></script>
+  <script src="ui.js"></script>
   <script src="songs.js"></script>
   <script src="game.js"></script>
   <script src="host.js"></script>

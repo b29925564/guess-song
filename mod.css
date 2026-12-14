@@ -1,0 +1,141 @@
+/* 主持人手機
+   - iOS Safari 用 -apple-system-body 讀取「動態字體」設定（預設 17pt），全部尺寸用 rem 跟著縮放
+   - 點擊範圍至少 44×44pt，控制項間距至少 12pt
+   - 導覽列和動作列是 Liquid Glass，浮在內容上；內容（答案、分數）是實心卡片 */
+@supports (font: -apple-system-body) {
+  html { font: -apple-system-body; }
+}
+body { min-height: 100dvh; display: flex; flex-direction: column; }
+
+.star { color: var(--accent-line); margin-inline-end: 0.3em; }
+
+/* 導覽列：外圓角 = 選單按鈕圓角 + 內距（同心） */
+.bar {
+  position: sticky; top: max(0.5rem, env(safe-area-inset-top)); z-index: 5;
+  margin: max(0.5rem, env(safe-area-inset-top)) max(0.75rem, env(safe-area-inset-right)) 0 max(0.75rem, env(safe-area-inset-left));
+  display: flex; align-items: center; justify-content: space-between; gap: 0.75rem;
+  padding: 0.45rem 0.45rem 0.45rem 1rem; border-radius: calc(1.375rem + 0.45rem);
+}
+.bar-titles { min-width: 0; }
+.bar-kicker { font-size: 0.8rem; font-weight: 700; color: var(--muted); }
+.bar-title { font-size: 1rem; font-weight: 700; overflow-wrap: anywhere; }
+
+.content {
+  flex: 1; width: 100%; max-width: 36rem; margin: 0 auto;
+  padding: 1rem max(1rem, env(safe-area-inset-right)) 7rem max(1rem, env(safe-area-inset-left));
+}
+.view { display: none; flex-direction: column; gap: 1.2rem; }
+.view.active { display: flex; }
+.view-title { font-size: 1.6rem; font-weight: 700; line-height: 1.3; }
+.c-status { color: var(--muted); }
+
+.group { display: flex; flex-direction: column; gap: 0.9rem; }
+.group-head { display: flex; justify-content: space-between; align-items: baseline; }
+.count { font-weight: 700; font-size: 0.9rem; }
+.opt { display: flex; flex-direction: column; gap: 0.4rem; }
+.opt-note { font-size: 0.85rem; color: var(--muted); }
+.room-code { font-family: var(--mono); letter-spacing: 0.12em; color: var(--text); }
+
+/* 曲風 */
+.m-genres { display: grid; grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr)); gap: 0.75rem; }
+.m-genres button {
+  position: relative; text-align: start; min-height: 3.6rem; padding: 0.55rem 0.8rem;
+  border-radius: 1.1rem; background: var(--surface); border: 2px solid transparent;
+  display: flex; flex-direction: column; justify-content: center; gap: 0.1rem;
+}
+.m-genres button[aria-pressed="true"] { border-color: var(--accent-line); }
+.g-name { font-weight: 700; font-size: 1rem; line-height: 1.25; padding-inline-end: 3.5rem; }
+.g-desc { font-size: 0.8rem; color: var(--muted); line-height: 1.3; }
+.m-genres .check {
+  position: absolute; inset-inline-end: 0.5rem; top: 0.5rem;
+  font-size: 0.75rem; font-weight: 700; padding: 0 0.5em; border-radius: 999px; background: var(--accent); color: var(--accent-ink);
+}
+
+/* 玩家 */
+.players { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.5rem; }
+.players li { display: flex; align-items: center; gap: 0.6rem; padding: 0.3rem 0.3rem 0.3rem 0.9rem; border-radius: 1.7rem; background: var(--surface); border: 2px solid var(--line); }
+.players .empty { padding: 0; background: none; border: 0; color: var(--muted); }
+.p-name { flex: 1; font-weight: 700; overflow-wrap: anywhere; }
+.dot { width: 0.85rem; height: 0.85rem; border-radius: 50%; background: var(--c); flex: none; box-shadow: 0 0 0 2px var(--surface), 0 0 0 3px var(--line); }
+
+/* 進度條 */
+.timebar { width: 100%; height: 0.45rem; background: var(--surface-2); border-radius: 999px; overflow: hidden; }
+.timebar .fill { height: 100%; width: 100%; background: var(--accent-line); border-radius: inherit; transform-origin: left; transform: scaleX(0); }
+[dir="rtl"] .timebar .fill { transform-origin: right; }
+
+/* 答案卡（內容層：實心） */
+.answer-card { padding: 1rem 1.1rem; border-radius: 1.4rem; background: var(--surface); border: 2px solid var(--accent-line); display: flex; flex-direction: column; gap: 0.6rem; }
+.ans-head { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; }
+.ans-title { font-size: 1.9rem; font-weight: 700; line-height: 1.25; overflow-wrap: anywhere; }
+.ans-artist { font-size: 1.1rem; color: var(--muted); font-weight: 700; }
+.ans-hidden { color: var(--muted); font-size: 0.95rem; padding-block: 0.5rem; }
+.ans-choices { list-style: none; margin: 0.4rem 0 0; padding: 0; display: flex; flex-direction: column; gap: 0.4rem; }
+.ans-choices li { display: flex; align-items: center; flex-wrap: wrap; gap: 0.2rem 0.6rem; padding: 0.4rem 0.6rem; border-radius: 0.9rem; background: var(--bg-2); }
+.ans-choices li.right { outline: 2px solid var(--good); }
+.ans-choices .k { width: 1.7rem; height: 1.7rem; border-radius: 50%; display: grid; place-items: center; background: var(--surface-2); font-size: 0.85rem; font-weight: 700; flex: none; }
+.c-text { flex: 1; min-width: 6rem; }
+.mark { font-size: 0.8rem; font-weight: 700; color: var(--good); }
+.mark.bad { color: var(--bad); }
+
+/* 狀態 */
+.status { display: flex; flex-direction: column; gap: 0.4rem; }
+.r-phase { font-size: 1.3rem; font-weight: 700; }
+.r-phase.good { color: var(--good); }
+.r-phase.bad { color: var(--bad); }
+.r-sub { color: var(--muted); }
+
+/* 判定：三個大按鈕，綠＝答對、紅＝答錯，一定搭配 ✓／✕ 和文字 */
+.judge { display: flex; flex-direction: column; gap: 0.75rem; }
+.judge-q { font-size: 1.1rem; font-weight: 700; }
+.btn-yes, .btn-no {
+  min-height: 3.6rem; padding: 0.5rem 1.2rem; border-radius: 999px;
+  display: flex; align-items: center; justify-content: space-between; gap: 0.75rem;
+  font-size: 1.15rem; font-weight: 700; color: var(--on-status);
+}
+.btn-yes { background: var(--good); }
+.btn-no { background: var(--bad); }
+.btn-yes small, .btn-no small { font-size: 0.9rem; }
+
+/* 分數 */
+.scores { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.4rem; }
+.scores li {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 0.2rem 0.6rem; padding: 0.55rem 0.9rem; border-radius: 1.1rem;
+  background: var(--surface); border: 2px solid var(--line); border-inline-start: 0.4rem solid var(--c);
+}
+.scores .pos { color: var(--muted); font-weight: 700; font-size: 0.85rem; white-space: nowrap; }
+.scores .dot { display: none; }
+.scores .score { margin-inline-start: auto; font-weight: 700; font-size: 1.1rem; }
+.scores .tag { font-size: 0.8rem; color: var(--muted); font-weight: 700; }
+.o-champ { font-size: 1.3rem; font-weight: 700; }
+
+/* 字很大時（動態字體、放大），導覽列和動作列不再浮在內容上，跟著內容捲動，免得蓋住太多畫面 */
+body.big-text .bar { position: relative; top: 0; }
+body.big-text .actions { position: static; margin: 1rem max(0.75rem, env(safe-area-inset-left)) max(0.75rem, env(safe-area-inset-bottom)); }
+body.big-text .content { padding-bottom: 1rem; }
+
+/* 動作列：浮在畫面最下面；內容捲到後面時，玻璃的模糊讓按鈕上的字還是清楚 */
+.actions {
+  position: fixed; z-index: 6; inset-inline: max(0.75rem, env(safe-area-inset-left)); bottom: max(0.75rem, env(safe-area-inset-bottom));
+  margin-inline: auto; max-width: 36rem;
+  display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0.6rem;
+  padding: 0.5rem; border-radius: calc(1.375rem + 0.5rem);
+}
+.actions .btn-ghost { flex: 1 1 auto; }
+.actions .btn-primary { flex: 2 1 auto; }
+
+/* 選單 */
+.menu { width: min(100% - 2rem, 24rem); }
+.menu h2 { font-size: 1.3rem; font-weight: 700; margin-bottom: 0.8rem; }
+.menu-rows { display: flex; flex-direction: column; gap: 0.9rem; }
+.menu-row { display: flex; flex-direction: column; gap: 0.4rem; }
+.menu .seg { align-self: flex-start; }
+.menu-note { color: var(--muted); font-size: 0.85rem; }
+.menu-actions { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.75rem; margin-top: 1.2rem; }
+.menu-actions form { margin: 0; }
+.leave { color: var(--bad); }
+
+.offline { position: fixed; top: 0; inset-inline: 0; background: var(--bad); color: var(--on-status); text-align: center; padding: max(0.6rem, env(safe-area-inset-top)) 1rem 0.6rem; font-weight: 700; z-index: 10; }
+
+@media (prefers-contrast: more) {
+  .m-genres button[aria-pressed="false"] { border-color: var(--line); }
+}

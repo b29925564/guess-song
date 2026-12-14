@@ -28,14 +28,21 @@ body { --c: var(--accent); user-select: none; -webkit-user-select: none; touch-a
 #join-form .btn-primary { width: 100%; min-height: 2.9rem; margin-top: 0.3rem; }
 .join-status { min-height: 1.4em; text-align: center; color: var(--muted); font-size: 0.9rem; }
 .privacy { color: var(--muted); font-size: 0.8rem; text-align: center; }
+.look-btn { align-self: center; }
+.star { color: var(--accent-line); margin-inline-end: 0.3em; }
 
-/* 遊戲：名字和選單在上排，分數和題號在下排 */
-.top { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0.4rem 1rem; }
+/* 遊戲：名字和選單在上排，分數和題號在下排。
+   導覽列是浮在內容上的 Liquid Glass，外圓角 = 選單按鈕的圓角 + 內距（同心） */
+.top {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0.3rem 1rem;
+  position: relative; z-index: 5;
+  padding: 0.45rem 0.45rem 0.45rem 1rem; border-radius: calc(1.375rem + 0.45rem);
+}
 .menu-btn { justify-self: end; }
-.round-label { justify-self: end; color: var(--muted); font-size: 0.9rem; }
+.round-label { justify-self: end; color: var(--muted); font-size: 0.9rem; padding-inline-end: 0.55rem; }
 .me { display: flex; align-items: center; gap: 0.5rem; font-size: 1.05rem; min-width: 0; }
 .me b { overflow-wrap: anywhere; }
-.dot { width: 0.85rem; height: 0.85rem; border-radius: 50%; background: var(--c); flex: none; box-shadow: 0 0 0 2px var(--bg), 0 0 0 3px var(--line); }
+.dot { width: 0.85rem; height: 0.85rem; border-radius: 50%; background: var(--c); flex: none; box-shadow: 0 0 0 2px var(--surface), 0 0 0 3px var(--line); }
 .me-score { color: var(--muted); font-size: 0.9rem; }
 .me-score b { color: var(--text); font-size: 1.3rem; }
 .me-score .rank { margin-inline-end: 0.5rem; padding: 0.1em 0.6em; border-radius: 999px; background: var(--surface); border: 1px solid var(--line); }
@@ -62,7 +69,7 @@ body { --c: var(--accent); user-select: none; -webkit-user-select: none; touch-a
 }
 .color-list button[aria-pressed="true"] { box-shadow: inset 0 0 0 2px rgba(0, 0, 0, 0.35), 0 0 0 3px var(--bg), 0 0 0 6px var(--text); }
 .color-list button:disabled { opacity: 0.35; }
-.rules-box { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
+.rules-box { background: var(--surface); border: 1px solid var(--line); border-radius: calc(1.375rem); }
 .rules-box summary { min-height: 2.75rem; display: flex; align-items: center; padding: 0 1rem; font-weight: 700; cursor: pointer; }
 .rules-box summary::after { content: "▾"; margin-inline-start: auto; color: var(--muted); }
 .rules-box:not([open]) summary::after { content: "▸"; }
@@ -108,8 +115,9 @@ body { --c: var(--accent); user-select: none; -webkit-user-select: none; touch-a
 .choice.picked { border-color: var(--text); }
 
 /* 選單 */
-.menu { width: min(100% - 2rem, 24rem); border: 2px solid var(--line); border-radius: 1.2rem; background: var(--bg-2); color: var(--text); padding: 1.2rem; }
-.menu::backdrop { background: var(--scrim); }
+.menu { width: min(100% - 2rem, 24rem); }
+.menu-row { display: flex; flex-direction: column; gap: 0.4rem; }
+.menu .seg { align-self: flex-start; }
 .menu h2 { font-size: 1.3rem; font-weight: 700; margin-bottom: 0.8rem; }
 .menu-rows { display: flex; flex-direction: column; gap: 0.75rem; }
 .menu-note { color: var(--muted); font-size: 0.8rem; }
@@ -122,6 +130,7 @@ body { --c: var(--accent); user-select: none; -webkit-user-select: none; touch-a
 .switch[aria-checked="false"] .sw::before { content: "關"; position: absolute; inset-inline-end: 0.35rem; top: 50%; transform: translateY(-50%); font-size: 0.7rem; color: var(--text); }
 .menu-actions { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.75rem; margin-top: 1.2rem; }
 .menu-actions form { margin: 0; }
+.menu-actions.end { justify-content: flex-end; }
 .leave { color: var(--bad); }
 
 /* 橫向手機：搶答鈕依高度縮小，選項變兩欄 */

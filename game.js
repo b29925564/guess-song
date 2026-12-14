@@ -13,10 +13,15 @@ window.GameEngine = (() => {
   const COLOR_NAMES = ['天藍', '薰衣草紫', '粉紅', '橘', '青綠', '淡紫', '霧藍', '杏色', '玫瑰灰', '橄欖綠'];
   const SAVE_MAX_AGE = 3 * 60 * 60 * 1000;
 
-  function create({ onHostState, extraHostState }) {
+  // 主持人判定的三種結果：只答對歌名、歌名和歌手都對、答錯
+  const BOTH_BONUS = 50;
+  // 主持人手機可以下的指令（和大螢幕上的按鈕一樣）
+  const MOD_ACTIONS = new Set(['start', 'settings', 'judge', 'skip', 'end', 'lobby', 'kick', 'pause', 'resume']);
+
+  function create({ onHostState, extraHostState, modKey = () => '' }) {
     const game = {
       phase: 'lobby',
-      settings: { genre: 'mandopop', rounds: 10, mode: 'choice', clipSeconds: 30, answerSeconds: 10, hint: 'off', autoNext: 'off' },
+      settings: { genre: 'xmas', rounds: 10, mode: 'choice', clipSeconds: 30, answerSeconds: 10, hint: 'off', autoNext: 'off' },
       paused: false,
       players: new Map(), // id -> { id, name, color, score, correct, conn, connected, lastSeen }
       rounds: [],
@@ -34,6 +39,8 @@ window.GameEngine = (() => {
       roundWinner: null,
       roundPoints: 0,
       loadProgress: null, // { done, total }
+      roundKind: null, // 'title' | 'both'：主持人判定時答對了哪些
+      mod: null, // 主持人手機 { id, conn, lastSeen }
     };
 
     const clearTimer = () => { if (game.timer) clearTimeout(game.timer); game.timer = null; game.timerFn = null; };
@@ -83,9 +90,10 @@ window.GameEngine = (() => {
         error: game.error,
         loading: game.phase === 'loading' ? game.loadProgress : null,
         palette: PLAYER_COLORS.map((c, i) => ({ color: c, name: COLOR_NAMES[i] })),
+        hasMod: !!game.mod,
         reveal: revealing && song ? {
           title: song.title, answer: song.answer, artist: song.artist, artwork: song.artwork,
-          winner: game.roundWinner, points: game.roundPoints,
+          winner: game.roundWinner, points: game.roundPoints, kind: game.roundKind,
         } : null,
       };
     }
@@ -116,12 +124,28 @@ window.GameEngine = (() => {
       };
     }
 
+    // 主持人手機：在音樂播的時候就看得到答案，才能馬上判定
+    function modState(base) {
+      const song = current();
+      const inRound = ['countdown', 'playing', 'answering', 'reveal'].includes(game.phase);
+      return {
+        ...base,
+        genres: Songs.listGenres(),
+        answer: inRound && song ? {
+          title: song.answer, fullTitle: song.title, artist: song.artist,
+          choices: song.choices, correctIndex: song.correctIndex,
+        } : null,
+        ...extraHostState(true),
+      };
+    }
+
     function broadcast() {
       onHostState(hostState());
       const base = publicState();
       for (const p of game.players.values()) {
         if (p.connected) send(p.conn, { t: 'state', s: playerState(p, base) });
       }
+      if (game.mod) send(game.mod.conn, { t: 'mod', s: modState(base) });
     }
 
     // ---------- 流程 ----------
@@ -174,6 +198,7 @@ window.GameEngine = (() => {
       game.lastResult = null;
       game.roundWinner = null;
       game.roundPoints = 0;
+      game.roundKind = null;
       game.playedMs = 0;
       if (game.roundIndex >= game.rounds.length) {
         game.phase = 'gameover';
@@ -216,17 +241,17 @@ window.GameEngine = (() => {
       return true;
     }
 
-    function resolveAnswer(playerId, correct, choice, timeout = false) {
+    function resolveAnswer(playerId, correct, choice, timeout = false, kind = null) {
       if (game.paused) return;
       if (game.phase !== 'answering' || !game.buzz || game.buzz.playerId !== playerId || game.lastResult) return;
       clearTimer();
       const p = game.players.get(playerId);
       if (correct) {
         const bonus = Math.round(50 * Math.max(0, 1 - game.playedMs / clipMs()));
-        const points = 100 + bonus;
+        const points = 100 + bonus + (kind === 'both' ? BOTH_BONUS : 0);
         if (p) { p.score += points; p.correct += 1; }
-        game.lastResult = { type: 'correct', playerId, points, choice };
-        reveal(p ? { id: p.id, name: p.name, color: p.color } : null, points);
+        game.lastResult = { type: 'correct', playerId, points, choice, kind };
+        reveal(p ? { id: p.id, name: p.name, color: p.color } : null, points, kind);
         return;
       }
       if (p) p.score -= 50;
@@ -240,7 +265,7 @@ window.GameEngine = (() => {
       else after(WRONG_PAUSE_MS, startPlaying);
     }
 
-    function reveal(winner, points) {
+    function reveal(winner, points, kind = null) {
       clearTimer();
       pausePlaying();
       game.phase = 'reveal';
@@ -248,6 +273,7 @@ window.GameEngine = (() => {
       game.message = ''; // 「某首歌無法播放」只跟那一題有關
       game.roundWinner = winner;
       game.roundPoints = points;
+      game.roundKind = winner ? kind : null;
       // 預設不自動跳下一題，等主持人按（HIG：避免計時自動消失的畫面）
       const auto = game.settings.autoNext === 'on';
       game.phaseEndsAt = auto ? Date.now() + REVEAL_MS : 0;
@@ -260,7 +286,7 @@ window.GameEngine = (() => {
       if (!song) return;
       game.rounds.splice(game.roundIndex, 1);
       game.roundIndex -= 1;
-      game.message = `「${song.title}」無法播放，已換下一首。`;
+      game.message = `「${song.title}」無法播放，已換下一首`;
       nextRound();
     }
 
@@ -294,6 +320,7 @@ window.GameEngine = (() => {
     setInterval(() => {
       const now = Date.now();
       for (const p of playersArr()) if (p.connected && now - p.lastSeen > STALE_MS) markOffline(p);
+      if (game.mod && now - game.mod.lastSeen > STALE_MS) { game.mod = null; broadcast(); }
     }, 2000);
 
     // 暫停：整個回合任何時候都能暫停（倒數、播放、作答中、答錯後的停頓、公布答案）
@@ -317,7 +344,7 @@ window.GameEngine = (() => {
       } else if (game.phase === 'playing') {
         startPlaying();
       } else if (game.phase === 'reveal') {
-        reveal(game.roundWinner, game.roundPoints);
+        reveal(game.roundWinner, game.roundPoints, game.roundKind);
       } else if (game.phase === 'answering') {
         // 作答時間、答錯後的停頓都從暫停的地方接著算
         if (game.buzz && game.buzz.deadline && !game.lastResult) {
@@ -337,9 +364,14 @@ window.GameEngine = (() => {
         case 'settings':
           if (game.phase === 'lobby') { applySettings(payload); game.error = ''; broadcast(); }
           break;
-        case 'judge':
-          if (game.settings.mode === 'judge' && game.buzz && !game.paused) resolveAnswer(game.buzz.playerId, !!payload, null);
+        case 'judge': {
+          // 'title' 答對歌名、'both' 歌名和歌手都對、'wrong' 答錯（舊版的 true／false 也接受）
+          const v = payload === true ? 'title' : payload === false ? 'wrong' : payload;
+          if (game.settings.mode === 'judge' && game.buzz && !game.paused && ['title', 'both', 'wrong'].includes(v)) {
+            resolveAnswer(game.buzz.playerId, v !== 'wrong', null, false, v === 'wrong' ? null : v);
+          }
           break;
+        }
         case 'skip':
           game.paused = false;
           if (game.phase === 'reveal') nextRound();
@@ -357,6 +389,9 @@ window.GameEngine = (() => {
         case 'pause': pause(); break;
         case 'resume': resume(); break;
         case 'refresh': broadcast(); break;
+        case 'dropMod': // 換一組主持人連結：原本的主持人手機斷線
+          if (game.mod) { send(game.mod.conn, { t: 'kicked', msg: '大螢幕換了一組新的主持人連結。要繼續當主持人，請重新掃描大螢幕上的主持人 QR Code' }); game.mod = null; broadcast(); }
+          break;
         default: break;
       }
     }
@@ -366,22 +401,44 @@ window.GameEngine = (() => {
       const pid = conn.__pid;
       const p = pid && game.players.get(pid);
       if (p && p.conn === conn) p.lastSeen = Date.now();
+      const isMod = !!(game.mod && game.mod.conn === conn);
+      if (isMod) game.mod.lastSeen = Date.now();
 
       switch (msg.t) {
+        case 'modJoin': {
+          const key = modKey();
+          if (!key || String(msg.key || '') !== key) {
+            send(conn, { t: 'modResult', ok: false, error: '這個主持人連結已經失效。請在大螢幕上按「用手機當主持人」，再掃描一次。' });
+            return;
+          }
+          // 一次只有一位主持人：新的手機接手，舊的那支會看到說明
+          if (game.mod && game.mod.conn !== conn) {
+            send(game.mod.conn, { t: 'kicked', msg: '另一支手機接手當主持人了' });
+            try { game.mod.conn.close(); } catch (e) { /* */ }
+          }
+          game.mod = { id: String(msg.id || '').slice(0, 40), conn, lastSeen: Date.now() };
+          conn.__mod = true;
+          send(conn, { t: 'modResult', ok: true });
+          broadcast();
+          return;
+        }
+        case 'cmd':
+          if (isMod && MOD_ACTIONS.has(msg.action)) host(msg.action, msg.payload);
+          return;
         case 'join': {
           const id = String(msg.id || '').slice(0, 40);
           const name = String(msg.name || '').trim().slice(0, 12);
           const reply = (ok, error) => send(conn, { t: 'joinResult', ok, error });
-          if (!id) return reply(false, '這支手機無法辨識，請重新整理頁面再加入。');
+          if (!id) return reply(false, '這支手機無法辨識，請重新整理頁面再加入');
           let pl = game.players.get(id);
           if (!pl) {
-            if (!name) return reply(false, '請輸入暱稱。');
-            if (game.players.size >= MAX_PLAYERS) return reply(false, `這一局已經 ${MAX_PLAYERS} 人了，請等下一局再加入。`);
-            if (playersArr().some((x) => x.name === name)) return reply(false, '這個暱稱已有人使用，請換一個。');
+            if (!name) return reply(false, '請輸入暱稱');
+            if (game.players.size >= MAX_PLAYERS) return reply(false, `這一局已經 ${MAX_PLAYERS} 人了，請等下一局再加入`);
+            if (playersArr().some((x) => x.name === name)) return reply(false, '這個暱稱已有人使用，請換一個');
             pl = { id, name, color: nextColor(), score: 0, correct: 0, conn: null, connected: false, lastSeen: 0 };
             game.players.set(id, pl);
           }
-          if (pl.conn && pl.conn !== conn) { send(pl.conn, { t: 'kicked', msg: '你已在另一個分頁加入遊戲，這個分頁已中斷連線。' }); try { pl.conn.close(); } catch (e) { /* */ } }
+          if (pl.conn && pl.conn !== conn) { send(pl.conn, { t: 'kicked', msg: '你已在另一個分頁加入遊戲，這個分頁已中斷連線' }); try { pl.conn.close(); } catch (e) { /* */ } }
           pl.conn = conn;
           pl.connected = true;
           pl.lastSeen = Date.now();
@@ -405,6 +462,7 @@ window.GameEngine = (() => {
           break;
         }
         case 'leave':
+          if (isMod) { game.mod = null; broadcast(); return; }
           // 遊戲中離開：保留分數，用同一支手機回來就能接著玩（大廳裡離開就直接移除）
           if (p && p.conn === conn) {
             if (game.phase === 'lobby') { game.players.delete(pid); broadcast(); } else markOffline(p);
@@ -418,13 +476,14 @@ window.GameEngine = (() => {
         }
         case 'ping':
           if (p && p.conn === conn && !p.connected) { p.connected = true; broadcast(); }
-          send(conn, { t: 'pong' });
+          if (isMod || (p && p.conn === conn)) send(conn, { t: 'pong' });
           break;
         default: break;
       }
     }
 
     function connectionClosed(conn) {
+      if (game.mod && game.mod.conn === conn) { game.mod = null; broadcast(); return; }
       const p = conn.__pid && game.players.get(conn.__pid);
       if (p && p.conn === conn) markOffline(p);
     }
@@ -455,7 +514,7 @@ window.GameEngine = (() => {
         game.roundIndex = snap.roundIndex;
         game.phase = 'gameover';
         game.message = snap.phase === 'round'
-          ? '自選音樂在重新整理後要重新選擇檔案，這局先顯示目前的排名。'
+          ? '自選音樂在重新整理後要重新選擇檔案，這局先顯示目前的排名'
           : '';
         broadcast();
         return true;
@@ -465,7 +524,7 @@ window.GameEngine = (() => {
       nextRound(); // 從保存的那一題重新倒數
       clearTimer();
       game.paused = true;
-      game.message = `已接上剛才的遊戲：第 ${snap.resumeAt + 1} 題。玩家的手機會自動連回來，準備好就按「繼續遊戲」。`;
+      game.message = `已接上剛才的遊戲，從第 ${snap.resumeAt + 1} 題開始。玩家的手機會自動連回來，準備好就按「繼續遊戲」。`;
       broadcast();
       return true;
     }

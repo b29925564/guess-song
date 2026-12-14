@@ -4,8 +4,8 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="color-scheme" content="dark light">
-  <meta name="theme-color" content="#111018" media="(prefers-color-scheme: dark)">
-  <meta name="theme-color" content="#f6f4ef" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0c1424">
+  <script>/* 先套用外觀，避免畫面閃一下 */try{var t=localStorage.getItem('gsp-theme');if(t!=='light'&&t!=='dark')t=matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';document.documentElement.dataset.theme=t}catch(e){}</script>
   <title>猜歌名派對・搶答器</title>
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -17,8 +17,8 @@
   <main id="join" class="view">
     <div class="join-box">
       <div>
-        <h1>猜歌名派對</h1>
-        <p class="intro">輸入暱稱加入，這支手機就是你的搶答器。</p>
+        <h1><span class="star" aria-hidden="true">★</span>猜歌名派對</h1>
+        <p class="intro">輸入暱稱加入，這支手機就是你的搶答器</p>
       </div>
       <form id="join-form" autocomplete="off" novalidate>
         <div id="room-field" class="field" hidden>
@@ -32,15 +32,16 @@
         <p id="join-error" class="error" role="alert" hidden></p>
         <button id="join-btn" class="btn-primary" type="submit">加入遊戲</button>
         <p id="join-status" class="join-status" role="status"></p>
-        <p class="privacy">暱稱只會顯示在這場遊戲裡。</p>
+        <p class="privacy">暱稱只會顯示在這場遊戲裡</p>
       </form>
+      <button id="join-look" class="btn-ghost look-btn" type="button" aria-haspopup="dialog">外觀</button>
     </div>
   </main>
 
   <!-- 遊戲中 -->
   <main id="game" class="view">
-    <!-- 次要控制（選單）放在上方，拇指常按的搶答鈕在中間 -->
-    <header class="top">
+    <!-- 導覽列（Liquid Glass）：名字、分數和選單在上方，拇指常按的搶答鈕在中間 -->
+    <header class="top glass">
       <p class="me"><span class="dot" aria-hidden="true"></span><b id="me-name"></b></p>
       <button id="menu-btn" class="btn-ghost menu-btn" aria-haspopup="dialog">選單</button>
       <p class="me-score"><span id="me-rank" class="rank"></span><b id="me-score">0</b> 分</p>
@@ -61,9 +62,10 @@
         <details id="rules" class="rules-box">
           <summary>怎麼玩</summary>
           <ul class="rules">
-            <li>音樂播出後，知道歌名就按「搶答」。</li>
-            <li>最快按的人作答，答對加 100 分，越早搶到加越多。</li>
-            <li>答錯扣 50 分，這題不能再搶。</li>
+            <li>音樂播出後，知道歌名就按「搶答」</li>
+            <li>最快按的人作答，答對加 100 分，越早搶到加越多</li>
+            <li>口頭回答時，歌名和歌手都說對再加 50 分</li>
+            <li>答錯扣 50 分，這題不能再搶</li>
           </ul>
         </details>
       </div>
@@ -85,18 +87,25 @@
     </section>
   </main>
 
-  <dialog id="menu" class="menu" aria-labelledby="menu-title">
+  <dialog id="menu" class="menu sheet" aria-labelledby="menu-title">
     <h2 id="menu-title">選單</h2>
     <div class="menu-rows">
+      <div class="menu-row">
+        <h3 class="label" id="m-look">外觀</h3>
+        <div class="seg" data-appearance role="group" aria-labelledby="m-look">
+          <button data-v="system">跟隨系統</button><button data-v="light">淺色</button><button data-v="dark">深色</button>
+        </div>
+      </div>
       <button id="haptic-sw" class="switch" role="switch" aria-checked="true"><span>震動回饋</span><span class="sw" aria-hidden="true"></span></button>
       <button id="sound-sw" class="switch" role="switch" aria-checked="true"><span>手機音效</span><span class="sw" aria-hidden="true"></span></button>
-      <p class="menu-note">手機的靜音模式打開時不會發出聲音。</p>
+      <p class="menu-note">手機的靜音模式打開時不會發出聲音</p>
       <details class="rules-box">
         <summary>怎麼玩</summary>
         <ul class="rules">
-          <li>音樂播出後，知道歌名就按「搶答」。</li>
-          <li>最快按的人作答，答對加 100 分，越早搶到加越多。</li>
-          <li>答錯扣 50 分，這題不能再搶。</li>
+          <li>音樂播出後，知道歌名就按「搶答」</li>
+          <li>最快按的人作答，答對加 100 分，越早搶到加越多</li>
+          <li>口頭回答時，歌名和歌手都說對再加 50 分</li>
+          <li>答錯扣 50 分，這題不能再搶</li>
         </ul>
       </details>
     </div>
@@ -106,9 +115,20 @@
     </div>
   </dialog>
 
+  <dialog id="look" class="menu sheet" aria-labelledby="look-title">
+    <h2 id="look-title">外觀</h2>
+    <div class="seg" data-appearance role="group" aria-labelledby="look-title">
+      <button data-v="system">跟隨系統</button><button data-v="light">淺色</button><button data-v="dark">深色</button>
+    </div>
+    <div class="menu-actions end">
+      <form method="dialog"><button class="btn-primary">完成</button></form>
+    </div>
+  </dialog>
+
   <div id="offline" class="offline" role="alert" hidden>連線中斷，正在重新連線…</div>
 
   <script src="vendor/peerjs.min.js"></script>
+  <script src="ui.js"></script>
   <script src="play.js"></script>
 </body>
 </html>

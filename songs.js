@@ -3,6 +3,12 @@
 // 2. 自選音樂：主機從電腦選一個資料夾或多個音樂檔，檔名「歌手 - 歌名.mp3」
 window.Songs = (() => {
   const GENRES = {
+    // 聖誕歌曲：用歌名或專輯關鍵字搜尋（同一首歌的不同版本會被去重，只留一個）
+    xmas: { name: '聖誕歌曲', desc: 'Last Christmas、Jingle Bells、聖誕結…', color: '#f6c453', query: true,
+      artists: ['Last Christmas', 'All I Want for Christmas Is You', 'Jingle Bell Rock', 'Santa Claus Is Coming to Town',
+        'Let It Snow', 'White Christmas', 'Feliz Navidad', 'Rockin Around the Christmas Tree', 'Winter Wonderland',
+        'Michael Bublé Christmas', 'Mariah Carey Christmas', 'Ariana Grande Christmas', '聖誕結', '聖誕快樂', '聖誕節',
+        'Christmas Pentatonix', 'Sia Everyday Is Christmas', 'Snowman Sia'] },
     mandopop: { name: '華語流行', desc: '周杰倫、五月天、鄧紫棋…', color: '#ff5a5f',
       artists: ['周杰倫', '五月天', '林俊傑', '蔡依林', '鄧紫棋', '田馥甄', '陳奕迅', '孫燕姿',
         '王力宏', '張惠妹', '告五人', '盧廣仲', '李榮浩', '楊丞琳', '蕭敬騰', '徐佳瑩', '韋禮安', '周興哲'] },
@@ -25,7 +31,8 @@ window.Songs = (() => {
         'Bon Jovi', 'The Beatles', 'Oasis', 'Nirvana', "Guns N' Roses", 'The Killers'] },
     mix: { name: '大混戰', desc: '所有曲風隨機混合', color: '#ffffff', artists: null },
   };
-  const BUILTIN_IDS = Object.keys(GENRES).filter((id) => id !== 'mix');
+  // 大混戰混合一般流行曲風（聖誕歌曲另外選）
+  const BUILTIN_IDS = Object.keys(GENRES).filter((id) => id !== 'mix' && id !== 'xmas');
   const AUDIO_EXT = /\.(mp3|m4a|aac|ogg|oga|wav|flac|webm|opus)$/i;
 
   let localSongs = []; // 主機選的音樂檔
@@ -79,11 +86,12 @@ window.Songs = (() => {
     return cache.get(artist);
   }
   async function fetchArtist(artist) {
+    const isQuery = Object.values(GENRES).some((g) => g.query && g.artists.includes(artist));
     const url = `https://itunes.apple.com/search?term=${encodeURIComponent(artist)}&country=TW&media=music&entity=song&limit=40`;
     const data = await jsonp(url);
     const all = (data.results || []).filter((r) => r.previewUrl && r.trackName && r.kind === 'song');
     const want = normArtist(artist);
-    let matched = all.filter((r) => normArtist(r.artistName).includes(want));
+    let matched = isQuery ? all : all.filter((r) => normArtist(r.artistName).includes(want));
     if (matched.length < 3) matched = all;
     const songs = matched.map((r) => ({
       title: r.trackName,
@@ -173,7 +181,7 @@ window.Songs = (() => {
     if (genreId === 'local') {
       pool = localSongs.slice();
     } else {
-      if (!GENRES[genreId]) throw new Error('請先選一個曲風。');
+      if (!GENRES[genreId]) throw new Error('請先選一個曲風');
       const key = `${genreId}:${roundCount}`;
       const artists = prepared && prepared.key === key ? prepared.artists : pickArtists(genreId, roundCount);
       prepared = null; // 下一局換一批歌手
@@ -182,15 +190,15 @@ window.Songs = (() => {
       const results = await Promise.allSettled(artists.map((a) => searchItunes(a).finally(() => onProgress(++done, artists.length))));
       const ok = results.filter((r) => r.status === 'fulfilled');
       if (!ok.length) {
-        throw new Error('無法從 iTunes 取得歌曲。請確認這台電腦有連上網路，或按「選擇音樂檔…」改用電腦裡的歌。');
+        throw new Error('無法從 iTunes 取得歌曲。請確認這台電腦有連上網路，或按「選擇音樂檔」改用電腦裡的歌。');
       }
       pool = ok.flatMap((r) => r.value.slice(0, 8));
     }
     pool = dedupe(pool);
-    if (pool.length < 4) throw new Error(`目前只有 ${pool.length} 首不同的歌，請再多選幾首，至少要 4 首。`);
+    if (pool.length < 4) throw new Error(`目前只有 ${pool.length} 首不同的歌。請再多選幾首，至少要 4 首。`);
 
     const picked = interleaveByArtist(pool).slice(0, roundCount);
-    if (picked.length < roundCount) warning = `歌曲數量不足，本局只有 ${picked.length} 題。`;
+    if (picked.length < roundCount) warning = `歌曲數量不足，本局只有 ${picked.length} 題`;
 
     const rounds = picked.map((song) => {
       const others = shuffle(pool.filter((s) => normKey(s.answer) !== normKey(song.answer)));
