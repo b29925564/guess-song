@@ -378,17 +378,10 @@
   document.addEventListener('fullscreenchange', renderFsButtons);
   renderFsButtons();
 
-  // ---------- 手把選單鍵：暫停並打開設定（大廳裡打開「偏好設定」）；返回鍵：關閉 ----------
+  // ---------- 手把選單鍵：暫停或繼續（偏好設定不設快捷鍵，要自己點開）；返回鍵：關閉 ----------
   function menuAction() {
     if (!state) return;
     if (openDialog()) { openDialog().close(); return; }
-    if (state.phase === 'lobby') {
-      const more = $('more');
-      more.open = !more.open;
-      more.querySelector('summary').focus();
-      if (more.open) more.scrollIntoView({ block: 'nearest' });
-      return;
-    }
     if (state.paused || canPause()) togglePause();
   }
   function backAction() {
@@ -435,7 +428,7 @@
   });
 
   // ---------- 遊戲手把（Gamepad API）：鍵位照平台慣例 ----------
-  // A 啟動、B 返回、方向鍵／左搖桿移動選取、選單鍵暫停或打開設定；Home 鍵留給系統
+  // A 啟動、B 返回、方向鍵／左搖桿移動選取、選單鍵暫停；Home 鍵留給系統
   const PAD_GLYPHS = [
     [/xbox|xinput|045e/i, { a: 'A', b: 'B', menu: '☰' }],
     [/playstation|dualshock|dualsense|054c/i, { a: '✕', b: '○', menu: 'OPTIONS' }],
@@ -454,7 +447,7 @@
     document.body.classList.toggle('has-pad', !!pad);
     if (!pad) return;
     const g = glyphsFor(pad);
-    hint.innerHTML = `<span><b>${g.a}</b> 選擇</span><span><b>${g.b}</b> 返回</span><span><b>${g.menu}</b> 暫停或設定</span><span><b>方向鍵</b> 移動</span>`;
+    hint.innerHTML = `<span><b>${g.a}</b> 選擇</span><span><b>${g.b}</b> 返回</span><span><b>${g.menu}</b> 暫停</span><span><b>方向鍵</b> 移動</span>`;
   }
   function focusableEls() {
     const scope = openDialog() || document;
