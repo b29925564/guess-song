@@ -38,20 +38,24 @@
             <p id="sum-who" class="sum-who"></p>
           </section>
 
-          <!-- 沒有主持人手機時，也能直接在這台電腦上設定 -->
+          <!-- 曲風一直顯示在畫面上，不收起來 -->
+          <section class="genre-sec setup-body" aria-labelledby="genre-label">
+            <h2 class="label" id="genre-label">曲風</h2>
+            <div id="genres" class="genres" role="group" aria-labelledby="genre-label"></div>
+            <div class="mine">
+              <p class="mine-text">也可以用電腦裡的歌，檔名取成「歌手 - 歌名.mp3」。音樂檔只在這台電腦播放，不會上傳。</p>
+              <button id="pick-folder-btn" class="btn-ghost" type="button">選擇音樂資料夾</button>
+              <button id="pick-files-btn" class="btn-ghost" type="button">選擇音樂檔</button>
+              <input id="pick-folder" type="file" webkitdirectory multiple hidden>
+              <input id="pick-files" type="file" accept="audio/*,.mp3,.m4a,.wav,.ogg,.flac" multiple hidden>
+              <p id="mine-status" class="mine-status" role="status"></p>
+            </div>
+          </section>
+
+          <!-- 題數、作答方式等：沒有主持人手機時直接在這裡設定；主持人接手後收起來 -->
           <details id="tv-setup" class="more tv-setup" open>
-            <summary class="btn-ghost">在這台電腦上設定</summary>
+            <summary class="btn-ghost">遊戲設定</summary>
             <div class="setup-body">
-              <h2 class="label" id="genre-label">曲風</h2>
-              <div id="genres" class="genres" role="group" aria-labelledby="genre-label"></div>
-              <div class="mine">
-                <p class="mine-text">也可以用電腦裡的歌，檔名取成「歌手 - 歌名.mp3」。音樂檔只在這台電腦播放，不會上傳。</p>
-                <button id="pick-folder-btn" class="btn-ghost" type="button">選擇音樂資料夾</button>
-                <button id="pick-files-btn" class="btn-ghost" type="button">選擇音樂檔</button>
-                <input id="pick-folder" type="file" webkitdirectory multiple hidden>
-                <input id="pick-files" type="file" accept="audio/*,.mp3,.m4a,.wav,.ogg,.flac" multiple hidden>
-                <p id="mine-status" class="mine-status" role="status"></p>
-              </div>
               <div class="options">
                 <div class="opt">
                   <h2 class="label" id="o-rounds">題數</h2>
