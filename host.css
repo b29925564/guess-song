@@ -2,10 +2,10 @@
    1rem 在 1920×1080 時約 29px（tvOS 預設字級），最小字 0.8rem ≈ 23px（tvOS 最小字級）。
    --ts 是「文字大小」設定（100%～200%），版面會跟著換行、捲動，不會被切掉。 */
 html { font-size: calc(var(--ts, 1) * clamp(14px, min(1.5vw, 2.67vh), 44px)); }
-body { --hit: 2.3rem; min-height: 100vh; }
+body { --hit: 2.3rem; min-height: 100dvh; }
 .btn-primary, .btn-ghost { min-height: var(--hit); min-width: var(--hit); }
 
-.screen { display: none; min-height: 100vh; padding: 2.1rem 2.8rem; } /* tvOS 安全區：上下 60pt、左右 80pt */
+.screen { display: none; min-height: 100dvh; padding: 2.1rem 2.8rem; } /* tvOS 安全區：上下 60pt、左右 80pt */
 .screen.active { display: flex; flex-direction: column; gap: 1.2rem; animation: fadeIn 280ms ease-out; }
 .screen.center { align-items: center; justify-content: center; text-align: center; }
 @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
@@ -27,7 +27,7 @@ body { --hit: 2.3rem; min-height: 100vh; }
 .genre {
   position: relative; text-align: start;
   min-height: 4.2rem; padding: 0.6rem 0.8rem;
-  border-radius: var(--radius); background: var(--surface); border: 2px solid transparent;
+  border-radius: var(--r-card); background: var(--surface); border: 2px solid transparent;
   display: flex; flex-direction: column; justify-content: center; gap: 0.15rem;
 }
 .genre:hover { background: var(--surface-2); }
@@ -36,12 +36,12 @@ body { --hit: 2.3rem; min-height: 100vh; }
 .genre-desc { font-size: 0.8rem; color: var(--muted); line-height: 1.3; }
 .genre .check {
   position: absolute; inset-inline-end: 0.5rem; top: 0.45rem;
-  font-size: 0.8rem; font-weight: 700; padding: 0 0.5em; border-radius: 999px;
+  font-size: 0.8rem; font-weight: 700; padding: 0 0.5em; border-radius: var(--r-pill);
   background: var(--accent); color: var(--accent-ink);
 }
 
 /* 這一局的設定摘要（內容層，實心卡片） */
-.summary { display: flex; flex-direction: column; gap: 0.2rem; padding: 0.9rem 1.1rem; border-radius: 1.2rem; background: var(--surface); border: 2px solid var(--line); }
+.summary { display: flex; flex-direction: column; gap: 0.2rem; padding: 0.9rem 1.1rem; border-radius: var(--r-card); background: var(--surface); border: 2px solid var(--line); }
 .sum-genre { font-size: 1.6rem; font-weight: 700; line-height: 1.25; }
 .sum-detail { font-size: 1rem; }
 .sum-who { font-size: 0.85rem; color: var(--muted); }
@@ -55,8 +55,7 @@ body { --hit: 2.3rem; min-height: 100vh; }
 .options { display: flex; flex-wrap: wrap; gap: 0.9rem 1.6rem; }
 .more summary { list-style: none; width: fit-content; cursor: pointer; }
 .more summary::-webkit-details-marker { display: none; }
-.more summary::before { content: "▸"; margin-inline-end: 0.4em; }
-.more[open] summary::before { content: "▾"; }
+.more summary::before { content: ""; margin-inline-end: 0.4em; } /* 箭頭圖示和轉動在 common.css */
 .more .options { margin-top: 0; }
 .opt { display: flex; flex-direction: column; gap: 0.35rem; }
 .opt-note { font-size: 0.8rem; color: var(--muted); }
@@ -69,13 +68,13 @@ body { --hit: 2.3rem; min-height: 100vh; }
 .keys { display: flex; flex-direction: column; gap: 0.5rem; align-items: flex-start; }
 .keymap { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr)); gap: 0.5rem 1.2rem; width: 100%; }
 .keymap li { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; font-size: 0.85rem; }
-.key-btn { min-height: var(--hit); min-width: 5.5rem; padding: 0 0.7em; border-radius: 999px; border: 2px solid var(--line); background: var(--surface); font-size: 0.85rem; font-weight: 700; }
+.key-btn { min-height: var(--hit); min-width: 5.5rem; padding: 0 0.7em; border-radius: var(--r-pill); border: 2px solid var(--line); background: var(--surface); font-size: 0.85rem; font-weight: 700; }
 kbd { font-size: 0.8rem; } /* 電視上按鍵標示也不小於最小字級 */
 .key-btn kbd { margin: 0; }
 .key-btn[aria-pressed="true"] { border-color: var(--accent-line); }
 .seg button { min-height: 2rem; min-width: var(--hit); padding: 0.2em 0.8em; font-size: 0.85rem; }
 
-.join { display: flex; flex-direction: column; gap: 0.6rem; background: var(--bg-2); border: 2px solid var(--line); border-radius: 1.2rem; padding: 1rem; }
+.join { display: flex; flex-direction: column; gap: 0.6rem; background: var(--bg-2); border: 2px solid var(--line); border-radius: var(--r-card); padding: 1rem; }
 .mod-card { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 0.8rem; padding: 0.6rem 0; border-block: 2px solid var(--line); }
 .mod-line { font-size: 0.85rem; font-weight: 700; }
 .mod-line.on { color: var(--text); }
@@ -93,10 +92,10 @@ kbd { font-size: 0.8rem; } /* 電視上按鍵標示也不小於最小字級 */
 .lobby-players { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0.5rem; }
 .lobby-players li {
   display: inline-flex; align-items: center; gap: 0.35rem;
-  padding-inline: 0.7rem 0.15rem; border-radius: 999px; background: var(--surface); border: 2px solid var(--line);
+  padding-inline: 0.7rem 0.15rem; border-radius: var(--r-pill); background: var(--surface); border: 2px solid var(--line);
   font-weight: 700; font-size: 0.85rem; animation: fadeIn 300ms ease-out;
 }
-.lobby-players li button { min-width: var(--hit); min-height: var(--hit); border-radius: 50%; color: var(--muted); }
+.lobby-players li button { min-width: var(--hit); min-height: var(--hit); border-radius: 50%; color: var(--muted); display: inline-grid; place-items: center; }
 .lobby-players li button:hover { background: var(--surface-2); color: var(--text); }
 .lobby-players .empty { background: none; border: 0; padding: 0; color: var(--muted); font-weight: 400; display: block; }
 .dot { display: inline-block; width: 0.65rem; height: 0.65rem; border-radius: 50%; background: var(--c); box-shadow: 0 0 0 2px var(--bg); flex: none; }
@@ -120,15 +119,15 @@ kbd { font-size: 0.8rem; } /* 電視上按鍵標示也不小於最小字級 */
 #loading-fill { height: 100%; width: 100%; background: var(--accent-line); border-radius: inherit; transform-origin: left; transform: scaleX(0); transition: transform 200ms ease-out; }
 [dir="rtl"] #loading-fill { transform-origin: right; }
 .loading-count { font-size: 0.9rem; color: var(--muted); font-weight: 700; min-height: 1.4em; }
-.loading-tip { max-width: 34rem; font-size: 1rem; padding: 0.6rem 1.1rem; border-radius: var(--radius); background: var(--surface); border: 2px solid var(--line); }
+.loading-tip { max-width: 34rem; font-size: 1rem; padding: 0.6rem 1.1rem; border-radius: var(--r-card); background: var(--surface); border: 2px solid var(--line); }
 
 /* ---------- 遊戲舞台 ---------- */
 .stage-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.8rem 1.2rem; }
 .round-info { display: flex; align-items: baseline; gap: 0.3rem; font-size: 0.9rem; font-weight: 700; color: var(--muted); }
 .round-info b { font-size: 2rem; color: var(--text); }
-.genre-chip { font-weight: 700; font-size: 0.85rem; padding: 0.3em 0.9em; border-radius: 999px; border: 2px solid var(--line); }
+.genre-chip { font-weight: 700; font-size: 0.85rem; padding: 0.3em 0.9em; border-radius: var(--r-pill); border: 2px solid var(--line); }
 /* Liquid Glass 工具列：外圓角 = 按鈕圓角 + 內距（同心） */
-.stage-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; padding: 0.35rem; border-radius: 999px; }
+.stage-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; padding: 0.35rem; border-radius: var(--r-pill); }
 .stage-actions .btn-ghost { border-color: transparent; }
 .stage-actions .btn-ghost:hover { border-color: var(--line); }
 .volume { display: inline-flex; align-items: center; gap: 0.4rem; font-size: 0.8rem; font-weight: 700; color: var(--muted); padding-inline: 0.4rem; }
@@ -137,7 +136,7 @@ kbd { font-size: 0.8rem; } /* 電視上按鍵標示也不小於最小字級 */
 .scorebar { list-style: none; margin: 0; padding: 0; display: flex; gap: 0.5rem; flex-wrap: wrap; justify-content: center; }
 .scorebar li {
   display: flex; flex-wrap: wrap; align-items: center; gap: 0.1rem 0.5rem; min-width: 7rem; max-width: 100%;
-  padding: 0.35rem 0.8rem; border-radius: 0.7rem; background: var(--surface);
+  padding: 0.35rem 0.8rem; border-radius: var(--r-tile); background: var(--surface);
   border: 2px solid var(--line); border-block-end: 0.3rem solid var(--c);
 }
 .scorebar li.locked, .scorebar li.offline { opacity: 0.6; }
@@ -154,28 +153,29 @@ kbd { font-size: 0.8rem; } /* 電視上按鍵標示也不小於最小字級 */
 #record.paused { animation-play-state: paused; }
 .stage-msg { font-size: 1.2rem; font-weight: 700; min-height: 1.5em; text-align: center; }
 .stage-sub { font-size: 0.9rem; color: var(--muted); text-align: center; min-height: 1.4em; }
-.hint { font-size: 1rem; font-weight: 700; padding: 0.2em 0.9em; border-radius: 999px; background: var(--surface); border: 2px solid var(--line); }
+.hint { font-size: 1rem; font-weight: 700; padding: 0.2em 0.9em; border-radius: var(--r-pill); background: var(--surface); border: 2px solid var(--line); }
 
 .eq { display: flex; align-items: flex-end; gap: 0.25rem; height: 1.8rem; opacity: 0.3; }
-.eq i { display: block; width: 0.3rem; height: 20%; border-radius: 2px; background: var(--accent); }
+/* 只動 transform：每根柱子固定高度，用 scaleY 伸縮 */
+.eq i { display: block; width: 0.3rem; height: 100%; border-radius: 2px; background: var(--accent); transform-origin: bottom; transform: scaleY(0.2); }
 .eq.on { opacity: 1; }
 .eq.on i { animation: eq 900ms ease-in-out infinite alternate; }
 .eq i:nth-child(2n) { animation-delay: -200ms; animation-duration: 700ms; }
 .eq i:nth-child(3n) { animation-delay: -450ms; animation-duration: 1100ms; }
-@keyframes eq { 0% { height: 15%; } 50% { height: 90%; } 100% { height: 40%; } }
+@keyframes eq { 0% { transform: scaleY(0.15); } 50% { transform: scaleY(0.9); } 100% { transform: scaleY(0.4); } }
 
-.timebar { width: min(100%, 30rem); height: 0.45rem; background: var(--surface-2); border-radius: 999px; overflow: hidden; }
+.timebar { width: min(100%, 30rem); height: 0.45rem; background: var(--surface-2); border-radius: var(--r-pill); overflow: hidden; }
 #timebar-fill { height: 100%; width: 100%; background: var(--accent-line); border-radius: inherit; transform-origin: left; }
 [dir="rtl"] #timebar-fill { transform-origin: right; }
 
 .countdown {
-  position: absolute; inset: 0; z-index: 3; display: grid; place-items: center;
-  font-size: 7rem; font-weight: 700; color: var(--text); background: var(--scrim); border-radius: 1.2rem;
+  position: absolute; inset: 0; z-index: var(--z-stage); display: grid; place-items: center;
+  font-size: 7rem; font-weight: 700; color: var(--text); background: var(--scrim); border-radius: var(--r-card);
 }
 .countdown span { animation: fadeIn 400ms ease-out; }
 
 .paused-overlay {
-  position: fixed; inset: 0; z-index: 30; display: flex; align-items: flex-start; justify-content: center;
+  position: fixed; inset: 0; z-index: var(--z-overlay); display: flex; align-items: flex-start; justify-content: center;
   background: var(--scrim); overflow: auto; padding: 2.1rem 2.8rem;
 }
 .pause-menu { width: min(100%, 60rem); margin: auto 0; border-radius: calc(var(--hit) / 2 + 1.2rem); padding: 1.2rem 1.4rem; color: var(--text); }
@@ -187,9 +187,9 @@ kbd { font-size: 0.8rem; } /* 電視上按鍵標示也不小於最小字級 */
 
 /* 搶答 */
 .buzz-overlay {
-  position: absolute; inset: 0; z-index: 4;
+  position: absolute; inset: 0; z-index: calc(var(--z-stage) + 1);
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.5rem; text-align: center;
-  border-radius: 1.2rem; padding: 1rem;
+  border-radius: var(--r-card); padding: 1rem;
   background: color-mix(in srgb, var(--c) 18%, var(--bg));
   border: 0.25rem solid var(--c);
   animation: fadeIn 250ms ease-out;
@@ -206,19 +206,19 @@ kbd { font-size: 0.8rem; } /* 電視上按鍵標示也不小於最小字級 */
 .answer-ring span { width: 80%; height: 80%; border-radius: 50%; background: var(--bg); display: grid; place-items: center; }
 .judge-btns { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.8rem; margin-top: 1rem; }
 .judge-wait { margin-top: 1rem; font-size: 1.2rem; font-weight: 700; }
-.btn-yes, .btn-no { min-width: 9rem; min-height: var(--hit); padding: 0.3em 1.2em; border-radius: 999px; font-size: 1.1rem; font-weight: 700; color: var(--on-status); }
+.btn-yes, .btn-no { min-width: 9rem; min-height: var(--hit); padding: 0.3em 1.2em; border-radius: var(--r-pill); font-size: 1.1rem; font-weight: 700; color: var(--on-status); }
 .btn-yes { background: var(--good); }
 .btn-no { background: var(--bad); }
 .buzz-result { margin-top: 0.8rem; font-size: 2rem; font-weight: 700; color: var(--bad); }
 
 /* 公布答案 */
-.reveal { position: absolute; inset: 0; z-index: 5; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 1.5rem 3rem; padding: 0.5rem; background: var(--bg); border-radius: 1.2rem; animation: fadeIn 300ms ease-out; overflow: auto; }
-.reveal-art { position: relative; width: min(40vh, 15rem); aspect-ratio: 1; flex: none; border-radius: 1rem; overflow: hidden; background: var(--surface); box-shadow: var(--shadow); }
+.reveal { position: absolute; inset: 0; z-index: calc(var(--z-stage) + 2); display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 1.5rem 3rem; padding: 0.5rem; background: var(--bg); border-radius: var(--r-card); animation: fadeIn 300ms ease-out; overflow: auto; }
+.reveal-art { position: relative; width: min(40vh, 15rem); aspect-ratio: 1; flex: none; border-radius: var(--r-card); overflow: hidden; background: var(--surface); box-shadow: var(--shadow); }
 .reveal-art img { width: 100%; height: 100%; object-fit: cover; display: block; }
 :root:not([data-theme="light"]) .reveal-art img { filter: brightness(0.92); } /* 白底封面在深色模式不刺眼 */
 .art-ph { position: absolute; inset: 0; display: grid; place-items: center; font-size: 5rem; color: var(--muted); }
 .reveal-text { flex: 0 1 26rem; display: flex; flex-direction: column; align-items: flex-start; gap: 0.5rem; min-width: 0; }
-.reveal-who { font-size: 1.1rem; font-weight: 700; padding: 0.2em 0.8em; border-radius: 999px; background: var(--surface); border: 2px solid var(--line); }
+.reveal-who { font-size: 1.1rem; font-weight: 700; padding: 0.2em 0.8em; border-radius: var(--r-pill); background: var(--surface); border: 2px solid var(--line); }
 .reveal-who.win { background: var(--c); color: var(--on-color); border-color: transparent; }
 .reveal-title { margin-top: 0.2rem; font-size: 2.6rem; line-height: 1.25; font-weight: 700; overflow-wrap: anywhere; }
 .reveal-artist { font-size: 1.3rem; color: var(--muted); margin-bottom: 0.8rem; }
@@ -239,7 +239,7 @@ kbd { font-size: 0.8rem; } /* 電視上按鍵標示也不小於最小字級 */
 .final-list .pos { white-space: nowrap; min-width: 2.2rem; }
 .final-list .pos small { font-size: 0.8rem; }
 
-.unlock { position: fixed; inset: 0; background: var(--scrim); display: grid; place-items: center; z-index: 60; }
+.unlock { position: fixed; inset: 0; background: var(--scrim); display: grid; place-items: center; z-index: var(--z-unlock); }
 
 /* 邀請（遊戲中顯示加入代碼） */
 .invite { max-width: min(90vw, 32rem); text-align: center; --pad: 1.4rem; }
@@ -254,8 +254,8 @@ kbd { font-size: 0.8rem; } /* 電視上按鍵標示也不小於最小字級 */
 /* 接上手把時顯示目前這支手把的按鍵 */
 .pad-hint {
   position: fixed; inset-inline: 0; bottom: 0.8rem; margin-inline: auto; width: max-content; max-width: calc(100% - 2rem);
-  display: flex; flex-wrap: wrap; justify-content: center; gap: 0.3rem 1.2rem; z-index: 40;
-  padding: 0.35rem 1.1rem; border-radius: 999px;
+  display: flex; flex-wrap: wrap; justify-content: center; gap: 0.3rem 1.2rem; z-index: var(--z-overlay);
+  padding: 0.35rem 1.1rem; border-radius: var(--r-pill);
   font-size: 0.8rem; font-weight: 700; color: var(--muted);
 }
 .pad-hint b { color: var(--text); }
@@ -269,6 +269,6 @@ body.has-pad .screen { padding-bottom: 4rem; }
 /* tvOS：控制項取得焦點時呈現 Liquid Glass 的高光（從房間另一頭也看得出焦點在哪） */
 .btn-ghost:focus-visible, .seg button:focus-visible, .genre:focus-visible, .key-btn:focus-visible, summary:focus-visible {
   background: var(--glass);
-  box-shadow: inset 0 1px 0 var(--glass-hi), 0 0.4rem 1.2rem rgba(0, 0, 0, 0.25);
+  box-shadow: inset 0 1px 0 var(--glass-hi), 0 0.4rem 1.2rem rgba(4, 8, 18, 0.28);
 }
 .seg button[aria-pressed="true"]:focus-visible { background: var(--text); }

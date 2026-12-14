@@ -5,6 +5,7 @@
   const store = UI.store;
   const esc = UI.esc;
   const fmt = UI.fmt;
+  const icon = UI.icon;
   const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
   const newCode = () => Array.from({ length: 5 }, () => CODE_CHARS[Math.floor(Math.random() * CODE_CHARS.length)]).join('');
   let roomCode = '';
@@ -644,7 +645,7 @@
     $('genres').innerHTML = state.genres.map((g) => {
       const on = g.id === s.genre;
       return `<button class="genre" aria-pressed="${on}" data-id="${esc(g.id)}">
-        ${on ? '<span class="check" aria-hidden="true">✓ 已選</span>' : ''}
+        ${on ? `<span class="check" aria-hidden="true">${icon('check')}已選</span>` : ''}
         <span class="genre-name">${esc(g.name)}</span>
         <span class="genre-desc">${esc(g.desc)}</span>
       </button>`;
@@ -657,9 +658,9 @@
     $('sum-genre').textContent = genreOf(s.genre).name;
     const how = s.mode === 'choice' ? `手機四選一，作答 ${s.answerSeconds} 秒` : '口頭回答，主持人判定';
     const extras = [s.hint === 'on' ? '播到一半顯示歌手' : '', s.autoNext === 'on' ? '自動下一題' : ''].filter(Boolean);
-    $('sum-detail').textContent = [`${s.rounds} 題`, `每題播放 ${s.clipSeconds} 秒`, how, ...extras].join(' · ');
+    $('sum-detail').textContent = [`${s.rounds} 題`, `每題播放 ${s.clipSeconds} 秒`, how, ...extras].join('，');
     $('sum-who').textContent = state.hasMod ? '主持人正在用手機設定' : '用手機當主持人，或在下面直接設定';
-    $('mod-line').textContent = state.hasMod ? '✓ 主持人已連線' : '還沒有主持人';
+    $('mod-line').innerHTML = state.hasMod ? `${icon('check')}主持人已連線` : '還沒有主持人';
     $('mod-line').classList.toggle('on', state.hasMod);
     if (state.hasMod && !hadMod) $('tv-setup').open = false; // 主持人接手後，收起這台電腦上的設定
     hadMod = state.hasMod;
@@ -668,12 +669,12 @@
     $('room-code').textContent = state.roomCode;
     const ns = $('net-status');
     ns.dataset.s = state.netStatus;
-    ns.textContent = state.netStatus === 'online' ? '✓ 已連線，可以加入' : state.netStatus === 'error' ? state.netError : '連線中…';
+    ns.innerHTML = state.netStatus === 'online' ? `${icon('check')}已連線，可以加入` : esc(state.netStatus === 'error' ? state.netError : '連線中…');
     $('qr-card').classList.toggle('dim', state.netStatus !== 'online');
     const ps = state.players;
     $('player-count').textContent = `${ps.length} 人`;
     $('lobby-players').innerHTML = ps.length
-      ? ps.map((p) => `<li style="--c:${p.color}"><span class="dot" aria-hidden="true"></span>${esc(p.name)}<button data-kick="${esc(p.id)}" data-name="${esc(p.name)}" aria-label="把 ${esc(p.name)} 移出遊戲">✕</button></li>`).join('')
+      ? ps.map((p) => `<li style="--c:${p.color}"><span class="dot" aria-hidden="true"></span>${esc(p.name)}<button data-kick="${esc(p.id)}" data-name="${esc(p.name)}" aria-label="把 ${esc(p.name)} 移出遊戲">${icon('x')}</button></li>`).join('')
       : '<li class="empty">還沒有人加入。用手機掃描上面的 QR Code 就能加入。</li>';
     const btn = $('start-btn');
     btn.disabled = ps.length === 0;
@@ -729,7 +730,7 @@
     $('scorebar').innerHTML = state.players.map((p, i) => {
       const prev = prevScores.get(p.id);
       const bump = prev !== undefined && p.score > prev;
-      const tag = !p.connected ? '離線' : locked.has(p.id) ? '✕ 這題已答錯' : '';
+      const tag = !p.connected ? '離線' : locked.has(p.id) ? `${icon('x')}這題已答錯` : '';
       const cls = [locked.has(p.id) ? 'locked' : '', p.connected ? '' : 'offline', bump ? 'bump' : ''].join(' ');
       return `<li class="${cls}" style="--c:${p.color}"><span class="rank">第 ${i + 1}</span><span class="name">${esc(p.name)}</span><span class="score">${fmt(p.score)}</span>${tag ? `<span class="tag">${tag}</span>` : ''}</li>`;
     }).join('');
@@ -751,9 +752,9 @@
     $('paused-why').textContent = autoPaused ? '切換到別的視窗時，遊戲自動暫停了' : '';
     $('stage-code').textContent = s.roomCode;
     $('invite-key').textContent = keyName(keymap.invite);
-    $('judge-yes').innerHTML = `✓ 歌名對${kb('yes')}`;
-    $('judge-both').innerHTML = `✓ 歌名和歌手都對${kb('both')}`;
-    $('judge-no').innerHTML = `✕ 答錯${kb('no')}`;
+    $('judge-yes').innerHTML = `${icon('check')}歌名對${kb('yes')}`;
+    $('judge-both').innerHTML = `${icon('check')}歌名和歌手都對${kb('both')}`;
+    $('judge-no').innerHTML = `${icon('x')}答錯${kb('no')}`;
 
     $('record').classList.toggle('playing', ['playing', 'answering'].includes(s.phase) && !s.paused);
     $('record').classList.toggle('paused', s.phase === 'answering');
@@ -786,7 +787,7 @@
       const r = $('buzz-result');
       r.hidden = !res;
       if (res) {
-        r.textContent = res.type === 'timeout' ? '✕ 時間到，扣 50 分' : '✕ 答錯了，扣 50 分';
+        r.innerHTML = icon('x') + (res.type === 'timeout' ? '時間到，扣 50 分' : '答錯了，扣 50 分');
         $('buzz-sub').textContent = '音樂馬上繼續，其他人可以搶答';
       }
     }
@@ -811,7 +812,7 @@
         who.className = 'reveal-who win';
         who.style.setProperty('--c', r.winner.color);
         const what = r.kind === 'both' ? '歌名和歌手都答對' : r.kind === 'title' ? '答對歌名' : '答對了';
-        who.textContent = `✓ ${r.winner.name} ${what}，加 ${fmt(r.points)} 分`;
+        who.innerHTML = `${icon('check')}${esc(r.winner.name)} ${what}，加 ${fmt(r.points)} 分`;
       } else {
         who.className = 'reveal-who';
         who.textContent = '這題沒有人答對';

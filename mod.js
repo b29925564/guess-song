@@ -1,7 +1,7 @@
 // 主持人手機：設定遊戲、在音樂播的時候就看到答案、判定對錯、控制流程
 (() => {
   const $ = (id) => document.getElementById(id);
-  const { store, esc, fmt } = UI;
+  const { store, esc, fmt, icon } = UI;
   UI.bindAppearance();
 
   const params = UI.params;
@@ -147,7 +147,7 @@
     const st = s.settings;
     $('genres').innerHTML = s.genres.map((g) => {
       const on = g.id === st.genre;
-      return `<button data-id="${esc(g.id)}" aria-pressed="${on}"><span class="g-name">${esc(g.name)}</span><span class="g-desc">${esc(g.desc)}</span>${on ? '<span class="check" aria-hidden="true">✓ 已選</span>' : ''}</button>`;
+      return `<button data-id="${esc(g.id)}" aria-pressed="${on}"><span class="g-name">${esc(g.name)}</span><span class="g-desc">${esc(g.desc)}</span>${on ? `<span class="check" aria-hidden="true">${icon('check')}已選</span>` : ''}</button>`;
     }).join('');
     document.querySelectorAll('#v-lobby .seg[data-key]').forEach((seg) => {
       const val = String(st[seg.dataset.key]);
@@ -171,7 +171,7 @@
     const locked = new Set(s.lockedOut || []);
     const rank = (p) => 1 + s.players.filter((q) => q.score > p.score || (q.score === p.score && q.correct > p.correct)).length;
     listEl.innerHTML = s.players.map((p) => {
-      const tag = !p.connected ? '離線' : !final && locked.has(p.id) ? '✕ 這題已答錯' : '';
+      const tag = !p.connected ? '離線' : !final && locked.has(p.id) ? `${icon('x')}這題已答錯` : '';
       return `<li style="--c:${p.color}"><span class="pos">第 ${rank(p)}</span><span class="dot" aria-hidden="true"></span><span class="p-name">${esc(p.name)}</span>${tag ? `<span class="tag">${tag}</span>` : ''}<span class="score">${fmt(p.score)} 分</span></li>`;
     }).join('');
   }
@@ -187,7 +187,7 @@
         const wrong = new Set(s.wrongChoices || []);
         $('ans-choices').innerHTML = (a.choices || []).map((c, i) => {
           const right = i === a.correctIndex;
-          const mark = right ? '<span class="mark">✓ 正確答案</span>' : wrong.has(i) ? '<span class="mark bad">✕ 有人選錯</span>' : '';
+          const mark = right ? `<span class="mark">${icon('check')}正確答案</span>` : wrong.has(i) ? `<span class="mark bad">${icon('x')}有人選錯</span>` : '';
           return `<li class="${right ? 'right' : ''}"><span class="k" aria-hidden="true">${'ABCD'[i]}</span><span class="c-text">${esc(c)}</span>${mark}</li>`;
         }).join('');
       }
@@ -196,25 +196,26 @@
     const r = s.lastResult;
     let title = '';
     let sub = '';
+    let tone = '';
     if (s.paused) { title = '已暫停'; sub = '按「繼續遊戲」接著玩'; }
     else if (phase === 'countdown') { title = '準備播放…'; sub = '先看一下答案'; }
     else if (phase === 'playing') {
       title = '播放中';
       sub = s.lockedOut.length ? `已有 ${s.lockedOut.length} 人答錯，這題不能再搶` : '等玩家搶答';
     } else if (phase === 'answering' && s.buzzer) {
-      if (r && r.type !== 'correct') { title = `✕ ${s.buzzer.name} ${r.type === 'timeout' ? '時間到' : '答錯了'}`; sub = '扣 50 分，音樂馬上繼續'; }
+      if (r && r.type !== 'correct') { title = `${s.buzzer.name} ${r.type === 'timeout' ? '時間到' : '答錯了'}`; tone = 'bad'; sub = '扣 50 分，音樂馬上繼續'; }
       else if (s.settings.mode === 'judge') { title = `${s.buzzer.name} 搶到了`; sub = '聽對方說出答案，再按下面的判定'; }
       else { title = `${s.buzzer.name} 搶到了`; sub = '正在手機上作答…'; }
     } else if (phase === 'reveal') {
       const rv = s.reveal || {};
       if (rv.winner) {
         const what = rv.kind === 'both' ? '歌名和歌手都答對' : rv.kind === 'title' ? '答對歌名' : '答對了';
-        title = `✓ ${rv.winner.name} ${what}`;
+        title = `${rv.winner.name} ${what}`; tone = 'good';
         sub = `加 ${fmt(rv.points)} 分`;
       } else { title = '這題沒有人答對'; sub = ''; }
     }
-    $('r-phase').textContent = title;
-    $('r-phase').className = 'r-phase' + (title.startsWith('✓') ? ' good' : title.startsWith('✕') ? ' bad' : '');
+    $('r-phase').innerHTML = (tone ? icon(tone === 'good' ? 'check' : 'x') : '') + esc(title);
+    $('r-phase').className = 'r-phase' + (tone ? ' ' + tone : '');
     $('r-sub').textContent = sub;
 
     const judging = phase === 'answering' && s.settings.mode === 'judge' && s.buzzer && !r && !s.paused;

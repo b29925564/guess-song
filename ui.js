@@ -11,6 +11,26 @@ window.UI = (() => {
   // 1,000 以上加千分位逗號；負數用連字號（-50）
   const fmt = (n) => Number(n || 0).toLocaleString('en-US');
 
+  // ---------- 圖示：Phosphor Icons 2.1（MIT License, Copyright (c) 2023 Phosphor Icons） ----------
+  // 路徑直接取自 @phosphor-icons/core 的 SVG，沒有自己畫。用法：UI.icon('check')
+  const ICON_PATHS = {
+    check: 'M232.49,80.49l-128,128a12,12,0,0,1-17,0l-56-56a12,12,0,1,1,17-17L96,183,215.51,63.51a12,12,0,0,1,17,17Z',
+    x: 'M208.49,191.51a12,12,0,0,1-17,17L128,145,64.49,208.49a12,12,0,0,1-17-17L111,128,47.51,64.49a12,12,0,0,1,17-17L128,111l63.51-63.52a12,12,0,0,1,17,17L145,128Z',
+    star: 'M234.29,114.85l-45,38.83L203,211.75a16.4,16.4,0,0,1-24.5,17.82L128,198.49,77.47,229.57A16.4,16.4,0,0,1,53,211.75l13.76-58.07-45-38.83A16.46,16.46,0,0,1,31.08,86l59-4.76,22.76-55.08a16.36,16.36,0,0,1,30.27,0l22.75,55.08,59,4.76a16.46,16.46,0,0,1,9.37,28.86Z',
+    music: 'M212.92,17.71a7.89,7.89,0,0,0-6.86-1.46l-128,32A8,8,0,0,0,72,56V166.1A36,36,0,1,0,88,196V102.25l112-28V134.1A36,36,0,1,0,216,164V24A8,8,0,0,0,212.92,17.71Z',
+  };
+  (function injectSprite() {
+    const NS = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(NS, 'svg');
+    svg.setAttribute('aria-hidden', 'true');
+    svg.style.cssText = 'position:absolute;width:0;height:0;overflow:hidden';
+    svg.innerHTML = Object.entries(ICON_PATHS)
+      .map(([k, d]) => `<symbol id="i-${k}" viewBox="0 0 256 256"><path fill="currentColor" d="${d}"/></symbol>`).join('');
+    const put = () => document.body.prepend(svg);
+    if (document.body) put(); else document.addEventListener('DOMContentLoaded', put);
+  })();
+  const icon = (name, cls = '') => `<svg class="ic${cls ? ' ' + cls : ''}" aria-hidden="true" focusable="false"><use href="#i-${name}"/></svg>`;
+
   // ---------- 外觀：每個人都能在自己的裝置上選 ----------
   const THEME_KEY = 'gsp-theme';
   const mq = window.matchMedia ? matchMedia('(prefers-color-scheme: light)') : null;
@@ -150,5 +170,5 @@ window.UI = (() => {
     return { connect, stop, send, isOpen: () => !!(conn && conn.open), wanted: () => want };
   }
 
-  return { store, esc, fmt, applyTheme, bindAppearance, confirm: confirmDialog, client, peerOpts, peerParam, params, cleanCode };
+  return { store, esc, fmt, icon, applyTheme, bindAppearance, confirm: confirmDialog, client, peerOpts, peerParam, params, cleanCode };
 })();

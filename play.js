@@ -1,6 +1,6 @@
 (() => {
   const $ = (id) => document.getElementById(id);
-  const { store, esc, fmt } = UI;
+  const { store, esc, fmt, icon } = UI;
   const LS_ID = 'gsp-id';
   const LS_NAME = 'gsp-name';
 
@@ -204,7 +204,7 @@
       const mine = c.color === s.me.color;
       const taken = !mine && used.has(c.color);
       const label = mine ? `${c.name}，目前的顏色` : taken ? `${c.name}，${used.get(c.color).name} 在用` : c.name;
-      return `<button data-color="${c.color}" style="--sw:${c.color}" aria-label="${esc(label)}" aria-pressed="${mine}" ${taken ? 'disabled' : ''}>${mine ? '✓' : taken ? '✕' : ''}</button>`;
+      return `<button data-color="${c.color}" style="--sw:${c.color}" aria-label="${esc(label)}" aria-pressed="${mine}" ${taken ? 'disabled' : ''}>${mine ? icon('check') : taken ? icon('x') : ''}</button>`;
     }).join('');
   }
 
@@ -294,7 +294,7 @@
         face.textContent = '準備';
         break;
       case 'playing':
-        if (s.locked) setWait('✕ 這題你已經答錯', '下一題再搶', 'bad');
+        if (s.locked) setWait(icon('x') + '這題你已經答錯', '下一題再搶', 'bad');
         else { showBuzz = true; buzzBtn.disabled = false; face.textContent = '搶答'; }
         break;
       case 'answering':
@@ -303,7 +303,7 @@
         } else if (s.myTurn) {
           setWait('你搶到了', '大聲說出歌名，連歌手也說對再加 50 分', 'good');
         } else if (myResult && lr.type !== 'correct') {
-          setWait(lr.type === 'timeout' ? '✕ 時間到' : '✕ 答錯了', '扣 50 分，這題不能再搶', 'bad');
+          setWait(icon('x') + (lr.type === 'timeout' ? '時間到' : '答錯了'), '扣 50 分，這題不能再搶', 'bad');
         } else if (s.buzzer) {
           setWait(`${esc(s.buzzer.name)} 搶到了`, lr ? '沒答對，音樂馬上繼續，準備再搶' : '正在作答…');
         }
@@ -312,7 +312,7 @@
         const r = s.reveal || {};
         const ans = `<span class="answer">${esc(r.title || '')}</span>${r.artist ? esc(r.artist) : ''}`;
         const what = r.kind === 'both' ? '歌名和歌手都答對' : r.kind === 'title' ? '答對歌名' : '答對了';
-        if (r.winner && r.winner.id === me.id) setWait(`✓ ${what}，加 ${fmt(r.points)} 分`, ans, 'good');
+        if (r.winner && r.winner.id === me.id) setWait(`${icon('check')}${what}，加 ${fmt(r.points)} 分`, ans, 'good');
         else if (r.winner) setWait(`${esc(r.winner.name)} ${what}`, ans);
         else setWait('這題沒有人答對', ans);
         break;
@@ -344,7 +344,7 @@
         $('choice-list').dataset.key = key;
         $('choice-list').innerHTML = s.choices.map((c, i) => `
           <button class="choice" data-i="${i}" ${wrong.has(i) ? 'disabled' : ''}>
-            <span class="k" aria-hidden="true">${'ABCD'[i]}</span><span class="t">${esc(c)}</span>${wrong.has(i) ? '<span class="why">已有人選過，答錯</span>' : ''}
+            <span class="k" aria-hidden="true">${'ABCD'[i]}</span><span class="t">${esc(c)}</span>${wrong.has(i) ? `<span class="why">${icon('x')}有人選過，不是這個</span>` : ''}
           </button>`).join('');
         // 輪到自己作答時，把焦點移到第一個可選的答案，VoiceOver 會直接讀出來
         const first = $('choice-list').querySelector('.choice:not([disabled])');

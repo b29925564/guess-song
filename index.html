@@ -18,7 +18,7 @@
     <section id="lobby" class="screen" aria-labelledby="lobby-title">
       <header class="lobby-head">
         <div class="titles">
-          <h1 id="lobby-title"><span class="star" aria-hidden="true">★</span>猜歌名派對</h1>
+          <h1 id="lobby-title"><span class="star"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-star"/></svg></span>猜歌名派對</h1>
           <p class="tagline">聖誕特別版 · 聽歌、搶答、說出歌名</p>
         </div>
         <div class="head-actions">
@@ -224,9 +224,9 @@
           <p id="buzz-sub" class="buzz-sub"></p>
           <div id="answer-ring" class="answer-ring" aria-hidden="true"><span id="answer-sec">10</span></div>
           <div id="judge-btns" class="judge-btns" hidden>
-            <button id="judge-yes" class="btn-yes">✓ 歌名對</button>
-            <button id="judge-both" class="btn-yes">✓ 歌名和歌手都對</button>
-            <button id="judge-no" class="btn-no">✕ 答錯</button>
+            <button id="judge-yes" class="btn-yes"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-check"/></svg>歌名對</button>
+            <button id="judge-both" class="btn-yes"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-check"/></svg>歌名和歌手都對</button>
+            <button id="judge-no" class="btn-no"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-x"/></svg>答錯</button>
           </div>
           <p id="judge-wait" class="judge-wait" hidden>主持人判定中…</p>
           <p id="buzz-result" class="buzz-result" hidden></p>
@@ -234,7 +234,7 @@
 
         <!-- 公布答案 -->
         <div id="reveal" class="reveal" hidden aria-live="polite">
-          <div class="reveal-art"><img id="reveal-art" alt=""><div id="reveal-art-ph" class="art-ph" aria-hidden="true">♪</div></div>
+          <div class="reveal-art"><img id="reveal-art" alt=""><div id="reveal-art-ph" class="art-ph" aria-hidden="true"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-music"/></svg></div></div>
           <div class="reveal-text">
             <p id="reveal-who" class="reveal-who"></p>
             <h2 id="reveal-title" class="reveal-title"></h2>
@@ -260,7 +260,7 @@
 
   <div id="notice" class="notice" role="status" hidden>
     <span id="notice-text"></span>
-    <button id="notice-close" aria-label="關閉通知">✕</button>
+    <button id="notice-close" aria-label="關閉通知"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-x"/></svg></button>
   </div>
   <dialog id="invite" class="invite sheet" aria-labelledby="invite-title">
     <h2 id="invite-title">邀請更多人加入</h2>

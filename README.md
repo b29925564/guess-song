@@ -1,4 +1,4 @@
-# ★ 猜歌名派對・聖誕特別版（網頁版・免安裝）
+# 猜歌名派對・聖誕特別版（網頁版・免安裝）
 
 純網頁版：不用裝 Node.js，也不用開伺服器。
 主機用電腦瀏覽器打開網頁，玩家手機掃 QR Code 直接連線（WebRTC 點對點）。
@@ -104,4 +104,6 @@
 
 - [`HIG檢查.md`](HIG檢查.md)：Foundations（無障礙、顏色、字體、版面…）
 - [`HIG遊戲檢查.md`](HIG遊戲檢查.md)：Designing for games（快速開始、輸入方式、手把、暫停、存檔、包容…）
-- [`HIG聖誕版檢查.md`](HIG聖誕版檢查.md)：聖誕版的改動（主持人手機、Liquid Glass、外觀切換、介面文字）怎麼對照兩份規範
+- [`HIG聖誕版檢查.md`](HIG聖誕版檢查.md)：聖誕版的改動（主持人手機、Liquid Glass、外觀切換、介面文字）怎麼對照兩份規範，以及用 design-taste-frontend 技能再檢查的結果
+
+圖示來自 [Phosphor Icons](https://phosphoricons.com)（MIT License）。
