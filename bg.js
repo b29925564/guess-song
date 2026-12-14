@@ -232,13 +232,15 @@ void main() {
       const t0 = performance.now();
       let frozen = 40;
       draw = (now) => {
-        const dpr = devicePixelRatio || 1, long = Math.max(innerWidth, innerHeight);
+        // 用畫布實際的大小（不含捲軸），不要用 innerWidth：有捲軸時 innerWidth 會多算捲軸寬，玻璃會往左偏
+        const vw = canvas.clientWidth || innerWidth, vh = canvas.clientHeight || innerHeight;
+        const dpr = devicePixelRatio || 1, long = Math.max(vw, vh);
         // 背景材質：最長邊約 1080 像素，跑不動時再降低
         const ls = Math.min(dpr, 1080 / long) * quality;
-        const lw = Math.max(1, Math.round(innerWidth * ls)), lh = Math.max(1, Math.round(innerHeight * ls));
+        const lw = Math.max(1, Math.round(vw * ls)), lh = Math.max(1, Math.round(vh * ls));
         // 畫布：螢幕的實際解析度（最長邊最多 3840），玻璃在這裡畫，所以邊緣一直是清楚的
         const fs = Math.min(dpr, 3840 / long) * Math.min(1, Math.max(0.3, quality * 1.6));  // 真的跑不動時，畫布也一起降
-        const w = Math.max(1, Math.round(innerWidth * fs)), h = Math.max(1, Math.round(innerHeight * fs));
+        const w = Math.max(1, Math.round(vw * fs)), h = Math.max(1, Math.round(vh * fs));
         if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
         if (tw !== lw || th !== lh) {
           tw = lw; th = lh;
@@ -257,17 +259,17 @@ void main() {
         gl.uniform2f(S.u.uRes, tw, th);
         gl.uniform1f(S.u.uTime, frozen);
         gl.uniform1f(S.u.uLight, light);
-        gl.uniform1f(S.u.uPx, tw / innerWidth);
+        gl.uniform1f(S.u.uPx, tw / vw);
         gl.drawArrays(gl.TRIANGLES, 0, 3);
 
         // 2. 用實際解析度鋪上背景、畫玻璃
-        const px = w / innerWidth;
+        const px = w / vw;
         let n = 0;
         if (glassOn()) {
           for (const el of targets) {
             if (n >= MAX) break;
             const b = el.getBoundingClientRect();
-            if (!b.width || !b.height || b.bottom < 0 || b.top > innerHeight || b.right < 0 || b.left > innerWidth) continue;
+            if (!b.width || !b.height || b.bottom < 0 || b.top > vh || b.right < 0 || b.left > vw) continue;
             R.set([(b.left + b.width / 2) * px, h - (b.top + b.height / 2) * px, b.width / 2 * px, b.height / 2 * px], n * 4);
             const rad = parseFloat(getComputedStyle(el).borderTopLeftRadius) || 0;
             const kind = el.classList.contains('btn-primary') ? (el.disabled ? 2 : 1) : 0;
@@ -352,7 +354,8 @@ void main() {
     apply();
     for (const m of [contrastMore, lessGlass, lessMotion]) m.addEventListener('change', apply);
     addEventListener('resize', kick);
-    addEventListener('scroll', kick, { capture: true, passive: true });
+    // 捲動時當下就重畫（不等下一格、不受 30 fps 限制），玻璃才會跟著按鈕走，不會被甩在後面
+    addEventListener('scroll', () => { if (draw && enabled() && !document.hidden) draw(performance.now()); }, { capture: true, passive: true });
     document.addEventListener('visibilitychange', kick);
     // 畫面內容換了（換畫面、展開設定、按鈕停用…）就重新找按鈕、重畫一次
     new MutationObserver(later).observe(document.body, { subtree: true, childList: true, attributes: true,
