@@ -149,7 +149,7 @@
     const st = s.settings;
     $('genres').innerHTML = s.genres.map((g) => {
       const on = g.id === st.genre;
-      return `<button data-id="${esc(g.id)}" aria-pressed="${on}"><span class="g-name">${esc(g.name)}</span>${on ? `<span class="check" aria-hidden="true">${icon('check')}</span>` : ''}</button>`;
+      return `<button data-id="${esc(g.id)}" aria-pressed="${on}"><span class="g-name">${esc(g.name)}</span></button>`;
     }).join('');
     document.querySelectorAll('#m-setup .seg[data-key]').forEach((seg) => {
       const val = String(st[seg.dataset.key]);

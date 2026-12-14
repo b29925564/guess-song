@@ -14,7 +14,7 @@ body { --hit: 2.3rem; min-height: 100dvh; }
 /* 工具列：名稱｜設定（一組）｜全螢幕、開始遊戲。兩組之間用較大的空白分開 */
 .lobby-head { display: flex; flex-wrap: wrap; align-items: center; gap: 0.8rem 2rem; }
 .lobby-head h1 { font-family: var(--display); font-size: 2rem; font-weight: 900; line-height: 1.2; margin-inline-end: auto; white-space: nowrap; }
-.star { color: var(--accent-line); margin-inline-end: 0.3em; }
+.star { color: var(--text); margin-inline-end: 0.3em; }   /* 星星不帶色調：有玻璃時是透明玻璃星星，沒有時是白色圖示 */
 #start-btn { font-size: 1rem; padding-inline: 1.8em; }
 .head-tools, .head-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; }
 
@@ -44,16 +44,9 @@ body { --hit: 2.3rem; min-height: 100dvh; }
   display: flex; flex-direction: column; justify-content: center; gap: 0.15rem;
 }
 .genre:hover { background: var(--card-hi); }
-/* 選中的曲風是液態玻璃（bg.js 畫）；沒有玻璃時（增加對比、降低透明度、不支援 WebGL）用金色外框 */
+/* 曲風都是液態玻璃（bg.js 畫），選中的那個有一圈會流光的金邊。沒有玻璃時（增加對比、降低透明度、不支援 WebGL）是半透明卡片，選中的用金色外框 */
 .genre[aria-pressed="true"] { border-color: var(--accent-line); }
 .genre-name { font-family: var(--display); font-size: 1.4rem; font-weight: 600; line-height: 1.25; }
-.genre .check {
-  position: absolute; inset-inline-end: 0.8rem; top: 50%; translate: 0 -50%;
-  width: 1.3rem; height: 1.3rem; display: grid; place-items: center; font-size: 0.8rem; border-radius: 50%;
-  background: var(--accent); color: var(--accent-ink);
-}
-.genre .check .ic { margin: 0; }
-.genre[aria-pressed="true"] .genre-name { padding-inline-end: 1.6rem; } /* 勾勾不蓋住曲風名稱 */
 
 /* 遊戲設定、偏好設定的對話框 */
 .panel { width: min(92vw, 52rem); max-height: 92dvh; }
@@ -309,16 +302,12 @@ body.has-pad .screen { padding-bottom: 4rem; }
   .genres { gap: 0.4rem; grid-auto-rows: minmax(2.6rem, auto); }
   .genre { min-height: 2.6rem; padding: 0.4rem 0.6rem; }
   .genre-name { font-size: 0.9rem; }
-  .genre .check { width: 1.1rem; height: 1.1rem; top: 0.3rem; translate: none; inset-inline-end: 0.3rem; }
-  .genre[aria-pressed="true"] .genre-name { padding-inline-end: 0; }
 }
 /* 平板直拿：一欄，但空間大，曲風名稱和 QR Code 用正常大小 */
 @media (min-width: 44.01rem) and (max-width: 64rem) and (min-height: 50rem) {
   .lobby-head h1 { font-size: 1.6rem; }
   .genre { padding: 0.6rem 1rem; }
   .genre-name { font-size: 1.3rem; }
-  .genre .check { width: 1.3rem; height: 1.3rem; top: 50%; translate: 0 -50%; inset-inline-end: 0.8rem; }
-  .genre[aria-pressed="true"] .genre-name { padding-inline-end: 1.6rem; }
   .genres { gap: 0.6rem; }
   .qr-card { width: 8rem; }
 }

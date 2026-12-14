@@ -14,9 +14,9 @@
   const contrastMore = mq('(prefers-contrast: more)');
   const lessGlass = mq('(prefers-reduced-transparency: reduce)');
   const lessMotion = mq('(prefers-reduced-motion: reduce)');
-  const MAX = 16;   // 一個畫面最多幾片玻璃
-  // 畫成玻璃的元素：直接放在背景上的按鈕，以及選中的曲風（選中＝變成玻璃，其他曲風是半透明卡片）
-  const GLASS_SEL = '.btn-primary, .btn-ghost, .genre[aria-pressed="true"], .m-genres button[aria-pressed="true"]';
+  const MAX = 24;   // 一個畫面最多幾片玻璃
+  // 畫成玻璃的元素：直接放在背景上的按鈕、曲風（選中的那個有流光金邊），以及標題前的星星
+  const GLASS_SEL = '.btn-primary, .btn-ghost, .genre, .m-genres button, .star';
 
   // 分兩次畫：
   // 1. SCENE：絲緞和金粉很柔和，用低解析度畫進一張材質（省電）
@@ -113,10 +113,28 @@ void main() {
 uniform sampler2D uTex;            // 第一次畫好的背景
 uniform float uN;
 uniform vec4 uR[${MAX}];   // 每片玻璃：中心、半寬、半高（畫布像素，y 軸朝上）
-uniform vec3 uK[${MAX}];   // 圓角、種類（0 一般、1 金色、2 停用）、按壓／滑過程度
+uniform vec3 uK[${MAX}];   // 圓角、種類（0 一般、1 金色、2 停用、3 選中的曲風、4 星星）、按壓／滑過程度
 const vec3 W = vec3(0.2126, 0.7152, 0.0722);
 vec3 scene(vec2 fc) { return texture2D(uTex, clamp(fc / uRes, 0.0, 1.0)).rgb; }
 float sdBox(vec2 p, vec2 b, float r) { vec2 q = abs(p) - b + r; return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r; }
+// 圓角五角星（尖角朝上）
+float sdStar5(vec2 p, float r, float rf) {
+  const vec2 k1 = vec2(0.809016994375, -0.587785252292);
+  const vec2 k2 = vec2(-0.809016994375, -0.587785252292);
+  p.x = abs(p.x);
+  p -= 2.0 * max(dot(k1, p), 0.0) * k1;
+  p -= 2.0 * max(dot(k2, p), 0.0) * k2;
+  p.x = abs(p.x);
+  p.y -= r;
+  vec2 ba = rf * vec2(-k1.y, k1.x) - vec2(0.0, 1.0);
+  float h = clamp(dot(p, ba) / dot(ba, ba), 0.0, r);
+  return length(p - ba * h) * sign(p.y * ba.x - p.x * ba.y);
+}
+// 一片玻璃的形狀：膠囊／圓角方塊，或星星（星星稍微往下放，看起來在框的正中間）
+float shape(vec2 p, vec2 hb, float rr, float kind) {
+  if (kind > 3.5) { float rs = min(hb.x, hb.y) * 1.05; return sdStar5(p + vec2(0.0, rs * 0.1), rs, 0.5) - rs * 0.08; }
+  return sdBox(p, hb, rr);
+}
 
 void main() {
   vec2 fc = gl_FragCoord.xy;
@@ -128,8 +146,8 @@ void main() {
     vec4 r = uR[i]; vec3 k = uK[i];
     vec2 hb = r.zw + 2.5 * uPx * k.z;                      // 按下去時玻璃微微脹大
     float rr = min(k.x, hb.y);
-    float d = sdBox(fc - r.xy, hb, rr);
-    float ds = sdBox(fc - r.xy + vec2(0.0, 5.0 * uPx), hb, rr);
+    float d = shape(fc - r.xy, hb, rr, k.y);
+    float ds = shape(fc - r.xy + vec2(0.0, 5.0 * uPx), hb, rr, k.y);
     shadow = max(shadow, exp(-max(ds, 0.0) / (12.0 * uPx)) * step(0.0, d) * mix(0.45, 0.16, uLight));
     if (d < 0.0) { hit = true; sd = d; R = vec4(r.xy, hb); K = k; }
   }
@@ -138,20 +156,22 @@ void main() {
     col = scene(fc) * (1.0 - shadow);
   } else {
     float depth = -sd, rr = min(K.x, R.w);
-    vec2 n = normalize(vec2(sdBox(fc + vec2(1.0, 0.0) - R.xy, R.zw, rr) - sdBox(fc - vec2(1.0, 0.0) - R.xy, R.zw, rr),
-                            sdBox(fc + vec2(0.0, 1.0) - R.xy, R.zw, rr) - sdBox(fc - vec2(0.0, 1.0) - R.xy, R.zw, rr)) + 1e-5);
+    bool star = K.y > 3.5, picked = abs(K.y - 3.0) < 0.5;
+    vec2 n = normalize(vec2(shape(fc + vec2(1.0, 0.0) - R.xy, R.zw, rr, K.y) - shape(fc - vec2(1.0, 0.0) - R.xy, R.zw, rr, K.y),
+                            shape(fc + vec2(0.0, 1.0) - R.xy, R.zw, rr, K.y) - shape(fc - vec2(0.0, 1.0) - R.xy, R.zw, rr, K.y)) + 1e-5);
     // 玻璃邊緣是一圈弧面：越靠邊越彎、折射越強；中間把背後放大
-    float bevel = min(R.w, 30.0 * uPx);
+    float bevel = star ? min(R.z, R.w) * 0.24 : min(R.w, 30.0 * uPx);
     float k = 1.0 - clamp(depth / bevel, 0.0, 1.0);
     float bend = k * k;
     vec2 base = R.xy + (fc - R.xy) * 0.78;
     vec2 off = n * bend * bevel * 3.2;
     // 色散：紅綠藍折射量略有不同，邊緣透出一點彩虹邊
     vec3 c = vec3(scene(base - off * 0.9).r, scene(base - off).g, scene(base - off * 1.14).b);
-    c = mix(vec3(dot(c, W)), c, 1.25) * 1.15 + mix(0.035, 0.06, uLight);
+    c = star ? c * 1.1 + 0.035                                   // 星星：不加飽和度，透出背後原本的顏色
+             : mix(vec3(dot(c, W)), c, 1.25) * 1.15 + mix(0.035, 0.06, uLight);
     c += vec3(0.035) * clamp((fc.y - R.y) / R.w, -1.0, 1.0);   // 上緣稍亮、下緣稍暗，看得出厚度
-    if (K.y > 1.5) c = mix(c, vec3(dot(c, W)), 0.6);              // 停用：去掉顏色
-    else if (K.y > 0.5) c = mix(c * vec3(1.5, 1.08, 0.55) + vec3(0.10, 0.065, 0.015), mix(vec3(0.93, 0.70, 0.30), vec3(0.98, 0.82, 0.48), uLight), 0.72);  // 金色玻璃：不管背後是紅是綠都看得出是金色
+    if (abs(K.y - 2.0) < 0.5) c = mix(c, vec3(dot(c, W)), 0.6);   // 停用：去掉顏色
+    else if (abs(K.y - 1.0) < 0.5) c = mix(c * vec3(1.5, 1.08, 0.55) + vec3(0.10, 0.065, 0.015), mix(vec3(0.93, 0.70, 0.30), vec3(0.98, 0.82, 0.48), uLight), 0.72);  // 金色玻璃：不管背後是紅是綠都看得出是金色
     float a = 2.3 + 0.35 * sin(uTime * 0.25);                     // 光從左上照來，會慢慢移動
     vec2 L = vec2(cos(a), sin(a));
     float facing = dot(n, L);
@@ -173,8 +193,17 @@ void main() {
     float rim = smoothstep(1.8 * uPx, 0.0, depth - 0.5 * uPx);
     float spec = rim * (0.18 + 0.9 * pow(max(facing, 0.0), 2.0) + 0.45 * pow(max(-facing, 0.0), 3.0));
     vec3 sc = K.y > 0.5 && K.y < 1.5 ? vec3(1.0, 0.9, 0.7) : vec3(1.0, 0.97, 0.92);
-    col = c + sc * spec * (1.0 + 0.6 * K.z) * mix(1.0, 0.7, uLight);
+    col = c + sc * spec * (1.0 + 0.6 * K.z) * mix(1.0, 0.7, uLight) * (star ? 1.6 : 1.0);   // 星星的亮邊亮一點（和樣本一樣）
     if (uLight > 0.5) col = mix(col, col * 0.75, rim * 0.5 * max(-facing, 0.0));  // 淺色時背光那側描一點暗邊
+    if (picked) {
+      // 選中的曲風：一圈金邊（約 4 個 CSS 像素，只在最外緣，不在字的後面），兩道光沿著金邊慢慢繞
+      float band = 1.0 - smoothstep(3.2 * uPx, 4.6 * uPx, depth);
+      vec2 q = (fc - R.xy) / R.zw;
+      float ang = atan(q.y, q.x) - uTime * 0.9;
+      float flow = pow(0.5 + 0.5 * cos(ang), 14.0) + 0.6 * pow(0.5 + 0.5 * cos(ang + 3.14159), 14.0);
+      vec3 goldEdge = mix(vec3(0.80, 0.58, 0.22), vec3(0.98, 0.80, 0.42), 0.5 + 0.5 * facing);
+      col = mix(col, goldEdge, band * 0.92) + vec3(1.0, 0.92, 0.70) * band * flow * 1.4;
+    }
   }
   col += (hash(fc + fract(uTime)) - 0.5) / 255.0;   // 抖色，避免漸層出現色帶
   gl_FragColor = vec4(col, 1.0);
@@ -274,9 +303,10 @@ void main() {
             if (!b.width || !b.height || b.bottom < 0 || b.top > vh || b.right < 0 || b.left > vw) continue;
             R.set([(b.left + b.width / 2) * px, h - (b.top + b.height / 2) * px, b.width / 2 * px, b.height / 2 * px], n * 4);
             const rad = parseFloat(getComputedStyle(el).borderTopLeftRadius) || 0;
-            const kind = el.classList.contains('btn-primary') ? (el.disabled ? 2 : 1) : 0;
-            const on = el.getAttribute('aria-pressed') === 'true' ? 0.8 : 0;   // 選中的曲風：亮邊亮一點，看得出是選中的
-            K.set([Math.min(rad, b.height / 2) * px, kind, Math.max(on, el === hot ? hotAmt : 0)], n * 3);
+            const kind = el.classList.contains('btn-primary') ? (el.disabled ? 2 : 1)
+              : el.classList.contains('star') ? 4
+              : el.getAttribute('aria-pressed') === 'true' && (el.classList.contains('genre') || el.parentElement.classList.contains('m-genres')) ? 3 : 0;
+            K.set([Math.min(rad, b.height / 2) * px, kind, el === hot ? hotAmt : 0], n * 3);
             n++;
           }
         }

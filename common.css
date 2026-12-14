@@ -224,6 +224,9 @@ html.lg-on .btn-primary.lg { color: var(--accent-ink); }
 html.lg-on .btn-primary.lg:disabled { color: var(--muted); }
 html.lg-on[data-theme="light"] .lg, html.lg-on .btn-primary.lg:not(:disabled) { text-shadow: 0 1px 1px rgba(255, 255, 255, 0.5); }
 html.lg-on .lg:not(:disabled):active { filter: none; }
+/* 標題前的星星：有玻璃時由 bg.js 畫成透明的玻璃星星，原本的圖示藏起來（位置和大小不變） */
+.star { display: inline-block; width: 1em; height: 1em; vertical-align: -0.1em; }
+html.lg-on .star.lg .ic { visibility: hidden; }
 
 /* 狀態通知：不會自己消失，要按關閉鈕（HIG：避免計時自動消失的畫面） */
 .notice {

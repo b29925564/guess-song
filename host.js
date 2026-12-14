@@ -633,7 +633,6 @@
     $('genres').innerHTML = state.genres.map((g) => {
       const on = g.id === s.genre;
       return `<button class="genre" aria-pressed="${on}" data-id="${esc(g.id)}">
-        ${on ? `<span class="check" aria-hidden="true">${icon('check')}</span>` : ''}
         <span class="genre-name">${esc(g.name)}</span>
       </button>`;
     }).join('');

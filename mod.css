@@ -7,7 +7,7 @@
 }
 body { min-height: 100dvh; display: flex; flex-direction: column; }
 
-.star { color: var(--accent-line); margin-inline-end: 0.3em; }
+.star { color: var(--text); margin-inline-end: 0.3em; }   /* 星星不帶色調：有玻璃時是透明玻璃星星，沒有時是白色圖示 */
 
 /* 導覽列：外圓角 = 選單按鈕圓角 + 內距（同心） */
 .bar {
@@ -47,11 +47,6 @@ body { min-height: 100dvh; display: flex; flex-direction: column; }
 .m-genres button[aria-pressed="true"] { border-color: var(--accent-line); }
 .g-name { font-family: var(--display); font-weight: 600; font-size: 0.95rem; line-height: 1.25; }
 .g-desc { display: none; } /* 只留曲風名稱，一頁放得下；歌手範例大螢幕上有 */
-.m-genres .check {
-  position: absolute; inset-inline-end: -0.35rem; top: -0.35rem; /* 掛在角上，不佔名稱的位置 */
-  width: 1.2rem; height: 1.2rem; display: grid; place-items: center; font-size: 0.75rem; border-radius: 50%; background: var(--accent); color: var(--accent-ink);
-}
-.m-genres .check .ic { margin: 0; }
 
 /* 遊戲設定、玩家：一行摘要＋按鈕，詳細的開成面板 */
 .row-card { display: flex; align-items: center; gap: 0.75rem; padding: 0.6rem 0.6rem 0.6rem 1rem; border-radius: var(--r-card); background: var(--card); border: 2px solid var(--line); }
