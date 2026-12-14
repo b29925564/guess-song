@@ -1,0 +1,80 @@
+:root {
+  --bg: #111018;
+  --bg-2: #181722;
+  --surface: #211f2d;
+  --surface-2: #2b2939;
+  --line: #3a3749;
+  --text: #f5f1e8;
+  --muted: #a7a2b5;
+  --accent: #ffcc33;
+  --accent-ink: #1a1405;
+  --hot: #ff5a5f;
+  --good: #52d18b;
+  --bad: #ff5a5f;
+  --radius: 14px;
+  --font: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", "Heiti TC", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  color-scheme: dark;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body {
+  font-family: var(--font);
+  background: var(--bg);
+  color: var(--text);
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+  font-feature-settings: "tnum" 1;
+}
+button { font: inherit; color: inherit; cursor: pointer; border: 0; background: none; }
+button:disabled { cursor: not-allowed; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+[hidden] { display: none !important; }
+
+.label {
+  margin: 0;
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  color: var(--muted);
+}
+
+.btn-primary {
+  display: inline-flex; align-items: center; justify-content: center; gap: 0.5em;
+  min-height: 52px;
+  padding: 0.7em 1.6em;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-weight: 800;
+  font-size: 1.1rem;
+  transition: transform 160ms var(--ease-out), opacity 160ms;
+}
+.btn-primary:active:not(:disabled) { transform: scale(0.97); }
+.btn-primary:disabled { opacity: 0.35; }
+
+.btn-ghost {
+  min-height: 40px;
+  padding: 0.4em 1em;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 0.9rem;
+  transition: color 160ms, border-color 160ms;
+}
+.btn-ghost:hover { color: var(--text); border-color: var(--muted); }
+
+.error { color: var(--bad); font-weight: 700; }
+
+.toast {
+  position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%);
+  background: var(--surface-2); border: 1px solid var(--line);
+  padding: 0.7em 1.2em; border-radius: 999px; font-size: 0.95rem; z-index: 50;
+  box-shadow: 0 10px 30px rgba(0,0,0,0.4);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+}

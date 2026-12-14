@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#111018">
+  <title>猜歌名派對・搶答器</title>
+  <link rel="stylesheet" href="common.css">
+  <link rel="stylesheet" href="play.css">
+</head>
+<body>
+  <!-- 加入 -->
+  <main id="join" class="view">
+    <div class="join-box">
+      <span class="brand-mark" aria-hidden="true"></span>
+      <h1>猜歌名派對</h1>
+      <form id="join-form" autocomplete="off">
+        <div id="room-field" class="field" hidden>
+          <label for="room" class="label">房間代碼（大螢幕上的 5 個字）</label>
+          <input id="room" maxlength="5" autocapitalize="characters" spellcheck="false" placeholder="例如 K7QM2">
+        </div>
+        <label for="name" class="label">你的暱稱</label>
+        <input id="name" maxlength="12" placeholder="最多 12 個字" enterkeyhint="go" required>
+        <button id="join-btn" class="btn-primary" type="submit">加入遊戲</button>
+        <p id="join-status" class="join-status"></p>
+        <p id="join-error" class="error" role="alert" hidden></p>
+      </form>
+    </div>
+  </main>
+
+  <!-- 遊戲中 -->
+  <main id="game" class="view">
+    <header class="top">
+      <div class="me"><span class="dot"></span><b id="me-name"></b></div>
+      <div class="me-score"><span id="me-rank" class="rank"></span><b id="me-score">0</b> 分</div>
+    </header>
+
+    <section class="panel" id="panel">
+      <!-- 等待/訊息 -->
+      <div id="wait" class="wait">
+        <p id="wait-title" class="wait-title"></p>
+        <p id="wait-sub" class="wait-sub"></p>
+      </div>
+
+      <!-- 搶答鈕 -->
+      <button id="buzz" class="buzz" hidden>
+        <span class="buzz-face">搶答</span>
+      </button>
+
+      <!-- 選擇題 -->
+      <div id="choices" class="choices" hidden>
+        <div class="choices-head">
+          <p class="choices-title">選出歌名</p>
+          <span id="choice-sec" class="choice-sec">10</span>
+        </div>
+        <div id="choice-list" class="choice-list"></div>
+      </div>
+    </section>
+
+    <footer class="bottom">
+      <span id="round-label"></span>
+      <button id="leave-btn" class="link">離開</button>
+    </footer>
+  </main>
+
+  <div id="offline" class="offline" hidden>連線中斷，重新連線中…</div>
+
+  <script src="vendor/peerjs.min.js"></script>
+  <script src="play.js"></script>
+</body>
+</html>

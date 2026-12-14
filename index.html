@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>猜歌名派對・主機</title>
+  <link rel="stylesheet" href="common.css">
+  <link rel="stylesheet" href="host.css">
+</head>
+<body>
+  <div id="app">
+    <!-- 大廳 -->
+    <section id="lobby" class="screen">
+      <header class="lobby-head">
+        <div class="brand">
+          <span class="brand-mark" aria-hidden="true"></span>
+          <h1>猜歌名派對</h1>
+        </div>
+        <p class="tagline">聽前奏、搶按鈕、說出歌名</p>
+      </header>
+
+      <div class="lobby-grid">
+        <div class="setup">
+          <h2 class="label">選擇曲風</h2>
+          <div id="genres" class="genres" role="radiogroup" aria-label="曲風"></div>
+          <div class="mine">
+            <span>想用自己的歌？檔名取成「歌手 - 歌名.mp3」</span>
+            <label class="btn-ghost">選擇音樂資料夾<input id="pick-folder" type="file" webkitdirectory multiple hidden></label>
+            <label class="btn-ghost">選擇音樂檔<input id="pick-files" type="file" accept="audio/*,.mp3,.m4a,.wav,.ogg,.flac" multiple hidden></label>
+          </div>
+
+          <div class="options">
+            <div class="opt">
+              <h2 class="label">題數</h2>
+              <div class="seg" data-key="rounds">
+                <button data-v="5">5</button><button data-v="10">10</button><button data-v="15">15</button><button data-v="20">20</button>
+              </div>
+            </div>
+            <div class="opt">
+              <h2 class="label">每題播放</h2>
+              <div class="seg" data-key="clipSeconds">
+                <button data-v="10">10 秒</button><button data-v="15">15 秒</button><button data-v="20">20 秒</button><button data-v="30">30 秒</button>
+              </div>
+            </div>
+            <div class="opt">
+              <h2 class="label">作答方式</h2>
+              <div class="seg" data-key="mode">
+                <button data-v="choice">手機四選一</button><button data-v="judge">口頭回答・主持人判定</button>
+              </div>
+            </div>
+          </div>
+          <p id="lobby-error" class="error" role="alert" hidden></p>
+        </div>
+
+        <aside class="join">
+          <div id="qr-card" class="qr-card dim">
+            <img id="qr" alt="加入遊戲的 QR Code">
+          </div>
+          <p id="net-status" class="net-status" data-s="connecting">連線中…</p>
+          <p class="join-hint">手機掃描加入・房間代碼 <b id="room-code" class="room-code"></b></p>
+          <p id="join-url" class="join-url"></p>
+          <div class="players-head">
+            <h2 class="label">玩家</h2>
+            <span id="player-count" class="count">0 人</span>
+          </div>
+          <ul id="lobby-players" class="lobby-players"></ul>
+          <button id="start-btn" class="btn-primary" disabled>等待玩家加入</button>
+        </aside>
+      </div>
+    </section>
+
+    <!-- 準備中 -->
+    <section id="loading" class="screen center">
+      <div class="vinyl spin" aria-hidden="true"><div class="vinyl-label"></div></div>
+      <p class="big-msg">正在挑選歌曲…</p>
+    </section>
+
+    <!-- 遊戲中 -->
+    <section id="stage" class="screen">
+      <header class="stage-head">
+        <div class="round-info"><span class="label">第</span> <b id="round-no">1</b> <span class="label">/ <span id="round-total">10</span> 題</span></div>
+        <div id="genre-chip" class="genre-chip"></div>
+        <div class="stage-actions">
+          <button id="skip-btn" class="btn-ghost" title="快捷鍵 S">跳過</button>
+          <button id="end-btn" class="btn-ghost">結束遊戲</button>
+        </div>
+      </header>
+
+      <div class="stage-main">
+        <div class="deck">
+          <div id="countdown" class="countdown" hidden></div>
+          <div id="record" class="vinyl" aria-hidden="true">
+            <div class="vinyl-label"></div>
+          </div>
+          <div id="eq" class="eq" aria-hidden="true">
+            <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+          </div>
+          <p id="stage-msg" class="stage-msg">準備好了嗎？</p>
+          <div class="timebar"><div id="timebar-fill"></div></div>
+        </div>
+
+        <!-- 搶答覆蓋層 -->
+        <div id="buzz-overlay" class="buzz-overlay" hidden>
+          <p class="buzz-kicker">搶答成功</p>
+          <p id="buzz-name" class="buzz-name"></p>
+          <p id="buzz-sub" class="buzz-sub"></p>
+          <div id="answer-ring" class="answer-ring"><span id="answer-sec">10</span></div>
+          <div id="judge-btns" class="judge-btns" hidden>
+            <button id="judge-yes" class="btn-yes">答對 <kbd>Y</kbd></button>
+            <button id="judge-no" class="btn-no">答錯 <kbd>N</kbd></button>
+          </div>
+          <p id="buzz-result" class="buzz-result" hidden></p>
+        </div>
+
+        <!-- 公布答案 -->
+        <div id="reveal" class="reveal" hidden>
+          <div class="reveal-art"><img id="reveal-art" alt=""><div id="reveal-art-ph" class="art-ph" aria-hidden="true">♪</div></div>
+          <div class="reveal-text">
+            <p id="reveal-who" class="reveal-who"></p>
+            <h2 id="reveal-title" class="reveal-title"></h2>
+            <p id="reveal-artist" class="reveal-artist"></p>
+            <button id="next-btn" class="btn-primary">下一題 <span id="next-sec"></span></button>
+          </div>
+        </div>
+      </div>
+
+      <ol id="scorebar" class="scorebar"></ol>
+    </section>
+
+    <!-- 結算 -->
+    <section id="gameover" class="screen center">
+      <p class="label">最終排名</p>
+      <h1 class="final-title">恭喜 <span id="champion"></span></h1>
+      <ol id="final-list" class="final-list"></ol>
+      <div class="final-actions">
+        <button id="again-btn" class="btn-primary">同一批玩家再玩一局</button>
+      </div>
+    </section>
+  </div>
+
+  <p id="toast" class="toast" hidden></p>
+  <div id="unlock" class="unlock" hidden>
+    <button id="unlock-btn" class="btn-primary">點一下啟用聲音</button>
+  </div>
+
+  <audio id="player" preload="auto"></audio>
+  <audio id="preloader" preload="auto" muted></audio>
+
+  <script src="vendor/peerjs.min.js"></script>
+  <script src="vendor/qrcode.js"></script>
+  <script src="songs.js"></script>
+  <script src="game.js"></script>
+  <script src="host.js"></script>
+</body>
+</html>

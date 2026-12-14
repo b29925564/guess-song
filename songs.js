@@ -1,0 +1,180 @@
+// 歌曲來源（全部在主機瀏覽器裡執行）：
+// 1. 內建曲風：iTunes Search API 的 30 秒官方試聽片段（JSONP，不需要伺服器）
+// 2. 我的音樂：主機從電腦選一個資料夾或多個音樂檔，檔名「歌手 - 歌名.mp3」
+window.Songs = (() => {
+  const GENRES = {
+    mandopop: { name: '華語流行', desc: '周杰倫、五月天、鄧紫棋…', color: '#ff5a5f',
+      artists: ['周杰倫', '五月天', '林俊傑', '蔡依林', '鄧紫棋', '田馥甄', '陳奕迅', '孫燕姿',
+        '王力宏', '張惠妹', '告五人', '盧廣仲', '李榮浩', '楊丞琳', '蕭敬騰', '徐佳瑩', '韋禮安', '周興哲'] },
+    classic: { name: '華語經典', desc: '鄧麗君、張學友、王菲…', color: '#f4a261',
+      artists: ['鄧麗君', '張學友', '劉德華', '王菲', '張雨生', '齊秦', '李宗盛', '周華健',
+        '任賢齊', '梁靜茹', '伍佰', '張信哲', '莫文蔚', '劉若英', '陶喆', '梁詠琪'] },
+    taigi: { name: '台語歌', desc: '江蕙、伍佰、茄子蛋…', color: '#e9c46a',
+      artists: ['江蕙', '伍佰', '茄子蛋', '蕭煌奇', '黃乙玲', '陳雷', '施文彬', '蔡秋鳳', '陳盈潔', '葉啟田', '詹雅雯', '洪榮宏'] },
+    kpop: { name: 'K-POP', desc: 'BTS、BLACKPINK、TWICE…', color: '#ff7eb6',
+      artists: ['BTS', 'BLACKPINK', 'TWICE', 'NewJeans', 'IVE', 'aespa', 'SEVENTEEN', 'Stray Kids',
+        'LE SSERAFIM', 'BIGBANG', 'IU', 'Red Velvet', 'EXO', 'ITZY'] },
+    jpop: { name: '日語流行', desc: 'YOASOBI、米津玄師、Ado…', color: '#9b8cff',
+      artists: ['YOASOBI', '米津玄師', 'Official髭男dism', 'King Gnu', 'Ado', 'あいみょん',
+        'Mrs. GREEN APPLE', 'LiSA', 'back number', '優里', 'Aimer', 'RADWIMPS'] },
+    western: { name: '西洋流行', desc: 'Taylor Swift、Bruno Mars…', color: '#4cc9f0',
+      artists: ['Taylor Swift', 'Ed Sheeran', 'Bruno Mars', 'Ariana Grande', 'Billie Eilish', 'The Weeknd',
+        'Dua Lipa', 'Justin Bieber', 'Maroon 5', 'Lady Gaga', 'Olivia Rodrigo', 'Harry Styles', 'Adele', 'Katy Perry'] },
+    rock: { name: '搖滾樂團', desc: 'Coldplay、Queen、Linkin Park…', color: '#52b788',
+      artists: ['Coldplay', 'Queen', 'Linkin Park', 'Imagine Dragons', 'OneRepublic', 'Green Day',
+        'Bon Jovi', 'The Beatles', 'Oasis', 'Nirvana', "Guns N' Roses", 'The Killers'] },
+    mix: { name: '大混戰', desc: '所有曲風隨機混合', color: '#ffffff', artists: null },
+  };
+  const BUILTIN_IDS = Object.keys(GENRES).filter((id) => id !== 'mix');
+  const AUDIO_EXT = /\.(mp3|m4a|aac|ogg|oga|wav|flac|webm|opus)$/i;
+
+  let localSongs = []; // 主機選的音樂檔
+
+  function shuffle(arr) {
+    const a = arr.slice();
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  }
+
+  function cleanTitle(title) {
+    return String(title)
+      .replace(/\s*[\(\[（【][^)\]）】]*(feat|ft\.|with|remaster|live|version|ver\.|edit|mix|from|電視劇|電影|主題曲|片尾曲|插曲|\bop\b|\bed\b)[^)\]）】]*[\)\]）】]/gi, '')
+      .replace(/\s+-\s+(remaster|live|single|radio|.*version|.*edit).*$/i, '')
+      .trim() || String(title).trim();
+  }
+  const normKey = (s) => cleanTitle(s).toLowerCase().replace(/[\s\-_'’"“”.,!?！？、，。:：]/g, '');
+  const normArtist = (s) => String(s).toLowerCase().replace(/[\s'’.]/g, '');
+
+  // ---------- iTunes（JSONP：靜態網頁也能用） ----------
+  const cache = new Map();
+  let cbSeq = 0;
+  function jsonp(url, timeout = 9000) {
+    return new Promise((resolve, reject) => {
+      const name = `__itunes_cb_${Date.now()}_${cbSeq++}`;
+      const s = document.createElement('script');
+      const done = (err, data) => {
+        clearTimeout(timer);
+        delete window[name];
+        s.remove();
+        err ? reject(err) : resolve(data);
+      };
+      const timer = setTimeout(() => done(new Error('連線逾時')), timeout);
+      window[name] = (data) => done(null, data);
+      s.onerror = () => done(new Error('無法連線'));
+      s.src = `${url}&callback=${name}`;
+      document.head.appendChild(s);
+    });
+  }
+
+  async function searchItunes(artist) {
+    if (cache.has(artist)) return cache.get(artist);
+    const url = `https://itunes.apple.com/search?term=${encodeURIComponent(artist)}&country=TW&media=music&entity=song&limit=40`;
+    const data = await jsonp(url);
+    const all = (data.results || []).filter((r) => r.previewUrl && r.trackName && r.kind === 'song');
+    const want = normArtist(artist);
+    let matched = all.filter((r) => normArtist(r.artistName).includes(want));
+    if (matched.length < 3) matched = all;
+    const songs = matched.map((r) => ({
+      title: r.trackName,
+      answer: cleanTitle(r.trackName),
+      artist: r.artistName,
+      artwork: (r.artworkUrl100 || '').replace(/100x100bb/, '600x600bb'),
+      audioUrl: r.previewUrl,
+      startFraction: 0,
+    }));
+    cache.set(artist, songs);
+    return songs;
+  }
+
+  // ---------- 我的音樂 ----------
+  function setLocalFiles(fileList) {
+    localSongs.forEach((s) => URL.revokeObjectURL(s.audioUrl));
+    localSongs = [...fileList]
+      .filter((f) => AUDIO_EXT.test(f.name) || (f.type || '').startsWith('audio/'))
+      .map((f) => {
+        const base = f.name.replace(/\.[^.]+$/, '');
+        const m = base.match(/^(.+?)\s+-\s+(.+)$/);
+        const title = (m ? m[2] : base).trim();
+        return {
+          title,
+          answer: cleanTitle(title),
+          artist: m ? m[1].trim() : '',
+          artwork: '',
+          audioUrl: URL.createObjectURL(f),
+          startFraction: 0.15 + Math.random() * 0.25, // 整首歌從 15%~40% 處開始
+        };
+      });
+    return localSongs.length;
+  }
+
+  function listGenres() {
+    const list = Object.entries(GENRES).map(([id, g]) => ({ id, name: g.name, desc: g.desc, color: g.color }));
+    if (localSongs.length) list.push({ id: 'local', name: '我的音樂', desc: `自己選的 ${localSongs.length} 首`, color: '#c9c3b6' });
+    return list;
+  }
+
+  function dedupe(songs) {
+    const seen = new Set();
+    return songs.filter((s) => {
+      const k = normKey(s.answer);
+      if (!k || seen.has(k)) return false;
+      seen.add(k);
+      return true;
+    });
+  }
+
+  function interleaveByArtist(songs) {
+    const groups = new Map();
+    for (const s of shuffle(songs)) {
+      const k = normArtist(s.artist);
+      if (!groups.has(k)) groups.set(k, []);
+      groups.get(k).push(s);
+    }
+    const lists = shuffle([...groups.values()]);
+    const out = [];
+    let added = true;
+    while (added) {
+      added = false;
+      for (const l of lists) if (l.length) { out.push(l.shift()); added = true; }
+    }
+    return out;
+  }
+
+  async function buildGame(genreId, roundCount) {
+    let pool = [];
+    let warning = '';
+    if (genreId === 'local') {
+      pool = localSongs.slice();
+    } else {
+      if (!GENRES[genreId]) throw new Error('未知的曲風');
+      const ids = genreId === 'mix' ? BUILTIN_IDS : [genreId];
+      let artists = shuffle(ids.flatMap((id) => GENRES[id].artists));
+      artists = artists.slice(0, Math.min(artists.length, Math.max(6, Math.ceil(roundCount / 2) + 2)));
+      const results = await Promise.allSettled(artists.map(searchItunes));
+      const ok = results.filter((r) => r.status === 'fulfilled');
+      if (!ok.length) {
+        throw new Error('無法從 iTunes 取得歌曲。請確認這台電腦有連上網路，或改用「選擇我的音樂」放自己的歌。');
+      }
+      pool = ok.flatMap((r) => r.value.slice(0, 8));
+    }
+    pool = dedupe(pool);
+    if (pool.length < 4) throw new Error(`歌曲太少（${pool.length} 首），至少需要 4 首不同的歌。`);
+
+    const picked = interleaveByArtist(pool).slice(0, roundCount);
+    if (picked.length < roundCount) warning = `歌曲數量不足，本局只有 ${picked.length} 題。`;
+
+    const rounds = picked.map((song) => {
+      const others = shuffle(pool.filter((s) => normKey(s.answer) !== normKey(song.answer)));
+      const same = others.filter((s) => normArtist(s.artist) === normArtist(song.artist)).slice(0, 1);
+      const distract = [...same, ...others.filter((s) => !same.includes(s))].slice(0, 3);
+      const choices = shuffle([song.answer, ...distract.map((s) => s.answer)]);
+      return { ...song, choices, correctIndex: choices.indexOf(song.answer) };
+    });
+    return { rounds, warning };
+  }
+
+  return { listGenres, buildGame, setLocalFiles };
+})();
