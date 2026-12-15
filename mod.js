@@ -173,7 +173,7 @@
     const extras = [st.hint === 'on' ? '播到一半顯示歌手' : '', st.autoNext === 'on' ? '自動下一題' : ''].filter(Boolean);
     $('set-sum').textContent = [`${st.rounds} 題`, `每題 ${st.clipSeconds} 秒`, { hook: '播精華段落', start: '從頭播', random: '隨機段落' }[st.clipFrom] || '', how, ...extras].join('，');
     $('players').innerHTML = ps.length
-      ? ps.map((p) => `<li style="--c:${p.color}"><span class="dot" aria-hidden="true"></span><span class="p-name">${esc(p.name)}</span><button class="btn-ghost" data-kick="${esc(p.id)}" data-name="${esc(p.name)}" aria-label="把 ${esc(p.name)} 移出遊戲">移出</button></li>`).join('')
+      ? ps.map((p, i) => `<li class="pcap" style="--c:${p.color};--d:${-i * 1.3}s"><span class="p-name">${esc(p.name)}</span><button class="btn-ghost" data-kick="${esc(p.id)}" data-name="${esc(p.name)}" aria-label="把 ${esc(p.name)} 移出遊戲">移出</button></li>`).join('')
       : '<li class="empty">還沒有人加入</li>';
     $('l-error').hidden = !s.error;
     $('l-error').textContent = s.error;
@@ -182,9 +182,9 @@
   function renderScores(listEl, s, final = false) {
     const locked = new Set(s.lockedOut || []);
     const rank = (p) => 1 + s.players.filter((q) => q.score > p.score || (q.score === p.score && q.correct > p.correct)).length;
-    listEl.innerHTML = s.players.map((p) => {
+    listEl.innerHTML = s.players.map((p, i) => {
       const tag = !p.connected ? '離線' : !final && locked.has(p.id) ? `${icon('x')}這題已答錯` : '';
-      return `<li style="--c:${p.color}"><span class="pos">第 ${rank(p)}</span><span class="dot" aria-hidden="true"></span><span class="p-name">${esc(p.name)}</span>${tag ? `<span class="tag">${tag}</span>` : ''}<span class="score">${fmt(p.score)} 分</span></li>`;
+      return `<li class="pcap" style="--c:${p.color};--d:${-i * 1.3}s"><span class="pos">第 ${rank(p)}</span><span class="p-name">${esc(p.name)}</span>${tag ? `<span class="tag">${tag}</span>` : ''}<span class="score">${fmt(p.score)} 分</span></li>`;
     }).join('');
   }
 

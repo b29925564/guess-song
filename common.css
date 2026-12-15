@@ -330,3 +330,29 @@ html.lg-on .artist-window.lg { background: transparent; border-color: transparen
 .artist-window .aw-text { font-family: var(--display); font-weight: 900; letter-spacing: 0.04em; color: var(--text); text-shadow: 0 1px 2px rgba(0, 0, 0, 0.55); }
 html:not(.lg-on) .artist-window.beat { animation: aw-beat 900ms var(--ease-out); }
 @keyframes aw-beat { 0% { scale: 1.12; } 30% { scale: 0.98; } 55% { scale: 1.02; } 100% { scale: 1; } }
+
+/* ---------- 個人名牌（玩家色的流光膠囊） ----------
+   畫面上所有代表某位玩家的地方（大廳玩家、分數列、搶答、誰答對、排行榜、結算、主持人手機、玩家自己的名字）都用這個樣子：
+   卡片底、M PLUS 2 Black 字、外框是玩家色，一道白光沿著外框繞（5.5 秒一圈）。
+   外框只用純玩家色和白光，不混黑，看起來才乾淨。--pc-w 是框的粗細，--d 讓每個人的光錯開。
+   減少動態效果時光停住；增加對比時改成實心玩家色外框；淺色模式把玩家色壓深，外框對背景才有 3:1 */
+@property --pc-a { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
+.pcap {
+  --pc: var(--c);
+  position: relative; background: var(--card); border-radius: var(--r-tile); color: var(--text);
+  font-family: var(--display); font-weight: 900; letter-spacing: 0.02em;
+}
+.pcap::before {
+  content: ""; position: absolute; inset: 0; border-radius: inherit; padding: var(--pc-w, 3px); pointer-events: none;
+  filter: drop-shadow(0 0 3px var(--pc));
+  background: conic-gradient(from var(--pc-a), #fff 0deg, color-mix(in oklab, var(--pc), white 55%) 26deg, var(--pc) 57deg,
+    var(--pc) 303deg, color-mix(in oklab, var(--pc), white 55%) 334deg, #fff 360deg);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor; mask-composite: exclude;
+  animation: pc-flow 5.5s linear infinite; animation-delay: var(--d, 0s);
+}
+@keyframes pc-flow { to { --pc-a: 360deg; } }
+@media (prefers-reduced-motion: reduce) { .pcap::before { animation: none; } }
+html.rm .pcap::before { animation: none; }
+[data-theme="light"] .pcap { --pc: color-mix(in oklab, var(--c), black 38%); }
+@media (prefers-contrast: more) { .pcap::before { background: var(--pc); filter: none; animation: none; } }

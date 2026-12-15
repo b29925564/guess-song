@@ -11,27 +11,26 @@ body { --hit: 2.3rem; min-height: 100dvh; }
 @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
 
 /* ---------- 大廳 ---------- */
-/* 工具列：名稱｜設定（一組）｜全螢幕、開始遊戲。兩組之間用較大的空白分開 */
-.lobby-head { display: flex; flex-wrap: wrap; align-items: center; gap: 0.8rem 2rem; }
+/* 工具列：設定（一組）｜自選音樂（一組）｜全螢幕、開始遊戲。組和組之間用較大的空白分開。
+   和下面的兩欄用同一個格線：設定靠曲風左緣、自選音樂靠曲風右緣、開始遊戲靠加入區右緣 */
+.lobby-head { display: grid; grid-template-columns: minmax(0, 1fr) minmax(14rem, 17rem); align-items: center; gap: 0.8rem 2rem; }
+.head-main { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.8rem 2rem; min-width: 0; }
 .lobby-head h1 { font-family: var(--display); font-size: 2rem; font-weight: 900; line-height: 1.2; margin-inline-end: auto; white-space: nowrap; }
 .star { color: var(--text); margin-inline-end: 0.3em; }   /* 星星不帶色調：有玻璃時是透明玻璃星星，沒有時是白色圖示 */
 #start-btn { font-size: 1rem; padding-inline: 1.8em; }
 .head-tools, .head-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; }
-.head-actions { margin-inline-start: auto; }   /* 沒有顯示名稱：設定那組靠左，「全螢幕、開始遊戲」靠右 */
+.head-actions { justify-content: flex-end; }
 
-/* 大廳剛好一個畫面高，不用捲動。兩欄：上面一列是兩欄的標題（對齊在同一條線），下面是內容 */
+/* 大廳剛好一個畫面高，不用捲動。兩欄：左邊曲風、右邊加入遊戲（兩欄的標題只給螢幕閱讀器） */
 #lobby.active { height: 100dvh; }
 .lobby-grid {
   flex: 1; min-height: 0; display: grid; gap: 0.8rem 2rem;
   grid-template-columns: minmax(0, 1fr) minmax(14rem, 17rem);
-  grid-template-rows: auto minmax(0, 1fr);
-  grid-template-areas: "ghead jhead" "gbody join";
+  grid-template-rows: minmax(0, 1fr);
+  grid-template-areas: "gbody join";
 }
-.genre-head { grid-area: ghead; }
-.join-head { grid-area: jhead; }
 .genre-body { grid-area: gbody; min-height: 0; display: flex; flex-direction: column; gap: 0.6rem; }
 .join { grid-area: join; }
-.sec-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.6rem 1rem; min-height: var(--hit); }
 .mine-actions { display: flex; flex-wrap: wrap; gap: 0.6rem; }
 .mine-status { font-size: 0.8rem; font-weight: 700; }
 .mine-status:empty { display: none; }
@@ -91,26 +90,26 @@ kbd { font-size: 0.8rem; } /* 電視上按鍵標示也不小於最小字級 */
 .key-btn[aria-pressed="true"] { border-color: var(--accent-line); }
 .seg button { min-height: 2rem; min-width: var(--hit); padding: 0.2em 0.8em; font-size: 0.85rem; }
 
-.join { display: flex; flex-direction: column; gap: 0.5rem; min-height: 0; background: var(--card); border: 2px solid var(--line); border-radius: var(--r-card); padding: 1rem; }
-.players-head { padding-top: 0.5rem; border-top: 2px solid var(--line); }
-.qr-card { background: #fff; border-radius: var(--radius); padding: 0.5rem; width: min(100%, 11rem, 24dvh); flex: none; aspect-ratio: 1; align-self: center; transition: opacity 300ms; }
+.join { display: flex; flex-direction: column; gap: 1.1rem; min-height: 0; background: var(--card); border: 2px solid var(--line); border-radius: var(--r-card); padding: 1.1rem; }
+/* QR Code 這組吃掉剩下的高度，QR Code 跟著縮放（最大 12.5rem）；玩家那組固定高度，名牌永遠完整 */
+.qr-group { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.5rem; }
+.qr-card { background: #fff; border-radius: var(--r-tile); padding: 0.55rem; flex: 0 1 auto; min-height: 0; height: 100%; max-height: 12.5rem; max-width: 100%; aspect-ratio: 1; transition: opacity 300ms; }
 .qr-card img { width: 100%; height: 100%; display: block; image-rendering: pixelated; }
 .qr-card.dim { opacity: 0.25; }
-.net-status { text-align: center; font-size: 0.8rem; font-weight: 700; color: var(--muted); }
+.net-status { display: inline-flex; align-items: center; gap: 0.3rem; text-align: center; font-size: 0.85rem; font-weight: 700; color: var(--muted); }
 .net-status[data-s="online"] { color: var(--good); }
 .net-status[data-s="error"] { color: var(--bad); }
+.players-group { flex: none; display: flex; flex-direction: column; gap: 0.5rem; min-height: 0; }
 .players-head { display: flex; justify-content: space-between; align-items: baseline; }
-.count { font-weight: 700; font-size: 0.85rem; }
-.lobby-players { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; align-content: flex-start; gap: 0.5rem; flex: 1; min-height: 0; overflow-y: auto; }
-.lobby-players li {
-  display: inline-flex; align-items: center; gap: 0.35rem;
-  padding-inline: 0.7rem 0.15rem; border-radius: var(--r-pill); background: var(--card); border: 2px solid var(--line);
-  font-weight: 700; font-size: 0.85rem; animation: fadeIn 300ms ease-out;
-}
-.lobby-players li button { min-width: var(--hit); min-height: var(--hit); border-radius: 50%; color: var(--muted); display: inline-grid; place-items: center; }
+.players-head .label { font-size: 0.85rem; color: var(--text); }
+.count { font-weight: 700; font-size: 0.85rem; color: var(--muted); }
+/* 玩家名牌：兩欄、每格一顆按鈕高，10 格（人數上限）；沒人的位子是虛線框 */
+.lobby-players { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: minmax(var(--hit), auto); gap: 0.45rem; }
+.lobby-players li.pcap { --pc-w: 0.12rem; display: flex; align-items: center; min-width: 0; padding-inline-start: 0.75rem; font-size: 0.95rem; animation: fadeIn 300ms ease-out; }
+.lobby-players .p-name { flex: 1; min-width: 0; overflow-wrap: anywhere; line-height: 1.15; }
+.lobby-players li button { flex: none; width: var(--hit); min-height: var(--hit); align-self: stretch; border-radius: var(--r-tile); color: var(--muted); display: grid; place-items: center; font-size: 0.85rem; }
 .lobby-players li button:hover { background: var(--surface-2); color: var(--text); }
-.lobby-players .empty { background: none; border: 0; padding: 0; color: var(--muted); font-weight: 400; display: block; }
-.dot { display: inline-block; width: 0.65rem; height: 0.65rem; border-radius: 50%; background: var(--c); box-shadow: 0 0 0 2px var(--bg); flex: none; }
+.lobby-players .slot { border-radius: var(--r-tile); border: 2px dashed color-mix(in srgb, var(--line) 45%, transparent); }
 
 /* ---------- 黑膠（內容層的插圖，可以帶品牌色） ---------- */
 .vinyl {
@@ -147,17 +146,17 @@ kbd { font-size: 0.8rem; } /* 電視上按鍵標示也不小於最小字級 */
 
 .scorebar { list-style: none; margin: 0; padding: 0; display: flex; gap: 0.5rem; flex-wrap: wrap; justify-content: center; }
 .scorebar li {
-  display: flex; flex-wrap: wrap; align-items: center; gap: 0.1rem 0.5rem; min-width: 7rem; max-width: 100%;
-  padding: 0.35rem 0.8rem; border-radius: var(--r-tile); background: var(--card);
-  border: 2px solid var(--line); border-block-end: 0.3rem solid var(--c);
+  --pc-w: 0.12rem;
+  display: flex; flex-wrap: wrap; align-items: center; gap: 0.1rem 0.5rem; min-width: 8rem; max-width: 100%; min-height: 2.6rem;
+  padding: 0.35rem 0.9rem;
 }
 .scorebar li.locked, .scorebar li.offline { opacity: 0.6; }
 .scorebar li.bump { animation: bump 600ms var(--ease-out); }
 @keyframes bump { 30% { transform: translateY(-0.3rem); } }
-.scorebar .rank { color: var(--muted); font-weight: 700; font-size: 0.8rem; }
-.scorebar .name { font-weight: 700; font-size: 0.9rem; flex: 1 1 auto; min-width: 2.5em; overflow-wrap: anywhere; }
-.scorebar .score { font-weight: 700; font-size: 1.1rem; }
-.scorebar .tag { flex-basis: 100%; font-size: 0.8rem; font-weight: 700; color: var(--muted); }
+.scorebar .rank { color: var(--muted); font-size: 0.8rem; font-variant-numeric: tabular-nums; }
+.scorebar .name { font-size: 0.95rem; flex: 1 1 auto; min-width: 2.5em; overflow-wrap: anywhere; }
+.scorebar .score { font-size: 1.15rem; font-variant-numeric: tabular-nums; }
+.scorebar .tag { flex-basis: 100%; font-family: var(--font); letter-spacing: 0; font-size: 0.8rem; font-weight: 700; color: var(--muted); }
 
 .stage-main { position: relative; flex: 1; display: grid; place-items: center; min-height: 18rem; }
 .deck { display: flex; flex-direction: column; align-items: center; gap: 1rem; width: 100%; }
@@ -208,12 +207,12 @@ kbd { font-size: 0.8rem; } /* 電視上按鍵標示也不小於最小字級 */
   position: absolute; inset: 0; z-index: calc(var(--z-stage) + 1);
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.5rem; text-align: center;
   border-radius: var(--r-card); padding: 1rem;
-  background: color-mix(in srgb, var(--c) 18%, var(--bg));
-  border: 0.25rem solid var(--c);
+  background: var(--bg); --pc-w: 0.3rem;   /* 搶到的人的名牌放大成整塊：外框是他的玩家色流光 */
+  font-family: var(--font); letter-spacing: 0;
   animation: fadeIn 250ms ease-out;
 }
-.buzz-kicker { display: inline-flex; align-items: center; gap: 0.5rem; font-size: 1rem; font-weight: 700; }
-.buzz-name { font-size: 4rem; font-weight: 700; line-height: 1.2; overflow-wrap: anywhere; }
+.buzz-kicker { display: inline-flex; align-items: center; gap: 0.5rem; font-size: 1rem; font-weight: 700; color: var(--muted); }
+.buzz-name { font-family: var(--display); font-size: 4.4rem; font-weight: 900; letter-spacing: 0.02em; line-height: 1.15; overflow-wrap: anywhere; }
 .buzz-sub { font-size: 1.1rem; color: var(--muted); font-weight: 700; }
 .answer-ring {
   --p: 1;
@@ -237,7 +236,8 @@ kbd { font-size: 0.8rem; } /* 電視上按鍵標示也不小於最小字級 */
 .art-ph { position: absolute; inset: 0; display: grid; place-items: center; font-size: 5rem; color: var(--muted); }
 .reveal-text { flex: 0 1 26rem; display: flex; flex-direction: column; align-items: flex-start; gap: 0.5rem; min-width: 0; }
 .reveal-who { font-size: 1.1rem; font-weight: 700; padding: 0.2em 0.8em; border-radius: var(--r-pill); background: var(--card); border: 2px solid var(--line); }
-.reveal-who.win { background: var(--c); color: var(--on-color); border-color: transparent; }
+.reveal-who.win { --pc-w: 0.12rem; display: inline-flex; align-items: center; gap: 0.4rem; border: 0; border-radius: var(--r-tile); padding: 0.4em 1em; background: var(--card); }
+.reveal-who.win .ic { color: var(--good); }
 .reveal-title { margin-top: 0.2rem; font-family: var(--display); font-size: 2.6rem; line-height: 1.25; font-weight: 900; overflow-wrap: anywhere; }
 .reveal-artist { font-size: 1.3rem; color: var(--muted); margin-bottom: 0.8rem; }
 
@@ -247,14 +247,13 @@ kbd { font-size: 0.8rem; } /* 電視上按鍵標示也不小於最小字級 */
 .final-list { list-style: none; margin: 0; padding: 0; width: min(100%, 34rem); display: flex; flex-direction: column; gap: 0.5rem; }
 .final-list li {
   display: grid; grid-template-columns: max-content minmax(0, 1fr) auto auto; align-items: center; gap: 0.8rem;
-  padding: 0.6rem 1rem; border-radius: var(--radius); background: var(--surface); text-align: start;
-  border: 2px solid var(--line); border-inline-start: 0.4rem solid var(--c);
+  --pc-w: 0.14rem; min-height: 3.3rem; padding: 0.5rem 1.1rem; text-align: start;
 }
-.final-list .pos { font-weight: 700; font-size: 1.2rem; color: var(--muted); }
-.final-list .name { font-weight: 700; font-size: 1.1rem; overflow-wrap: anywhere; }
-.final-list .meta { color: var(--muted); font-size: 0.8rem; }
-.final-list .score { font-weight: 700; font-size: 1.3rem; }
-.final-list .pos { white-space: nowrap; min-width: 2.2rem; }
+.final-list .pos { font-size: 1.25rem; color: var(--muted); }
+.final-list .name { font-size: 1.2rem; overflow-wrap: anywhere; }
+.final-list .meta { font-family: var(--font); font-weight: 400; letter-spacing: 0; color: var(--muted); font-size: 0.8rem; }
+.final-list .score { font-size: 1.4rem; font-variant-numeric: tabular-nums; }
+.final-list .pos { white-space: nowrap; min-width: 3.6rem; }
 .final-list .pos small { font-size: 0.8rem; }
 
 .unlock { position: fixed; inset: 0; background: var(--scrim); display: grid; place-items: center; z-index: var(--z-unlock); }
@@ -306,20 +305,31 @@ body.has-pad .screen { padding-bottom: 4rem; }
   .head-tools { gap: 0.4rem; }
   .head-actions { gap: 0.4rem; }
   #start-btn { padding-inline: 1em; }
-  .lobby-grid { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto minmax(0, 1fr); grid-template-areas: "join" "ghead" "gbody"; gap: 0.6rem; }
-  .join-head { display: none; }   /* 加入區本身就很明顯；標題仍由 aria-labelledby 提供給螢幕閱讀器 */
-  .join { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 0.3rem 0.9rem; padding: 0.8rem; }
-  .join > * { grid-column: 2; }
-  .qr-card { grid-column: 1; grid-row: 1 / span 3; width: 6.5rem; }
-  .net-status { text-align: start; }
-  .lobby-players { max-height: 4.6rem; }
+  /* 窄：工具列不再對齊兩欄，改成一般的換行列（設定和開始遊戲在前，自選音樂換到下一行） */
+  .lobby-head { display: flex; flex-wrap: wrap; gap: 0.6rem 1.2rem; }
+  .head-main { display: contents; }
+  .head-actions { margin-inline-start: auto; }
+  .mine-actions { order: 4; gap: 0.4rem; }
+  .lobby-grid { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); grid-template-areas: "join" "gbody"; gap: 0.6rem; }
   .mine-actions { gap: 0.4rem; }
   .genres { gap: 0.4rem; grid-auto-rows: minmax(2.6rem, auto); }
   .genre { min-height: 2.6rem; padding: 0.5rem 0.7rem; }
 }
+/* 小加入區（窄的畫面）：QR Code 在左，右邊是連線狀態和玩家名牌；名牌改成一行排不下就換行，不放空位 */
+@media (max-width: 44rem) and (min-height: 30.01rem), (max-width: 64rem) and (min-height: 50rem) {
+  .join { display: grid; grid-template-columns: auto minmax(0, 1fr); align-content: center; align-items: center; gap: 0.3rem 0.9rem; padding: 0.8rem; }
+  .qr-group, .players-group { display: contents; }
+  .net-status, .players-head, .lobby-players { grid-column: 2; }
+  .qr-card { grid-column: 1; grid-row: 1 / span 3; width: 6.5rem; height: auto; max-height: none; }
+  .net-status { justify-self: start; text-align: start; }
+  .lobby-players { display: flex; flex-wrap: wrap; align-content: flex-start; gap: 0.4rem; max-height: 4.6rem; overflow-y: auto; padding: 3px; }
+  .lobby-players li.pcap { font-size: 0.85rem; }
+  .lobby-players .slot { display: none; }
+}
 /* 手機直拿寬度放不下一整行：名稱和「全螢幕、開始遊戲」留在第一行，設定那組自己一行（換行剛好落在兩組之間） */
 @media (max-width: 30rem) {
   .head-tools { order: 3; }
+  .mine-actions { order: 4; }
 }
 /* 平板直拿：一欄，但空間大，曲風名稱和 QR Code 用正常大小 */
 @media (min-width: 44.01rem) and (max-width: 64rem) and (min-height: 50rem) {
@@ -339,10 +349,13 @@ body.has-pad .screen { padding-bottom: 4rem; }
   .genres { grid-template-columns: repeat(auto-fill, minmax(6.4rem, 1fr)); gap: 0.4rem; grid-auto-rows: minmax(2.4rem, auto); }
   .genre { min-height: 2.4rem; padding: 0.3rem 0.6rem; justify-content: center; }
   .genre-name { font-size: 0.95rem; }
-  .join { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 0.3rem 0.7rem; padding: 0.6rem; }
-  .join > * { grid-column: 2; }
-  .qr-card { grid-column: 1; grid-row: 1 / span 3; width: 5.5rem; }
-  .net-status { text-align: start; }
+  /* 矮：加入區維持直的（QR Code 在上、名牌在下），QR Code 吃剩下的高度；不放空位；人多時 QR Code 縮到最小 6rem 就不再縮，名牌在框裡捲動 */
+  .join { gap: 0.5rem; padding: 0.6rem; }
+  .qr-group { min-height: 6rem; }
+  .players-group { flex: 0 1 auto; }
+  .lobby-players { gap: 0.35rem; min-height: 0; overflow-y: auto; padding: 3px; }
+  .lobby-players li.pcap { font-size: 0.85rem; }
+  .lobby-players .slot { display: none; }
 }
 /* 只有觸控、沒有實體鍵盤的裝置用不到快捷鍵，偏好設定裡就不放 */
 @media (hover: none) and (pointer: coarse) {
@@ -350,8 +363,6 @@ body.has-pad .screen { padding-bottom: 4rem; }
 }
 /* 又窄又矮（320×568 這類）或非常矮：再省一點高度。「曲風」標題只給螢幕閱讀器 */
 @media (max-width: 44rem) and (max-height: 37rem), (max-height: 22rem) {
-  #genre-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-  .lobby-players .empty { display: none; }
   .qr-card { width: 5rem; }
   .join { gap: 0.2rem 0.7rem; }
 }
@@ -368,7 +379,6 @@ body.has-pad .screen { padding-bottom: 4rem; }
 @media (max-height: 22rem) {
   .lobby-grid { grid-template-columns: minmax(0, 1fr) 13rem; }
   .genres { grid-template-columns: repeat(auto-fill, minmax(5.6rem, 1fr)); }
-  .qr-card { width: 4.4rem; }
   .panel { max-height: 96dvh; }
   .panel .options { gap: 0.35rem 1rem; }
   .panel .opt { gap: 0.2rem; }
@@ -387,27 +397,9 @@ body.has-pad .screen { padding-bottom: 4rem; }
 .lb li {
   position: absolute; inset-inline: 0; top: 0; height: 3.1em; box-sizing: border-box;
   display: flex; align-items: center; gap: 0.5em; padding: 0 0.8em;
-  border-radius: var(--r-tile); background: var(--card); transform-origin: 50% 50%; will-change: transform;
-  font-family: var(--display); font-weight: 900; letter-spacing: 0.02em;
+  transform-origin: 50% 50%; will-change: transform;
 }
-@property --lb-a { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
-.lb li::before {
-  content: ''; position: absolute; inset: 0; border-radius: inherit; padding: 3px; pointer-events: none;
-  filter: drop-shadow(0 0 3px color-mix(in oklab, var(--c), white 40%));
-  --dim: color-mix(in oklab, var(--c), black 35%);
-  background: conic-gradient(from var(--lb-a),
-    #fff 0deg, color-mix(in oklab, var(--c), white 55%) 22deg, var(--c) 48deg, var(--dim) 78deg,
-    var(--dim) 102deg, var(--c) 132deg, color-mix(in oklab, var(--c), white 40%) 160deg,
-    color-mix(in oklab, var(--c), white 70%) 180deg, color-mix(in oklab, var(--c), white 40%) 200deg,
-    var(--c) 228deg, var(--dim) 258deg, var(--dim) 282deg, var(--c) 312deg,
-    color-mix(in oklab, var(--c), white 55%) 338deg, #fff 360deg);
-  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-  -webkit-mask-composite: xor; mask-composite: exclude;
-  animation: lb-flow 7s linear infinite; animation-delay: var(--d, 0s);
-}
-@keyframes lb-flow { to { --lb-a: 360deg; } }
-html.rm .lb li::before { animation: none; }
-@media (prefers-reduced-motion: reduce) { .lb li::before { animation: none; } }
+/* 外框流光用共用的個人名牌樣式（common.css 的 .pcap） */
 .lb li.up { z-index: 2; background: var(--surface); box-shadow: var(--shadow); transition: box-shadow 300ms; }
 .lb li.high { box-shadow: 0 1.8rem 3.2rem rgba(8, 3, 3, 0.65), 0 0.6rem 1.2rem rgba(8, 3, 3, 0.4); }
 .lb .rank { color: var(--muted); font-size: 1em; min-width: 1.2em; text-align: center; display: inline-block; font-variant-numeric: tabular-nums; }

@@ -37,9 +37,9 @@ body { --c: var(--accent); user-select: none; -webkit-user-select: none; touch-a
 }
 .menu-btn { justify-self: end; }
 .round-label { justify-self: end; color: var(--muted); font-size: 0.9rem; padding-inline-end: 0.55rem; }
-.me { display: flex; align-items: center; gap: 0.5rem; font-size: 1.05rem; min-width: 0; }
-.me b { overflow-wrap: anywhere; }
-.dot { width: 0.85rem; height: 0.85rem; border-radius: 50%; background: var(--c); flex: none; box-shadow: 0 0 0 2px var(--surface), 0 0 0 3px var(--line); }
+/* 自己的名牌（common.css 的 .pcap）：外框是自己的玩家色流光 */
+.me { --pc-w: 2.5px; justify-self: start; display: flex; align-items: center; min-width: 0; min-height: 2.6rem; padding: 0.3rem 0.9rem; font-size: 1.05rem; }
+.me b { font-weight: 900; overflow-wrap: anywhere; }
 .me-score { color: var(--muted); font-size: 0.9rem; }
 .me-score b { color: var(--text); font-size: 1.3rem; }
 .me-score .rank { margin-inline-end: 0.5rem; padding: 0.1em 0.6em; border-radius: var(--r-pill); background: var(--surface); border: 1px solid var(--line); }
@@ -66,7 +66,9 @@ body { --c: var(--accent); user-select: none; -webkit-user-select: none; touch-a
   display: grid; place-items: center;
 }
 .color-list button[aria-pressed="true"] { box-shadow: inset 0 0 0 2px rgba(12, 6, 6, 0.4), 0 0 0 3px var(--bg), 0 0 0 6px var(--text); }
-.color-list button:disabled { opacity: 0.35; }
+/* 別人選走的顏色：保留原本的顏色（變淡會看起來髒），上面打 ✕，按不下去 */
+.color-list button:disabled { opacity: 1; cursor: not-allowed; }
+.color-list button:disabled .ic { opacity: 0.8; }
 .rules-box { background: var(--card); border: 1px solid var(--line); border-radius: var(--r-card); }
 .rules-box summary { min-height: 2.75rem; display: flex; align-items: center; padding: 0 1rem; font-weight: 700; cursor: pointer; }
 .rules-box summary::after { content: ""; margin-inline-start: auto; color: var(--muted); } /* 箭頭圖示和轉動在 common.css */

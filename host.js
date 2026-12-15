@@ -6,6 +6,7 @@
   const esc = UI.esc;
   const fmt = UI.fmt;
   const icon = UI.icon;
+  const MAX_PLAYERS = 10; // 和 game.js 的人數上限一樣
   const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
   const newCode = () => Array.from({ length: 5 }, () => CODE_CHARS[Math.floor(Math.random() * CODE_CHARS.length)]).join('');
   let roomCode = '';
@@ -765,10 +766,10 @@
     ns.innerHTML = state.netStatus === 'online' ? `${icon('check')}已連線，可以加入` : esc(state.netStatus === 'error' ? state.netError : '連線中…');
     $('qr-card').classList.toggle('dim', state.netStatus !== 'online');
     const ps = state.players;
-    $('player-count').textContent = `${ps.length} 人`;
-    $('lobby-players').innerHTML = ps.length
-      ? ps.map((p) => `<li style="--c:${p.color}"><span class="dot" aria-hidden="true"></span>${esc(p.name)}<button data-kick="${esc(p.id)}" data-name="${esc(p.name)}" aria-label="把 ${esc(p.name)} 移出遊戲">${icon('x')}</button></li>`).join('')
-      : '<li class="empty">還沒有人加入</li>';
+    $('player-count').textContent = `${ps.length} / ${MAX_PLAYERS} 人`;
+    // 每位玩家一個名牌，沒人的位子用虛線框補滿到人數上限，一眼看出還能加幾個人
+    $('lobby-players').innerHTML = ps.map((p, i) => `<li class="pcap" style="--c:${p.color};--d:${-i * 1.3}s"><span class="p-name">${esc(p.name)}</span><button data-kick="${esc(p.id)}" data-name="${esc(p.name)}" aria-label="把 ${esc(p.name)} 移出遊戲">${icon('x')}</button></li>`).join('')
+      + '<li class="slot" aria-hidden="true"></li>'.repeat(Math.max(0, MAX_PLAYERS - ps.length));
     const btn = $('start-btn');
     btn.disabled = ps.length === 0;
     const err = $('lobby-error');
@@ -826,7 +827,7 @@
       const bump = prev !== undefined && p.score > prev;
       const tag = !p.connected ? '離線' : locked.has(p.id) ? `${icon('x')}這題已答錯` : '';
       const cls = [locked.has(p.id) ? 'locked' : '', p.connected ? '' : 'offline', bump ? 'bump' : ''].join(' ');
-      return `<li class="${cls}" style="--c:${p.color}"><span class="rank">第 ${i + 1}</span><span class="name">${esc(p.name)}</span><span class="score">${fmt(p.score)}</span>${tag ? `<span class="tag">${tag}</span>` : ''}</li>`;
+      return `<li class="pcap ${cls}" style="--c:${p.color};--d:${-i * 1.3}s"><span class="rank">第 ${i + 1}</span><span class="name">${esc(p.name)}</span><span class="score">${fmt(p.score)}</span>${tag ? `<span class="tag">${tag}</span>` : ''}</li>`;
     }).join('');
     prevScores = new Map(state.players.map((p) => [p.id, p.score]));
   }
@@ -904,7 +905,7 @@
       $('reveal-artist').textContent = r.artist || '';
       const who = $('reveal-who');
       if (r.winner) {
-        who.className = 'reveal-who win';
+        who.className = 'reveal-who win pcap';
         who.style.setProperty('--c', r.winner.color);
         const what = r.kind === 'both' ? '歌名和歌手都答對' : r.kind === 'title' ? '答對歌名' : r.kind === 'artist' ? '答對歌手' : '答對了';
         who.innerHTML = `${icon('check')}${esc(r.winner.name)} ${what}，加 ${fmt(r.points)} 分`;
@@ -1068,8 +1069,9 @@
         const p = byId.get(id);
         const was = animate ? before.get(id) : p.score;
         const li = document.createElement('li');
+        li.className = 'pcap';
         li.style.setProperty('--c', p.color);
-        li.style.setProperty('--d', `${-i * 1.7}s`);
+        li.style.setProperty('--d', `${-i * 1.3}s`);
         if (!p.connected) li.classList.add('offline');
         const gain = animate && id === w.id ? `<span class="gain">${icon('check')}+${fmt(p.score - was)}</span>` : '';
         li.innerHTML = `<span class="rank">${i + 1}</span><span class="name"></span>${gain}<span class="moved"></span><span class="score">${fmt(was)}</span>`;
@@ -1106,8 +1108,8 @@
     const rank = (p) => 1 + ps.filter((q) => q.score > p.score || (q.score === p.score && q.correct > p.correct)).length;
     const tops = ps.filter((p) => rank(p) === 1);
     $('champion').textContent = tops.length > 1 ? `${tops.map((p) => p.name).join('、')} 平手` : (tops[0] ? tops[0].name : '');
-    $('final-list').innerHTML = ps.map((p) => `
-      <li style="--c:${p.color}">
+    $('final-list').innerHTML = ps.map((p, i) => `
+      <li class="pcap" style="--c:${p.color};--d:${-i * 1.3}s">
         <span class="pos">${rank(p)}${rank(p) === 1 ? '<small> 冠軍</small>' : ''}</span><span class="name">${esc(p.name)}</span>
         <span class="meta">答對 ${p.correct} 題</span><span class="score">${fmt(p.score)} 分</span>
       </li>`).join('');

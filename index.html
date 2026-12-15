@@ -23,10 +23,20 @@
            控制都放在上方，不放在視窗最下面（HIG：macOS 視窗下緣可能被移到螢幕外） -->
       <header class="lobby-head">
         <h1 id="lobby-title" class="sr-only">猜歌名</h1><!-- 畫面上不顯示名稱和星星，標題只給螢幕閱讀器 -->
-        <div class="head-tools" role="group" aria-label="設定">
-          <button id="setup-btn" class="btn-ghost" type="button" aria-haspopup="dialog">遊戲設定</button>
-          <button id="prefs-btn" class="btn-ghost" type="button" aria-haspopup="dialog">偏好設定</button>
-          <button id="mod-btn" class="btn-ghost" type="button" aria-haspopup="dialog">用手機當主持人</button>
+        <!-- 左半邊和下面的曲風一樣寬：設定那組靠左（對齊曲風左緣），自選音樂那組靠右（對齊曲風右緣） -->
+        <div class="head-main">
+          <div class="head-tools" role="group" aria-label="設定">
+            <button id="setup-btn" class="btn-ghost" type="button" aria-haspopup="dialog">遊戲設定</button>
+            <button id="prefs-btn" class="btn-ghost" type="button" aria-haspopup="dialog">偏好設定</button>
+            <button id="mod-btn" class="btn-ghost" type="button" aria-haspopup="dialog">用手機當主持人</button>
+          </div>
+          <!-- 自選音樂：檔名取成「歌手 - 歌名.mp3」，只在這台電腦播放，不會上傳 -->
+          <div class="mine-actions" role="group" aria-label="自選音樂">
+            <button id="pick-folder-btn" class="btn-ghost" type="button">選擇音樂資料夾</button>
+            <button id="pick-files-btn" class="btn-ghost" type="button">選擇音樂檔</button>
+          </div>
+          <input id="pick-folder" type="file" webkitdirectory multiple hidden>
+          <input id="pick-files" type="file" accept="audio/*,.mp3,.m4a,.wav,.ogg,.flac" multiple hidden>
         </div>
         <div class="head-actions">
           <button id="fs-btn" class="btn-ghost fs-btn" type="button" hidden>全螢幕</button>
@@ -36,35 +46,30 @@
       <p id="lobby-error" class="error" role="alert" hidden></p>
       <p id="sum-who" class="sr-only" role="status"></p>
 
-      <!-- 兩欄：左邊曲風（最重要、放在前面），右邊加入遊戲。兩欄的標題列對齊在同一條線上 -->
+      <!-- 兩欄：左邊曲風（最重要、放在前面），右邊加入遊戲。兩欄的標題只給螢幕閱讀器，畫面上靠內容本身就看得懂 -->
       <div class="lobby-grid">
-        <div class="sec-head genre-head">
-          <h2 class="label" id="genre-label">曲風</h2>
-          <!-- 自選音樂：檔名取成「歌手 - 歌名.mp3」，只在這台電腦播放，不會上傳 -->
-          <div class="mine-actions">
-            <button id="pick-folder-btn" class="btn-ghost" type="button">選擇音樂資料夾</button>
-            <button id="pick-files-btn" class="btn-ghost" type="button">選擇音樂檔</button>
-          </div>
-          <input id="pick-folder" type="file" webkitdirectory multiple hidden>
-          <input id="pick-files" type="file" accept="audio/*,.mp3,.m4a,.wav,.ogg,.flac" multiple hidden>
-        </div>
-        <div class="sec-head join-head"><h2 id="join-title" class="label">加入遊戲</h2></div>
-
         <div class="genre-body">
+          <h2 class="sr-only" id="genre-label">曲風</h2>
           <div id="genres" class="genres" role="group" aria-labelledby="genre-label"></div>
           <p id="mine-status" class="mine-status" role="status"></p>
         </div>
 
+        <!-- 加入區：上面 QR Code（跟著畫面高度縮放），下面玩家名牌兩欄共 10 格。兩組之間用留白分開，不畫線 -->
         <aside class="join" aria-labelledby="join-title">
-          <div id="qr-card" class="qr-card dim">
-            <img id="qr" alt="玩家加入遊戲的 QR Code">
+          <h2 id="join-title" class="sr-only">加入遊戲</h2>
+          <div class="qr-group">
+            <div id="qr-card" class="qr-card dim">
+              <img id="qr" alt="玩家加入遊戲的 QR Code">
+            </div>
+            <p id="net-status" class="net-status" data-s="connecting" role="status">連線中…</p>
           </div>
-          <p id="net-status" class="net-status" data-s="connecting" role="status">連線中…</p>
-          <div class="players-head">
-            <h3 class="label">玩家</h3>
-            <span id="player-count" class="count">0 人</span>
+          <div class="players-group">
+            <div class="players-head">
+              <h3 class="label">玩家</h3>
+              <span id="player-count" class="count">0 / 10 人</span>
+            </div>
+            <ul id="lobby-players" class="lobby-players" aria-live="polite"></ul>
           </div>
-          <ul id="lobby-players" class="lobby-players" aria-live="polite"></ul>
         </aside>
       </div>
     </section>
@@ -125,8 +130,8 @@
         </div>
 
         <!-- 搶答 -->
-        <div id="buzz-overlay" class="buzz-overlay" hidden role="alert">
-          <p class="buzz-kicker"><span class="dot" aria-hidden="true"></span>搶答成功</p>
+        <div id="buzz-overlay" class="buzz-overlay pcap" hidden role="alert">
+          <p class="buzz-kicker">搶答成功</p>
           <p id="buzz-name" class="buzz-name"></p>
           <p id="buzz-sub" class="buzz-sub"></p>
           <div id="answer-ring" class="answer-ring" aria-hidden="true"><span id="answer-sec">10</span></div>
