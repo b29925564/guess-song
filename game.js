@@ -538,7 +538,7 @@ window.GameEngine = (() => {
         case 'modJoin': {
           const key = modKey();
           if (!key || String(msg.key || '') !== key) {
-            send(conn, { t: 'modResult', ok: false, error: '這個主持人連結已經失效。請在大螢幕上按「用手機當主持人」，再掃描一次。' });
+            send(conn, { t: 'modResult', ok: false, error: '這個主持人連結已經失效。請在大螢幕上按「主持人連結」，再掃描一次。' });
             return;
           }
           // 一次只有一位主持人：新的手機接手，舊的那支會看到說明

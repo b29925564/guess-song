@@ -30,7 +30,7 @@
           <div class="head-tools" role="group" aria-label="設定">
             <button id="setup-btn" class="btn-ghost" type="button" aria-haspopup="dialog">遊戲設定</button>
             <button id="prefs-btn" class="btn-ghost" type="button" aria-haspopup="dialog">偏好設定</button>
-            <button id="mod-btn" class="btn-ghost" type="button" aria-haspopup="dialog">用手機當主持人</button>
+            <button id="mod-btn" class="btn-ghost" type="button" aria-haspopup="dialog">主持人連結</button>
           </div>
           <!-- 自選音樂：檔名取成「歌手 - 歌名.mp3」，只在這台電腦播放，不會上傳 -->
           <div class="mine-actions" role="group" aria-label="自選音樂">
@@ -95,7 +95,7 @@
         <!-- 工具列：同一類的控制放在同一塊玻璃上 -->
         <div class="stage-actions glass" role="toolbar" aria-label="遊戲控制">
           <button id="pause-btn" class="btn-ghost">暫停</button>
-          <button id="invite-btn" class="btn-ghost">邀請玩家<kbd id="invite-key"></kbd></button>
+          <button id="invite-btn" class="btn-ghost">加入遊戲<kbd id="invite-key"></kbd></button>
           <button id="skip-btn" class="btn-ghost">跳過這題</button>
           <button id="end-btn" class="btn-ghost">結束遊戲</button>
         </div>
@@ -112,9 +112,9 @@
         <div class="deck">
           <!-- 音浪：跟著正在播的歌跳（Web Audio 分析器），畫在 canvas 上；底下一圈金光跟著低音亮 -->
           <div id="viz" class="viz" aria-hidden="true"><div class="viz-glow"></div><canvas class="viz-bars"></canvas></div>
+          <p id="hint" class="hint" hidden></p>
           <p id="stage-msg" class="stage-msg" aria-live="polite"></p>
           <p id="stage-sub" class="stage-sub"></p>
-          <p id="hint" class="hint" hidden></p>
         </div>
 
         <div id="countdown" class="countdown" hidden aria-live="assertive"></div>
@@ -126,7 +126,7 @@
               <h2 id="paused-title">已暫停</h2>
               <div class="pause-actions">
                 <button id="resume-btn" class="btn-primary">繼續遊戲</button>
-                <button id="pm-invite" class="btn-ghost">加入代碼</button>
+                <button id="pm-invite" class="btn-ghost">加入遊戲</button>
                 <button id="fs-btn-2" class="btn-ghost fs-btn" type="button" hidden>全螢幕</button>
                 <button id="pm-skip" class="btn-ghost">跳過這題</button>
                 <button id="pm-end" class="btn-ghost">結束遊戲</button>
@@ -138,7 +138,6 @@
 
         <!-- 搶答 -->
         <div id="buzz-overlay" class="buzz-overlay pcap glass-pill" hidden role="alert">
-          <p class="buzz-kicker">搶答成功</p>
           <p id="buzz-name" class="buzz-name"></p>
           <p id="buzz-sub" class="buzz-sub"></p>
           <div id="answer-ring" class="answer-ring" aria-hidden="true"><span id="answer-sec">10</span></div>
@@ -241,10 +240,10 @@
     <form method="dialog" class="dlg-actions"><button class="btn-primary">完成</button></form>
   </dialog>
   <dialog id="prefs-dialog" class="panel sheet" aria-labelledby="prefs-title">
-    <!-- 這台電腦的偏好設定：暫停時會搬到暫停選單裡，同一份控制項 -->
+    <!-- 偏好設定（只存在這台電腦）：暫停時會搬到暫停選單裡，同一份控制項 -->
     <div id="prefs-home">
       <div id="prefs" class="prefs">
-        <h2 class="prefs-title" id="prefs-title">這台電腦的偏好設定</h2>
+        <h2 class="prefs-title" id="prefs-title">偏好設定</h2>
         <div class="options">
           <div class="opt" data-light-only>
             <h3 class="label" id="o-look">外觀</h3>
@@ -282,25 +281,22 @@
         <div class="keys">
           <h3 class="label" id="o-keys">快捷鍵</h3>
           <ul id="keymap" class="keymap" aria-labelledby="o-keys"></ul>
-          <button id="keys-reset" class="btn-ghost" type="button">還原預設按鍵</button>
         </div>
       </div>
     </div>
-    <form method="dialog" class="dlg-actions"><button class="btn-primary">完成</button></form>
+    <div class="dlg-actions"><button id="keys-reset" class="btn-ghost" type="button">還原預設按鍵</button><form method="dialog"><button class="btn-primary">完成</button></form></div>
   </dialog>
   <dialog id="invite" class="invite sheet" aria-labelledby="invite-title">
-    <h2 id="invite-title">邀請更多人加入</h2>
+    <h2 id="invite-title">加入遊戲</h2>
     <img id="invite-qr" class="invite-qr" alt="玩家加入遊戲的 QR Code">
     <form method="dialog"><button class="btn-primary">關閉</button></form>
   </dialog>
-  <dialog id="mod-dialog" class="invite sheet" aria-labelledby="mod-title" aria-describedby="mod-desc">
-    <h2 id="mod-title">用手機當主持人</h2>
+  <dialog id="mod-dialog" class="invite sheet" aria-labelledby="mod-title">
+    <h2 id="mod-title">主持人連結</h2>
     <img id="mod-qr" class="invite-qr" alt="主持人連結的 QR Code">
-    <p id="mod-desc">主持人用手機掃描後，可以設定遊戲、看答案和判定對錯</p>
-    <button id="mod-copy" class="btn-ghost" type="button">複製連結</button>
-    <p class="invite-note">答案會顯示在主持人的手機上，請不要讓玩家掃描這個 QR Code</p>
     <div class="dlg-actions">
-      <button id="mod-reset" class="btn-ghost" type="button">換新的主持人連結</button>
+      <button id="mod-copy" class="btn-ghost" type="button">複製連結</button>
+      <button id="mod-reset" class="btn-ghost" type="button">更新連結</button>
       <form method="dialog"><button class="btn-primary">關閉</button></form>
     </div>
   </dialog>

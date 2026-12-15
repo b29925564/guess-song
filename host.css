@@ -159,6 +159,8 @@ kbd { font-size: 0.8rem; } /* 電視上按鍵標示也不小於最小字級 */
 .deck { display: flex; flex-direction: column; align-items: center; gap: 1rem; width: 100%; }
 .stage-msg { font-size: 1.1rem; font-weight: 700; min-height: 1.5em; text-align: center; }
 .stage-sub { font-size: 1rem; color: var(--muted); text-align: center; min-height: 1.4em; }
+.btn-plain { display: inline-flex; align-items: center; min-height: 2.75rem; border-radius: var(--r-pill); padding: 0.35em 1em; font-size: 0.85rem; font-weight: 700; color: var(--muted); } /* 主持人已連線：只剩文字，沒有膠囊 */
+.reveal-who .pts { color: var(--good); font-variant-numeric: tabular-nums; }
 .hint { font-size: 1.1rem; font-weight: 700; padding: 0.2em 0.9em; border-radius: var(--r-pill); background: var(--card); border: 2px solid var(--line); }
 
 /* 音浪：40 根細柱，內層彩虹跟著當下音量、外層紫藍是慢慢落下的峰值，基準線下有倒影。
@@ -268,6 +270,7 @@ html.rm .clock.beat, html.rm .aw-vert.beat { animation: none; }
 .buzz-kicker { display: inline-flex; align-items: center; gap: 0.5rem; font-size: 1.1rem; font-weight: 700; color: var(--muted); }
 .buzz-name { font-family: var(--display); font-size: 4.4rem; font-weight: 900; letter-spacing: 0.02em; line-height: 1.15; overflow-wrap: anywhere; }
 .buzz-sub { font-size: 1.1rem; color: var(--muted); font-weight: 700; }
+.buzz-sub:empty { display: none; }
 .answer-ring {
   --p: 1; position: relative;
   width: 4.2rem; height: 4.2rem; border-radius: 50%; display: grid; place-items: center; margin-top: 0.5rem;

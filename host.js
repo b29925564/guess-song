@@ -239,7 +239,7 @@
     ['artist', '判定只對歌手', 'a'],
     ['no', '判定答錯', 'n'],
     ['lock', '鎖定作答倒數', 'l'],
-    ['invite', '邀請玩家', 'i'],
+    ['invite', '加入遊戲', 'i'],
     ['fullscreen', '全螢幕', 'f'],
   ];
   const DEFAULT_KEYS = Object.fromEntries(KEY_ACTIONS.map(([id, , k]) => [id, k]));
@@ -372,7 +372,7 @@
     modCopyTimer = setTimeout(resetModCopy, 2000);
   });
   $('mod-reset').addEventListener('click', async () => {
-    const yes = await UI.confirm({ title: '要換新的主持人連結嗎？', body: '目前的主持人手機會中斷連線，要重新掃描新的 QR Code', ok: '換新連結', cancel: '取消' });
+    const yes = await UI.confirm({ title: '要更新主持人連結嗎？', body: '目前的主持人手機會中斷連線，要重新掃描新的 QR Code', ok: '更新連結', cancel: '取消' });
     if (!yes) return;
     modKey = newKey();
     store.set('gsp-modkey', modKey);
@@ -875,11 +875,13 @@
       const val = String(s[seg.dataset.key]);
       seg.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.v === val)));
     });
-    // 主持人狀態：寫在「用手機當主持人」按鈕上；螢幕閱讀器用隱藏的 status 念一次（文字沒變就不重設）
+    // 主持人狀態：寫在「主持人連結」按鈕上（連上後只剩文字，沒有勾勾和膠囊）；螢幕閱讀器用隱藏的 status 念一次（文字沒變就不重設）
     if ($('sum-who').dataset.mod !== String(state.hasMod)) {
       $('sum-who').dataset.mod = String(state.hasMod);
       $('sum-who').textContent = state.hasMod ? '主持人已連線，正在用手機設定' : '';
-      $('mod-btn').innerHTML = state.hasMod ? `${icon('check')}主持人已連線` : '用手機當主持人';
+      $('mod-btn').textContent = state.hasMod ? '主持人已連線' : '主持人連結';
+      $('mod-btn').classList.toggle('btn-plain', !!state.hasMod);
+      $('mod-btn').classList.toggle('btn-ghost', !state.hasMod);
     }
     if (state.hasMod && !hadMod && $('setup-dialog').open) $('setup-dialog').close(); // 主持人接手後，由主持人的手機設定
     hadMod = state.hasMod;
@@ -937,7 +939,7 @@
     $('scorebar').innerHTML = state.players.map((p, i) => {
       const prev = prevScores.get(p.id);
       const bump = prev !== undefined && p.score > prev;
-      const tag = !p.connected ? '離線' : locked.has(p.id) ? `${icon('x')}這題已答錯` : '';
+      const tag = !p.connected ? '離線' : ''; // 這題答錯的人只暗掉，不另外寫字
       const cls = [locked.has(p.id) ? 'locked' : '', p.connected ? '' : 'offline', bump ? 'bump' : ''].join(' ');
       return `<li class="pcap ${cls}" style="--c:${p.color};--d:${-i * 1.3}s"><span class="rank">第 ${i + 1}</span><span class="name">${esc(p.name)}</span><span class="score">${fmt(p.score)}</span>${tag ? `<span class="tag">${tag}</span>` : ''}</li>`;
     }).join('');
@@ -977,7 +979,7 @@
     if (s.phase === 'countdown') { msg.textContent = '準備…'; sub.textContent = ''; }
     else if (s.phase === 'playing') {
       msg.textContent = ''; // 怎麼搶答玩家手機上就看得到，電視不用再講
-      sub.textContent = s.lockedOut.length ? `已有 ${s.lockedOut.length} 人答錯` : '';
+      sub.textContent = '';
     } else { msg.textContent = ''; sub.textContent = ''; }
 
     // 搶答
@@ -986,11 +988,11 @@
     ov.hidden = !showBuzz;
     if (showBuzz) {
       ov.style.setProperty('--c', s.buzzer.color);
-      $('buzz-name').textContent = s.buzzer.name;
+      $('buzz-name').textContent = `${s.buzzer.name}的回答機會`;
       const judge = s.settings.mode === 'judge';
       const res = s.lastResult;
       const k = s.heatScale || 1;
-      $('buzz-sub').textContent = !judge ? '正在手機上作答…'
+      $('buzz-sub').textContent = !judge ? ''
         : s.answerLocked ? '已鎖定倒數，等主持人判定'
         : s.buzzArtistOk ? '最後 5 秒搶到：說出歌名或歌手都可以' : `請大聲說出歌名，連歌手也說對再加 ${fmt(50 * k)} 分`;
       $('answer-ring').hidden = !!res;
@@ -1037,7 +1039,8 @@
         who.className = 'reveal-who win pcap';
         who.style.setProperty('--c', r.winner.color);
         const what = r.kind === 'both' ? '歌名和歌手都答對' : r.kind === 'title' ? '答對歌名' : r.kind === 'artist' ? '答對歌手' : '回答正確';
-        who.innerHTML = `${icon('check')}<span>${esc(r.winner.name)} ${what}，<span class="nw">加 ${fmt(r.points)} 分</span></span>`;
+        const sp = /[\x20-\x7e]$/.test(r.winner.name) ? ' ' : ''; // 英文名字後面空一格，中文直接接
+        who.innerHTML = `<span>${esc(r.winner.name)}${sp}${what} <span class="pts">+${fmt(r.points)}</span></span>`;
       } else {
         who.className = 'reveal-who';
         who.textContent = '無人答對';
@@ -1047,7 +1050,7 @@
     }
     $('skip-btn').innerHTML = `${s.phase === 'reveal' ? '下一題' : '跳過這題'}${kb('skip')}`;
     $('pm-skip').innerHTML = $('skip-btn').innerHTML;
-    $('pm-invite').innerHTML = `邀請玩家${kb('invite')}`;
+    $('pm-invite').innerHTML = `加入遊戲${kb('invite')}`;
     renderScorebar();
   }
 
@@ -1208,7 +1211,7 @@
         li.style.setProperty('--c', p.color);
         li.style.setProperty('--d', `${-i * 1.3}s`);
         if (!p.connected) li.classList.add('offline');
-        const gain = animate && id === w.id ? `<span class="gain">${icon('check')}+${fmt(p.score - was)}</span>` : '';
+        const gain = animate && id === w.id ? `<span class="gain">+${fmt(p.score - was)}</span>` : '';
         li.innerHTML = `<span class="rank">${i + 1}</span><span class="name"></span>${gain}<span class="moved"></span><span class="score">${fmt(was)}</span>`;
         li.querySelector('.name').textContent = p.name;
         box.appendChild(li);
@@ -1263,6 +1266,10 @@
     // 偏好設定只有一份：暫停時搬進暫停選單，其他時候放在大廳的「更多設定」
     const prefsHome = s.paused && phase !== 'lobby' ? $('prefs-pause') : $('prefs-home');
     if ($('prefs').parentElement !== prefsHome) prefsHome.appendChild($('prefs'));
+    // 「還原預設按鍵」在偏好設定對話框裡放在「完成」左邊；搬進暫停選單時跟著快捷鍵走
+    const kr = $('keys-reset'), inDlg = prefsHome === $('prefs-home');
+    const krHome = inDlg ? document.querySelector('#prefs-dialog > .dlg-actions') : document.querySelector('#prefs .keys');
+    if (kr.parentElement !== krHome) { if (inDlg) krHome.prepend(kr); else krHome.append(kr); }
 
     LoadViz.run(phase === 'loading');
     if (phase === 'lobby') { showScreen('lobby'); renderLobby(); }
@@ -1371,7 +1378,7 @@
       if (showHint !== lastHintShown) {
         lastHintShown = showHint;
         $('hint').hidden = !showHint;
-        $('hint').textContent = showHint ? `提示：歌手是 ${s.hintArtist}` : '';
+        $('hint').textContent = showHint ? `${s.hintArtist}${/[\x20-\x7e]$/.test(s.hintArtist) ? ' ' : ''}的歌` : '';
       }
 
       // 最後 5 秒開放只猜歌手（口頭回答）：播放中顯示提示和倒數小圈
