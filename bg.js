@@ -391,7 +391,10 @@ void main() {
   }
 
   const enabled = () => !contrastMore.matches;
-  const glassOn = () => enabled() && !lessGlass.matches && !!gl;
+  // iPhone 打開鍵盤時，Safari 會把整頁（連固定的背景畫布）往上推，玻璃會畫錯位置：
+  // 手機上正在輸入文字時先關掉玻璃，按鈕改用一般樣式，收起鍵盤再開回來
+  const typing = () => { const a = document.activeElement; return !!a && matchMedia('(pointer: coarse)').matches && a.matches('input:not([type=checkbox]):not([type=radio]):not([type=range]), textarea, [contenteditable]'); };
+  const glassOn = () => enabled() && !lessGlass.matches && !!gl && !typing();
   const moving = () => !lessMotion.matches && !root.classList.contains('rm');
 
   function setup() {
@@ -471,9 +474,12 @@ void main() {
         const px = w / vw;
         let n = 0;
         if (glassOn()) {
+          const cr = canvas.getBoundingClientRect();
           for (const el of targets) {
             if (n >= MAX) break;
-            const b = el.getBoundingClientRect();
+            const r0 = el.getBoundingClientRect();
+            // 位置換算成畫布自己的座標（畫布被推走時也對得上）
+            const b = { left: r0.left - cr.left, top: r0.top - cr.top, right: r0.right - cr.left, bottom: r0.bottom - cr.top, width: r0.width, height: r0.height };
             if (!b.width || !b.height || b.bottom < 0 || b.top > vh || b.right < 0 || b.left > vw) continue;
             // 有動態時，按鈕被轉了、縮放了：中心還是外框的中心，大小用排版的大小乘上縮放
             const m = spring.get(el), live = m && m.live;
@@ -574,6 +580,9 @@ void main() {
     apply();
     for (const m of [contrastMore, lessGlass, lessMotion]) m.addEventListener('change', apply);
     addEventListener('resize', kick);
+    // 鍵盤打開／收起：重新決定要不要玻璃，跟著可見範圍重畫
+    document.addEventListener('focusin', later); document.addEventListener('focusout', later);
+    if (window.visualViewport) { visualViewport.addEventListener('resize', kick); visualViewport.addEventListener('scroll', kick); }
     // 捲動時當下就重畫（不等下一格、不受 30 fps 限制），玻璃才會跟著按鈕走，不會被甩在後面
     addEventListener('scroll', () => { if (draw && enabled() && !document.hidden) draw(performance.now()); }, { capture: true, passive: true });
     document.addEventListener('visibilitychange', kick);

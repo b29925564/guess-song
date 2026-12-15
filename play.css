@@ -12,7 +12,6 @@ body { --c: var(--accent); user-select: none; -webkit-user-select: none; touch-a
 /* 加入 */
 #join { justify-content: center; }
 .join-box { width: 100%; max-width: 24rem; margin: 0 auto; display: flex; flex-direction: column; gap: 1.2rem; }
-.join-box h1 { font-family: var(--display); font-size: 1.75rem; font-weight: 900; line-height: 1.25; }
 #join-form { display: flex; flex-direction: column; gap: 0.75rem; }
 .field { display: flex; flex-direction: column; gap: 0.4rem; }
 #name {
@@ -26,7 +25,6 @@ body { --c: var(--accent); user-select: none; -webkit-user-select: none; touch-a
 .join-status { min-height: 1.4em; text-align: center; color: var(--muted); font-size: 0.9rem; }
 .privacy { color: var(--muted); font-size: 0.8rem; text-align: center; }
 .look-btn { align-self: center; }
-.star { color: var(--text); margin-inline-end: 0.3em; }   /* 星星不帶色調：有玻璃時是透明玻璃星星，沒有時是白色圖示 */
 
 /* 遊戲：名字和選單在上排，分數和題號在下排。
    導覽列是浮在內容上的 Liquid Glass，外圓角 = 選單按鈕的圓角 + 內距（同心） */
