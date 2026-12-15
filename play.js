@@ -290,6 +290,12 @@
   // 搶答結果畫面：kind = 'win' | 'lose' | ''；同一次搶答只播一次動畫
   let clashKey = '';
   let clashTimer = 0;
+  // 搶答結果的舞台放在左上角側欄按鈕的下方
+  function placeClash() {
+    const top = $('menu-btn');
+    if (top) $('clash').style.setProperty('--bar-b', `${Math.round(top.getBoundingClientRect().bottom)}px`);
+  }
+  addEventListener('resize', () => { if (!$('clash').hidden) placeClash(); });
   function setClash(kind, color = '', key = '', say = '', brief = false) {
     const el = $('clash');
     // 搶答結果蓋住背景時，側欄按鈕的玻璃（畫在背景上）會被蓋掉：這段時間改用毛玻璃底
@@ -303,6 +309,7 @@
     if (key === clashKey) return;
     clashKey = key; clearTimeout(clashTimer);
     el.style.setProperty('--cc', color);
+    placeClash();
     el.className = 'clash ' + kind;
     el.hidden = false;
     solidToggle(true);
@@ -381,7 +388,7 @@
         } else if (myResult && lr.type === 'artistEarly') {
           setWait('只對歌手', '還沒到最後 5 秒，不加不扣，這題不能再搶');
         } else if (myResult && lr.type !== 'correct') {
-          setWait(icon('x') + (lr.type === 'timeout' ? '時間到' : '答錯了'), '扣 50 分，這題不能再搶', 'bad');
+          setWait(icon('x') + (lr.type === 'timeout' ? '時間到' : '答錯了'), lr.points ? '扣 50 分，這題不能再搶' : '失去本題作答機會', 'bad');
         } else if (s.buzzer) {
           setWait(`${esc(s.buzzer.name)} 搶到了`, lr ? '沒答對，音樂馬上繼續，準備再搶' : '正在作答…');
           clash = 'lose';
@@ -466,6 +473,26 @@
     }
   }
   setInterval(updateArtistWindow, 100);
+
+  // 口頭回答的作答倒數（搶到的人的「請回答」畫面右上角）
+  let cwLast = '';
+  function updateAnswerSec() {
+    const el = $('cw-sec');
+    const s = state;
+    const on = !!(s && s.myTurn && s.settings.mode === 'judge' && s.answerDeadline && !$('clash').hidden);
+    $('clash').classList.toggle('locked', on && !!s.answerLocked);
+    if (el.hidden === on) el.hidden = !on;
+    if (!on) { cwLast = ''; return; }
+    if (s.paused && !s.answerLocked) return; // 暫停時作答時間停住
+    const ms = s.answerLocked ? s.answerLeftMs : s.answerDeadline - (Date.now() + clockOffset);
+    const n = String(Math.max(0, Math.ceil(ms / 1000)));
+    el.classList.toggle('urgent', !s.answerLocked && Number(n) <= 3);
+    if (n === cwLast) return;
+    cwLast = n;
+    el.textContent = n;
+    if (!s.answerLocked) { el.classList.remove('hit'); void el.offsetWidth; el.classList.add('hit'); }
+  }
+  setInterval(updateAnswerSec, 100);
 
   // 選擇題倒數
   function updateChoiceSec() {

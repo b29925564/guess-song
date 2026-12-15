@@ -252,3 +252,7 @@ body.inviting #ans-body { visibility: hidden; }
 .rj-list .btn-yes, .rj-list .btn-no { padding-inline: 0.9rem; }
 .rj-list span, .rj-list small { white-space: nowrap; }
 @media (max-width: 22rem) { .rj-list .btn-yes, .rj-list .btn-no { font-size: 0.95rem; } .rj-list small { font-size: 0.8rem; } }
+
+/* 鎖定倒數：在狀態列右邊（和「改判」同一個位置），不佔判定鈕的空間 */
+.btn-lock { border-color: var(--accent-line); }
+.btn-lock .ic { color: var(--accent); }

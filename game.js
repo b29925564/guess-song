@@ -22,7 +22,7 @@ window.GameEngine = (() => {
   const ARTIST_WINDOW_MS = 5000;
   const ARTIST_POINTS = 50;
   // 主持人手機可以下的指令（和大螢幕上的按鈕一樣）
-  const MOD_ACTIONS = new Set(['start', 'settings', 'judge', 'skip', 'end', 'lobby', 'kick', 'pause', 'resume', 'rejudge', 'adjust', 'invite']);
+  const MOD_ACTIONS = new Set(['start', 'settings', 'judge', 'skip', 'end', 'lobby', 'kick', 'pause', 'resume', 'rejudge', 'adjust', 'invite', 'lock']);
   const JUDGE_KINDS = ['title', 'both', 'artist', 'wrong'];
 
   function create({ onHostState, extraHostState, modKey = () => '', onInvite = () => {} }) {
@@ -88,6 +88,9 @@ window.GameEngine = (() => {
         lockedOut: [...game.lockedOut],
         buzzer: buzzer ? { id: buzzer.id, name: buzzer.name, color: buzzer.color } : null,
         answerDeadline: game.buzz ? game.buzz.deadline : 0,
+        // 主持人按了鎖定：倒數停在 answerLeftMs
+        answerLocked: !!(game.buzz && game.buzz.locked),
+        answerLeftMs: game.buzz && game.buzz.locked ? game.buzz.leftMs : 0,
         // 口頭回答時，最後幾毫秒開放只猜歌手；buzzArtistOk＝這次搶答是不是在這段時間內
         artistWindowMs: game.settings.mode === 'judge' ? ARTIST_WINDOW_MS : 0,
         buzzArtistOk: !!(game.buzz && game.buzz.artistOk),
@@ -169,7 +172,7 @@ window.GameEngine = (() => {
       if (['choice', 'judge'].includes(s.mode)) g.mode = s.mode;
       if ([10, 15, 20, 30].includes(Number(s.clipSeconds))) g.clipSeconds = Number(s.clipSeconds);
       if (['hook', 'start', 'random'].includes(s.clipFrom)) g.clipFrom = s.clipFrom;
-      if ([10, 20, 30].includes(Number(s.answerSeconds))) g.answerSeconds = Number(s.answerSeconds);
+      if ([5, 10, 20, 30].includes(Number(s.answerSeconds))) g.answerSeconds = Number(s.answerSeconds);
       if (['on', 'off'].includes(s.hint)) g.hint = s.hint;
       if (['on', 'off'].includes(s.autoNext)) g.autoNext = s.autoNext;
     }
@@ -248,10 +251,11 @@ window.GameEngine = (() => {
       game.phase = 'answering';
       game.lastResult = null;
       const judge = game.settings.mode === 'judge';
-      game.buzz = { playerId, deadline: judge ? 0 : Date.now() + answerMs(), artistOk: judge && game.playedMs >= clipMs() - ARTIST_WINDOW_MS };
+      // 兩種模式都有作答時限；口頭回答時主持人可以「鎖定」讓倒數停住再慢慢判定
+      game.buzz = { playerId, deadline: Date.now() + answerMs(), locked: false, leftMs: 0, artistOk: judge && game.playedMs >= clipMs() - ARTIST_WINDOW_MS };
       game.phaseEndsAt = game.buzz.deadline;
       broadcast();
-      if (!judge) after(answerMs(), () => resolveAnswer(playerId, false, null, true));
+      after(answerMs(), () => resolveAnswer(playerId, false, null, true));
       return true;
     }
 
@@ -284,10 +288,12 @@ window.GameEngine = (() => {
         reveal(p ? { id: p.id, name: p.name, color: p.color } : null, points, kind);
         return;
       }
-      if (p) p.score -= 50;
+      // 口頭回答時間到：不加不扣，只是失去這題的作答機會
+      const lost = timeout && game.settings.mode === 'judge' ? 0 : -50;
+      if (p) p.score += lost;
       if (choice !== null && choice !== undefined) game.wrongChoices.add(choice);
       game.lockedOut.add(playerId);
-      game.lastResult = { type: timeout ? 'timeout' : 'wrong', playerId, points: -50, choice };
+      game.lastResult = { type: timeout ? 'timeout' : 'wrong', playerId, points: lost, choice };
       if (!timeout) noteJudge(playerId, 'wrong', -50);
       broadcast();
       continueAfterMiss();
@@ -348,6 +354,15 @@ window.GameEngine = (() => {
       } else {
         broadcast();
       }
+    }
+    // 鎖定作答時間：玩家說完了，倒數停住，讓主持人慢慢判定
+    function lockAnswer() {
+      const b = game.buzz;
+      if (game.phase !== 'answering' || !b || b.locked || game.lastResult || game.paused || game.settings.mode !== 'judge') return;
+      clearTimer();
+      b.locked = true;
+      b.leftMs = Math.max(0, b.deadline - Date.now());
+      broadcast();
     }
     function adjustScore(payload) {
       const p = payload && game.players.get(payload.id);
@@ -439,7 +454,7 @@ window.GameEngine = (() => {
         reveal(game.roundWinner, game.roundPoints, game.roundKind);
       } else if (game.phase === 'answering') {
         // 作答時間、答錯後的停頓都從暫停的地方接著算
-        if (game.buzz && game.buzz.deadline && !game.lastResult) {
+        if (game.buzz && game.buzz.deadline && !game.lastResult && !game.buzz.locked) {
           game.buzz.deadline = Date.now() + game.pausedLeft;
           game.phaseEndsAt = game.buzz.deadline;
         }
@@ -482,6 +497,7 @@ window.GameEngine = (() => {
         case 'resume': resume(); break;
         case 'rejudge': rejudge(payload); break;
         case 'adjust': adjustScore(payload); break;
+        case 'lock': lockAnswer(); break;
         case 'invite': onInvite(); break;
         case 'refresh': broadcast(); break;
         case 'dropMod': // 換一組主持人連結：原本的主持人手機斷線

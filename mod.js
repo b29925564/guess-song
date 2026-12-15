@@ -111,6 +111,7 @@
   $('j-both').addEventListener('click', () => cmd('judge', 'both'));
   $('j-artist').addEventListener('click', () => cmd('judge', 'artist'));
   $('j-wrong').addEventListener('click', () => cmd('judge', 'wrong'));
+  $('lock-btn').addEventListener('click', () => cmd('lock'));
 
   // ---------- 改判：判錯了換成另一種判定，分數自動補差額 ----------
   const JUDGE_LABEL = { title: '歌名對', both: '歌名和歌手都對', artist: '只對歌手', wrong: '答錯' };
@@ -240,14 +241,13 @@
       const val = String(st[seg.dataset.key]);
       seg.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.v === val)));
     });
-    $('opt-answer').hidden = st.mode !== 'choice';
     $('mode-note').textContent = st.mode === 'judge'
       ? '搶到的人大聲說出答案，你在這支手機上判定。歌名和歌手都對多加 50 分，最後 5 秒只對歌手也有 50 分'
       : '搶到的人在自己的手機上選出歌名';
     const ps = s.players;
     $('p-count').textContent = `${ps.length} 人`;
     $('p-names').textContent = ps.length ? ps.map((p) => p.name).join('、') : '還沒有人加入';
-    const how = st.mode === 'choice' ? `手機四選一，作答 ${st.answerSeconds} 秒` : '口頭回答，你來判定';
+    const how = st.mode === 'choice' ? `手機四選一，作答 ${st.answerSeconds} 秒` : `口頭回答，你來判定，作答 ${st.answerSeconds} 秒`;
     const extras = [st.hint === 'on' ? '播到一半顯示歌手' : '', st.autoNext === 'on' ? '自動下一題' : ''].filter(Boolean);
     $('set-sum').textContent = [`${st.rounds} 題`, `每題 ${st.clipSeconds} 秒`, { hook: '播精華段落', start: '從頭播', random: '隨機段落' }[st.clipFrom] || '', how, ...extras].join('，');
     $('players').innerHTML = ps.length
@@ -294,8 +294,11 @@
       sub = s.lockedOut.length ? `已有 ${s.lockedOut.length} 人答錯，這題不能再搶` : '等玩家搶答';
     } else if (phase === 'answering' && s.buzzer) {
       if (r && r.type === 'artistEarly') { title = `${s.buzzer.name} 只對歌手`; sub = '還沒到最後 5 秒，不加不扣，音樂馬上繼續'; }
-      else if (r && r.type !== 'correct') { title = `${s.buzzer.name} ${r.type === 'timeout' ? '時間到' : '答錯了'}`; tone = 'bad'; sub = '扣 50 分，音樂馬上繼續'; }
-      else if (s.settings.mode === 'judge') { title = `${s.buzzer.name} 搶到了`; sub = s.buzzArtistOk ? '最後 5 秒搶到，說對歌手也算分' : '聽對方說出答案，再按下面的判定'; }
+      else if (r && r.type !== 'correct') { title = `${s.buzzer.name} ${r.type === 'timeout' ? '時間到' : '答錯了'}`; tone = 'bad'; sub = r.points ? '扣 50 分，音樂馬上繼續' : '失去本題作答機會，音樂馬上繼續'; }
+      else if (s.settings.mode === 'judge') {
+        title = s.answerLocked ? `${s.buzzer.name} 搶到了，已鎖定` : `${s.buzzer.name} 搶到了，剩 ${answerLeft(s)} 秒`;
+        sub = s.answerLocked ? '倒數停住了，慢慢判定' : s.buzzArtistOk ? '最後 5 秒搶到，說對歌手也算分' : '對方說完就按「鎖定倒數」，再判定';
+      }
       else { title = `${s.buzzer.name} 搶到了`; sub = '正在手機上作答…'; }
     } else if (phase === 'reveal') {
       const rv = s.reveal || {};
@@ -318,6 +321,8 @@
       $('j-both-pts').textContent = `+${150 + b} 分`;
       $('j-artist-pts').textContent = s.buzzArtistOk ? '+50 分' : '不加不扣';
     }
+    // 鎖定倒數：玩家說完了，先停住時間再慢慢判定
+    $('lock-btn').hidden = !judging || !!s.answerLocked;
     const je = s.judgeEdit;
     $('rejudge-btn').hidden = !je || judging || s.settings.mode !== 'judge';
     if (je && je.changed && !judging) {
@@ -397,6 +402,7 @@
     prevPhase = s.phase;
   }
 
+  const answerLeft = (s) => Math.max(0, Math.ceil((s.answerLocked ? s.answerLeftMs : s.answerDeadline - (Date.now() + clockOffset)) / 1000));
   // 播放進度條
   function tick() {
     const s = state;
@@ -406,6 +412,10 @@
       const frac = s.phase === 'countdown' ? 1 : s.phase === 'reveal' ? 0 : Math.max(0, 1 - played / s.clipMs);
       $('r-fill').style.transform = `scaleX(${frac})`;
       $('r-bar').setAttribute('aria-valuenow', String(Math.round(frac * 100)));
+      if (s.phase === 'answering' && s.settings.mode === 'judge' && s.buzzer && !s.lastResult && !s.paused && !s.answerLocked) {
+        const t = `${s.buzzer.name} 搶到了，剩 ${answerLeft(s)} 秒`;
+        if ($('r-phase').textContent !== t) $('r-phase').textContent = t;
+      }
       if (s.phase === 'answering' && s.settings.mode === 'choice' && s.answerDeadline && !s.lastResult && !s.paused) {
         const left = Math.max(0, Math.ceil((s.answerDeadline - (Date.now() + clockOffset)) / 1000));
         $('r-sub').textContent = `正在手機上作答，剩 ${left} 秒`;

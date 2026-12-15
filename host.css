@@ -396,6 +396,13 @@ body.has-pad .screen { padding-bottom: 4rem; }
 
 /* 只對歌手：綠框（部分答對），和實心綠的「答對」分開，一樣有打勾和文字 */
 .btn-part { background: var(--card); border: 2px solid var(--good); color: var(--text); }
+/* 鎖定作答倒數：玩家說完後先停住時間，主持人再判定 */
+.btn-lock { min-width: 9rem; min-height: var(--hit); padding: 0.3em 1.2em; border-radius: var(--r-pill); font-size: 1.1rem; font-weight: 700; background: var(--card); border: 2px solid var(--accent-line); color: var(--text); }
+.btn-lock .ic { color: var(--accent); }
+.btn-lock:disabled { border-color: var(--line); color: var(--muted); cursor: default; }
+.answer-ring.locked { background: conic-gradient(var(--accent) calc(var(--p) * 360deg), var(--surface-2) 0); }
+.answer-ring.locked span { color: var(--accent); font-size: 1.2rem; }
+.answer-ring.locked .ic { width: 0.8em; height: 0.8em; margin-inline-end: 0.1em; }
 .btn-part .ic { color: var(--good); }
 .buzz-result.neutral { color: var(--text); }
 
