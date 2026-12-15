@@ -563,7 +563,7 @@ window.GameEngine = (() => {
           let pl = game.players.get(id);
           if (!pl) {
             if (!name) return reply(false, '請輸入暱稱');
-            if (game.players.size >= MAX_PLAYERS) return reply(false, `這一局已經 ${MAX_PLAYERS} 人了，請等下一局再加入`);
+            if (game.players.size >= MAX_PLAYERS) return reply(false, `這一局已經 ${MAX_PLAYERS} 組了，請等下一局再加入`);
             if (playersArr().some((x) => x.name === name)) return reply(false, '這個暱稱已有人使用，請換一個');
             pl = { id, name, color: nextColor(), score: 0, correct: 0, conn: null, connected: false, lastSeen: 0 };
             game.players.set(id, pl);

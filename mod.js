@@ -251,7 +251,7 @@
       seg.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.v === val)));
     });
     const ps = s.players;
-    $('p-count').textContent = `${ps.length} 人`;
+    $('p-count').textContent = `${ps.length} 組`;
     $('p-names').textContent = ps.length ? ps.map((p) => p.name).join('、') : '還沒有人加入';
     const how = st.mode === 'choice' ? `手機四選一，作答 ${st.answerSeconds} 秒` : `口頭回答，你來判定，作答 ${st.answerSeconds} 秒`;
     const extras = [st.hint === 'on' ? '播到一半顯示歌手' : '', st.autoNext === 'on' ? '自動下一題' : ''].filter(Boolean);
@@ -298,7 +298,7 @@
     else if (phase === 'countdown') { title = '準備播放…'; sub = '先看一下答案'; }
     else if (phase === 'playing') {
       title = '播放中';
-      sub = s.lockedOut.length ? `已有 ${s.lockedOut.length} 人答錯` : '等玩家搶答';
+      sub = s.lockedOut.length ? `已有 ${s.lockedOut.length} 組答錯` : '等玩家搶答';
     } else if (phase === 'answering' && s.buzzer) {
       if (r && r.type === 'artistEarly') { title = `${s.buzzer.name} 只對歌手`; sub = '還沒到最後 5 秒，不加不扣'; }
       else if (r && r.type !== 'correct') { title = `${s.buzzer.name} ${r.type === 'timeout' ? '時間到' : '答錯了'}`; tone = 'bad'; sub = r.points ? `扣 ${-r.points} 分` : '失去本題作答機會'; }
