@@ -21,6 +21,12 @@ window.GameEngine = (() => {
   // 更早搶到只說對歌手不加不扣，這題不能再搶
   const ARTIST_WINDOW_MS = 5000;
   const ARTIST_POINTS = 50;
+  // 白熱化階段：最後一題開始時，只要有人和第一名差不到 200 分，這題所有得分和扣分都放大，
+  // 最高 300 分（口頭回答 ×1.5：150＋搶快 75＋連歌手 75；四選一 ×2：200＋搶快 100）。
+  // 倒數前先在電視上依序秀出「白熱化階段」和「最後一題最高 300 分」，所以這題倒數多 1.8 秒
+  const HEAT_GAP = 200;
+  const HEAT_MAX = 300;
+  const HEAT_INTRO_MS = 1800;
   // 主持人手機可以下的指令（和大螢幕上的按鈕一樣）
   const MOD_ACTIONS = new Set(['start', 'settings', 'judge', 'skip', 'end', 'lobby', 'kick', 'pause', 'resume', 'rejudge', 'adjust', 'invite', 'lock']);
   const JUDGE_KINDS = ['title', 'both', 'artist', 'wrong'];
@@ -63,6 +69,13 @@ window.GameEngine = (() => {
     const answerMs = () => game.settings.answerSeconds * 1000;
     const current = () => game.rounds[game.roundIndex] || null;
     const playersArr = () => [...game.players.values()];
+    const heatScale = () => (game.heat ? (game.settings.mode === 'judge' ? 1.5 : 2) : 1);
+    const pts = (n) => Math.round(n * heatScale());
+    const countdownMs = () => COUNTDOWN_MS + (game.heat ? HEAT_INTRO_MS : 0);
+    function heatTriggered() {
+      const ps = rankings();
+      return ps.length >= 2 && ps[0].score - ps[1].score < HEAT_GAP;
+    }
 
     function send(conn, msg) {
       try { if (conn && conn.open) conn.send(msg); } catch (e) { /* ignore */ }
@@ -95,6 +108,8 @@ window.GameEngine = (() => {
         artistWindowMs: game.settings.mode === 'judge' ? ARTIST_WINDOW_MS : 0,
         buzzArtistOk: !!(game.buzz && game.buzz.artistOk),
         lastResult: game.lastResult,
+        // 白熱化階段：heatScale 是這題分數的倍數（文字裡的 +50、扣 50 都要乘上它）
+        heat: !!game.heat, heatMax: HEAT_MAX, heatScale: heatScale(), heatIntroMs: game.heat ? HEAT_INTRO_MS : 0,
         phaseEndsAt: game.phaseEndsAt,
         playedMs: game.playedMs + (game.phase === 'playing' ? Date.now() - game.playStartedAt : 0),
         clipMs: clipMs(),
@@ -217,6 +232,7 @@ window.GameEngine = (() => {
       game.roundKind = null;
       game.lastJudge = null;
       game.playedMs = 0;
+      game.heat = game.roundIndex === game.rounds.length - 1 && game.rounds.length > 1 && heatTriggered();
       if (game.roundIndex >= game.rounds.length) {
         game.phase = 'gameover';
         game.phaseEndsAt = 0;
@@ -224,9 +240,9 @@ window.GameEngine = (() => {
         return;
       }
       game.phase = 'countdown';
-      game.phaseEndsAt = Date.now() + COUNTDOWN_MS;
+      game.phaseEndsAt = Date.now() + countdownMs();
       broadcast();
-      after(COUNTDOWN_MS, startPlaying);
+      after(countdownMs(), startPlaying);
     }
 
     function startPlaying() {
@@ -266,10 +282,11 @@ window.GameEngine = (() => {
       const p = game.players.get(playerId);
       if (correct && kind === 'artist') {
         if (game.buzz.artistOk) {
-          if (p) p.score += ARTIST_POINTS; // 只對歌手不算進「答對幾題」
-          game.lastResult = { type: 'correct', playerId, points: ARTIST_POINTS, choice, kind };
-          noteJudge(playerId, 'artist', ARTIST_POINTS);
-          reveal(p ? { id: p.id, name: p.name, color: p.color } : null, ARTIST_POINTS, kind);
+          const ap = pts(ARTIST_POINTS);
+          if (p) p.score += ap; // 只對歌手不算進「答對幾題」
+          game.lastResult = { type: 'correct', playerId, points: ap, choice, kind };
+          noteJudge(playerId, 'artist', ap);
+          reveal(p ? { id: p.id, name: p.name, color: p.color } : null, ap, kind);
           return;
         }
         // 還沒到最後 5 秒：不加不扣，這題不能再搶
@@ -289,12 +306,12 @@ window.GameEngine = (() => {
         return;
       }
       // 口頭回答時間到：不加不扣，只是失去這題的作答機會
-      const lost = timeout && game.settings.mode === 'judge' ? 0 : -50;
+      const lost = timeout && game.settings.mode === 'judge' ? 0 : -pts(50);
       if (p) p.score += lost;
       if (choice !== null && choice !== undefined) game.wrongChoices.add(choice);
       game.lockedOut.add(playerId);
       game.lastResult = { type: timeout ? 'timeout' : 'wrong', playerId, points: lost, choice };
-      if (!timeout) noteJudge(playerId, 'wrong', -50);
+      if (!timeout) noteJudge(playerId, 'wrong', -pts(50));
       broadcast();
       continueAfterMiss();
     }
@@ -310,10 +327,10 @@ window.GameEngine = (() => {
     // ---------- 改判、手動調整分數（主持人判錯時補救） ----------
     // 主持人判定的分數：resolveAnswer 和改判共用，改判時用當初搶答的時間點重算
     function judgePoints(kind, playedMs, artistOk) {
-      if (kind === 'wrong') return -50;
-      if (kind === 'artist') return artistOk ? ARTIST_POINTS : 0;
+      if (kind === 'wrong') return -pts(50);
+      if (kind === 'artist') return artistOk ? pts(ARTIST_POINTS) : 0;
       const bonus = Math.round(50 * Math.max(0, 1 - playedMs / clipMs()));
-      return 100 + bonus + (kind === 'both' ? BOTH_BONUS : 0);
+      return pts(100 + bonus + (kind === 'both' ? BOTH_BONUS : 0));
     }
     const judgeWins = (kind, artistOk) => kind === 'title' || kind === 'both' || (kind === 'artist' && artistOk);
     const judgeCounts = (kind) => (kind === 'title' || kind === 'both' ? 1 : 0); // 只對歌手不算進「答對幾題」
@@ -445,9 +462,9 @@ window.GameEngine = (() => {
       game.paused = false;
       game.message = ''; // 「已接上剛才的遊戲」這類通知，在繼續遊戲後就過時了
       if (game.phase === 'countdown') {
-        game.phaseEndsAt = Date.now() + COUNTDOWN_MS;
+        game.phaseEndsAt = Date.now() + countdownMs();
         broadcast();
-        after(COUNTDOWN_MS, startPlaying);
+        after(countdownMs(), startPlaying);
       } else if (game.phase === 'playing') {
         startPlaying();
       } else if (game.phase === 'reveal') {
