@@ -1037,7 +1037,7 @@
         who.innerHTML = `${icon('check')}${esc(r.winner.name)} ${what}，加 ${fmt(r.points)} 分`;
       } else {
         who.className = 'reveal-who';
-        who.textContent = '這題沒有人答對';
+        who.textContent = '無人答對';
       }
       $('next-label').textContent = s.round >= s.totalRounds ? '看排名' : '下一題';
       $('next-key').innerHTML = kb('next');
