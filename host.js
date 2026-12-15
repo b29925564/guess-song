@@ -874,7 +874,7 @@
     ns.innerHTML = state.netStatus === 'online' ? `${icon('check')}已連線，可以加入` : esc(state.netStatus === 'error' ? state.netError : '連線中…');
     $('qr-card').classList.toggle('dim', state.netStatus !== 'online');
     const ps = state.players;
-    $('player-count').textContent = `${ps.length} / ${MAX_PLAYERS} 人`;
+    $('player-count').textContent = `${ps.length} / ${MAX_PLAYERS} 組`;
     // 每位玩家一個名牌，沒人的位子用虛線框補滿到人數上限，一眼看出還能加幾個人
     $('lobby-players').innerHTML = ps.map((p, i) => `<li class="pcap" style="--c:${p.color};--d:${-i * 1.3}s"><span class="p-name">${esc(p.name)}</span><button data-kick="${esc(p.id)}" data-name="${esc(p.name)}" aria-label="把 ${esc(p.name)} 移出遊戲">${icon('x')}</button></li>`).join('')
       + '<li class="slot" aria-hidden="true"></li>'.repeat(Math.max(0, MAX_PLAYERS - ps.length));
