@@ -174,7 +174,7 @@ body:not(.big-text) .view.active { flex: 1; min-height: 0; }
 body:not(.big-text) #v-round > .group, body:not(.big-text) #o-list { flex: 1 1 auto; min-height: 4rem; }
 body:not(.big-text) #v-round > .group { display: flex; flex-direction: column; }
 body:not(.big-text) #scores, body:not(.big-text) #o-list { min-height: 0; overflow-y: auto; }
-/* 判定的時候專心判定：分數先收起來，三個判定鈕放得下 */
+/* 判定的時候專心判定：分數先收起來，四個判定鈕放得下 */
 #v-round:has(#judge:not([hidden])) > .group { display: none; }
 @media (max-height: 46rem) {
   .ans-title { font-size: 1.6rem; }
@@ -183,7 +183,11 @@ body:not(.big-text) #scores, body:not(.big-text) #o-list { min-height: 0; overfl
 }
 @media (max-height: 37rem) {
   #v-round { gap: 0.7rem; }
-  .judge { gap: 0.6rem; }
-  .btn-yes, .btn-no { min-height: 3rem; }
+  .judge { gap: 0.5rem; }
+  .btn-yes, .btn-no { min-height: 2.75rem; } /* 四個判定鈕：仍然至少 44pt 高 */
   .ans-title { font-size: 1.45rem; }
 }
+
+/* 只對歌手：綠框（部分答對），和實心綠的「答對」分開，一樣有打勾和文字 */
+.btn-part { background: var(--card); border: 2px solid var(--good); color: var(--text); }
+.btn-part .ic { color: var(--good); }

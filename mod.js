@@ -109,6 +109,7 @@
   // ---------- 判定 ----------
   $('j-title').addEventListener('click', () => cmd('judge', 'title'));
   $('j-both').addEventListener('click', () => cmd('judge', 'both'));
+  $('j-artist').addEventListener('click', () => cmd('judge', 'artist'));
   $('j-wrong').addEventListener('click', () => cmd('judge', 'wrong'));
 
   // ---------- 動作列 ----------
@@ -163,7 +164,7 @@
     });
     $('opt-answer').hidden = st.mode !== 'choice';
     $('mode-note').textContent = st.mode === 'judge'
-      ? '搶到的人大聲說出答案，你在這支手機上判定，歌名和歌手都對多加 50 分'
+      ? '搶到的人大聲說出答案，你在這支手機上判定。歌名和歌手都對多加 50 分，最後 5 秒只對歌手也有 50 分'
       : '搶到的人在自己的手機上選出歌名';
     const ps = s.players;
     $('p-count').textContent = `${ps.length} 人`;
@@ -214,13 +215,14 @@
       title = '播放中';
       sub = s.lockedOut.length ? `已有 ${s.lockedOut.length} 人答錯，這題不能再搶` : '等玩家搶答';
     } else if (phase === 'answering' && s.buzzer) {
-      if (r && r.type !== 'correct') { title = `${s.buzzer.name} ${r.type === 'timeout' ? '時間到' : '答錯了'}`; tone = 'bad'; sub = '扣 50 分，音樂馬上繼續'; }
-      else if (s.settings.mode === 'judge') { title = `${s.buzzer.name} 搶到了`; sub = '聽對方說出答案，再按下面的判定'; }
+      if (r && r.type === 'artistEarly') { title = `${s.buzzer.name} 只對歌手`; sub = '還沒到最後 5 秒，不加不扣，音樂馬上繼續'; }
+      else if (r && r.type !== 'correct') { title = `${s.buzzer.name} ${r.type === 'timeout' ? '時間到' : '答錯了'}`; tone = 'bad'; sub = '扣 50 分，音樂馬上繼續'; }
+      else if (s.settings.mode === 'judge') { title = `${s.buzzer.name} 搶到了`; sub = s.buzzArtistOk ? '最後 5 秒搶到，說對歌手也算分' : '聽對方說出答案，再按下面的判定'; }
       else { title = `${s.buzzer.name} 搶到了`; sub = '正在手機上作答…'; }
     } else if (phase === 'reveal') {
       const rv = s.reveal || {};
       if (rv.winner) {
-        const what = rv.kind === 'both' ? '歌名和歌手都答對' : rv.kind === 'title' ? '答對歌名' : '答對了';
+        const what = rv.kind === 'both' ? '歌名和歌手都答對' : rv.kind === 'title' ? '答對歌名' : rv.kind === 'artist' ? '答對歌手' : '答對了';
         title = `${rv.winner.name} ${what}`; tone = 'good';
         sub = `加 ${fmt(rv.points)} 分`;
       } else { title = '這題沒有人答對'; sub = ''; }
@@ -236,6 +238,7 @@
       $('j-q').textContent = `${s.buzzer.name} 的答案是`;
       $('j-title-pts').textContent = `+${100 + b} 分`;
       $('j-both-pts').textContent = `+${150 + b} 分`;
+      $('j-artist-pts').textContent = s.buzzArtistOk ? '+50 分' : '不加不扣';
     }
     renderScores($('scores'), s);
   }
@@ -314,6 +317,12 @@
       if (s.phase === 'answering' && s.settings.mode === 'choice' && s.answerDeadline && !s.lastResult && !s.paused) {
         const left = Math.max(0, Math.ceil((s.answerDeadline - (Date.now() + clockOffset)) / 1000));
         $('r-sub').textContent = `正在手機上作答，剩 ${left} 秒`;
+      }
+      // 最後 5 秒開放只猜歌手
+      const awLeft = s.clipMs - played;
+      if (s.phase === 'playing' && !s.paused && s.artistWindowMs && awLeft <= s.artistWindowMs && awLeft > 0) {
+        const t = `最後 ${Math.max(1, Math.ceil(awLeft / 1000))} 秒：只猜歌手也算分`;
+        if ($('r-sub').textContent !== t) $('r-sub').textContent = t;
       }
     }
     requestAnimationFrame(tick);

@@ -13,8 +13,12 @@ window.GameEngine = (() => {
   const COLOR_NAMES = ['天藍', '薰衣草紫', '粉紅', '橘', '青綠', '淡紫', '霧藍', '杏色', '玫瑰灰', '橄欖綠'];
   const SAVE_MAX_AGE = 3 * 60 * 60 * 1000;
 
-  // 主持人判定的三種結果：只答對歌名、歌名和歌手都對、答錯
+  // 主持人判定的結果：只答對歌名、歌名和歌手都對、只對歌手、答錯
   const BOTH_BONUS = 50;
+  // 最後 5 秒開放只猜歌手（只在口頭回答）：在這段時間搶到、說對歌手 +50；
+  // 更早搶到只說對歌手不加不扣，這題不能再搶
+  const ARTIST_WINDOW_MS = 5000;
+  const ARTIST_POINTS = 50;
   // 主持人手機可以下的指令（和大螢幕上的按鈕一樣）
   const MOD_ACTIONS = new Set(['start', 'settings', 'judge', 'skip', 'end', 'lobby', 'kick', 'pause', 'resume']);
 
@@ -39,7 +43,7 @@ window.GameEngine = (() => {
       roundWinner: null,
       roundPoints: 0,
       loadProgress: null, // { done, total }
-      roundKind: null, // 'title' | 'both'：主持人判定時答對了哪些
+      roundKind: null, // 'title' | 'both' | 'artist'：主持人判定時答對了哪些
       mod: null, // 主持人手機 { id, conn, lastSeen }
     };
 
@@ -80,6 +84,9 @@ window.GameEngine = (() => {
         lockedOut: [...game.lockedOut],
         buzzer: buzzer ? { id: buzzer.id, name: buzzer.name, color: buzzer.color } : null,
         answerDeadline: game.buzz ? game.buzz.deadline : 0,
+        // 口頭回答時，最後幾毫秒開放只猜歌手；buzzArtistOk＝這次搶答是不是在這段時間內
+        artistWindowMs: game.settings.mode === 'judge' ? ARTIST_WINDOW_MS : 0,
+        buzzArtistOk: !!(game.buzz && game.buzz.artistOk),
         lastResult: game.lastResult,
         phaseEndsAt: game.phaseEndsAt,
         playedMs: game.playedMs + (game.phase === 'playing' ? Date.now() - game.playStartedAt : 0),
@@ -235,7 +242,7 @@ window.GameEngine = (() => {
       game.phase = 'answering';
       game.lastResult = null;
       const judge = game.settings.mode === 'judge';
-      game.buzz = { playerId, deadline: judge ? 0 : Date.now() + answerMs() };
+      game.buzz = { playerId, deadline: judge ? 0 : Date.now() + answerMs(), artistOk: judge && game.playedMs >= clipMs() - ARTIST_WINDOW_MS };
       game.phaseEndsAt = game.buzz.deadline;
       broadcast();
       if (!judge) after(answerMs(), () => resolveAnswer(playerId, false, null, true));
@@ -247,6 +254,20 @@ window.GameEngine = (() => {
       if (game.phase !== 'answering' || !game.buzz || game.buzz.playerId !== playerId || game.lastResult) return;
       clearTimer();
       const p = game.players.get(playerId);
+      if (correct && kind === 'artist') {
+        if (game.buzz.artistOk) {
+          if (p) p.score += ARTIST_POINTS; // 只對歌手不算進「答對幾題」
+          game.lastResult = { type: 'correct', playerId, points: ARTIST_POINTS, choice, kind };
+          reveal(p ? { id: p.id, name: p.name, color: p.color } : null, ARTIST_POINTS, kind);
+          return;
+        }
+        // 還沒到最後 5 秒：不加不扣，這題不能再搶
+        game.lockedOut.add(playerId);
+        game.lastResult = { type: 'artistEarly', playerId, points: 0, choice };
+        broadcast();
+        continueAfterMiss();
+        return;
+      }
       if (correct) {
         const bonus = Math.round(50 * Math.max(0, 1 - game.playedMs / clipMs()));
         const points = 100 + bonus + (kind === 'both' ? BOTH_BONUS : 0);
@@ -260,6 +281,11 @@ window.GameEngine = (() => {
       game.lockedOut.add(playerId);
       game.lastResult = { type: timeout ? 'timeout' : 'wrong', playerId, points: -50, choice };
       broadcast();
+      continueAfterMiss();
+    }
+
+    // 這次沒答對：還有人能搶、音樂還有剩就繼續播，不然公布答案
+    function continueAfterMiss() {
       const stillIn = playersArr().filter((x) => x.connected && !game.lockedOut.has(x.id));
       const choicesLeft = game.settings.mode !== 'choice' || game.wrongChoices.size < 3;
       if (!stillIn.length || !choicesLeft || game.playedMs >= clipMs() - 500) after(WRONG_PAUSE_MS, () => reveal(null, 0));
@@ -366,9 +392,9 @@ window.GameEngine = (() => {
           if (game.phase === 'lobby') { applySettings(payload); game.error = ''; broadcast(); }
           break;
         case 'judge': {
-          // 'title' 答對歌名、'both' 歌名和歌手都對、'wrong' 答錯（舊版的 true／false 也接受）
+          // 'title' 答對歌名、'both' 歌名和歌手都對、'artist' 只對歌手、'wrong' 答錯（舊版的 true／false 也接受）
           const v = payload === true ? 'title' : payload === false ? 'wrong' : payload;
-          if (game.settings.mode === 'judge' && game.buzz && !game.paused && ['title', 'both', 'wrong'].includes(v)) {
+          if (game.settings.mode === 'judge' && game.buzz && !game.paused && ['title', 'both', 'artist', 'wrong'].includes(v)) {
             resolveAnswer(game.buzz.playerId, v !== 'wrong', null, false, v === 'wrong' ? null : v);
           }
           break;

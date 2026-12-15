@@ -204,6 +204,7 @@
     ['next', '下一題', 'Enter'],
     ['yes', '判定歌名對', 'y'],
     ['both', '判定歌名和歌手都對', 'b'],
+    ['artist', '判定只對歌手', 'a'],
     ['no', '判定答錯', 'n'],
     ['invite', '邀請玩家', 'i'],
     ['fullscreen', '全螢幕', 'f'],
@@ -302,6 +303,7 @@
   $('again-btn').addEventListener('click', () => socket.emit('host:lobby'));
   $('judge-yes').addEventListener('click', () => socket.emit('host:judge', 'title'));
   $('judge-both').addEventListener('click', () => socket.emit('host:judge', 'both'));
+  $('judge-artist').addEventListener('click', () => socket.emit('host:judge', 'artist'));
   $('judge-no').addEventListener('click', () => socket.emit('host:judge', 'wrong'));
   $('unlock-btn').addEventListener('click', () => { ensureCtx(); $('unlock').hidden = true; syncAudio(true); });
   $('invite-btn').addEventListener('click', openInvite);
@@ -402,6 +404,7 @@
       case 'next': if (s.phase === 'reveal') { socket.emit('host:skip'); return true; } return false;
       case 'yes': if (judging) { socket.emit('host:judge', 'title'); return true; } return false;
       case 'both': if (judging) { socket.emit('host:judge', 'both'); return true; } return false;
+      case 'artist': if (judging) { socket.emit('host:judge', 'artist'); return true; } return false;
       case 'no': if (judging) { socket.emit('host:judge', 'wrong'); return true; } return false;
       case 'invite': if (s.phase !== 'loading') { openInvite(); return true; } return false;
       case 'fullscreen': toggleFullscreen(); return true;
@@ -696,6 +699,7 @@
     () => `按 ${keyName(keymap.pause)} 可以暫停，暫停選單裡可以調音量、文字大小${document.documentElement.classList.contains('light-ok') ? '和外觀' : ''}`,
     () => '遊戲進行中也能加入，按上方的「加入代碼」就會顯示 QR Code',
     () => '口頭回答時，歌名和歌手都說對會多加 50 分',
+    () => '口頭回答時，歌曲剩最後 5 秒只猜出歌手也能得 50 分',
     () => '主持人可以用手機設定遊戲，音樂一播就看得到答案',
   ];
   let tipShown = '';
@@ -742,6 +746,7 @@
     $('invite-key').textContent = keyName(keymap.invite);
     $('judge-yes').innerHTML = `${icon('check')}歌名對${kb('yes')}`;
     $('judge-both').innerHTML = `${icon('check')}歌名和歌手都對${kb('both')}`;
+    $('judge-artist').innerHTML = `${icon('check')}只對歌手${s.buzzArtistOk ? '' : '（不加不扣）'}${kb('artist')}`;
     $('judge-no').innerHTML = `${icon('x')}答錯${kb('no')}`;
 
     $('record').classList.toggle('playing', ['playing', 'answering'].includes(s.phase) && !s.paused);
@@ -767,7 +772,8 @@
       $('buzz-name').textContent = s.buzzer.name;
       const judge = s.settings.mode === 'judge';
       const res = s.lastResult;
-      $('buzz-sub').textContent = judge ? '請大聲說出歌名，連歌手也說對再加 50 分' : '正在手機上作答…';
+      $('buzz-sub').textContent = !judge ? '正在手機上作答…'
+        : s.buzzArtistOk ? '最後 5 秒搶到：說出歌名或歌手都可以' : '請大聲說出歌名，連歌手也說對再加 50 分';
       $('answer-ring').hidden = judge || !!res;
       // 有主持人手機時由主持人判定；沒有的話，這台電腦上也能判定
       $('judge-btns').hidden = !judge || !!res || s.hasMod;
@@ -775,7 +781,9 @@
       const r = $('buzz-result');
       r.hidden = !res;
       if (res) {
-        r.innerHTML = icon('x') + (res.type === 'timeout' ? '時間到，扣 50 分' : '答錯了，扣 50 分');
+        r.classList.toggle('neutral', res.type === 'artistEarly');
+        r.innerHTML = res.type === 'artistEarly' ? '只對歌手，還沒到最後 5 秒，不加不扣'
+          : icon('x') + (res.type === 'timeout' ? '時間到，扣 50 分' : '答錯了，扣 50 分');
         $('buzz-sub').textContent = '音樂馬上繼續，其他人可以搶答';
       }
     }
@@ -799,7 +807,7 @@
       if (r.winner) {
         who.className = 'reveal-who win';
         who.style.setProperty('--c', r.winner.color);
-        const what = r.kind === 'both' ? '歌名和歌手都答對' : r.kind === 'title' ? '答對歌名' : '答對了';
+        const what = r.kind === 'both' ? '歌名和歌手都答對' : r.kind === 'title' ? '答對歌名' : r.kind === 'artist' ? '答對歌手' : '答對了';
         who.innerHTML = `${icon('check')}${esc(r.winner.name)} ${what}，加 ${fmt(r.points)} 分`;
       } else {
         who.className = 'reveal-who';
@@ -845,7 +853,7 @@
     }
     const lr = s.lastResult;
     const lrKey = lr ? `${s.round}-${lr.playerId}-${lr.type}` : '';
-    if (lr && lrKey !== prevLastResultKey && lr.type !== 'correct') sfx.wrong();
+    if (lr && lrKey !== prevLastResultKey && lr.type !== 'correct' && lr.type !== 'artistEarly') sfx.wrong();
     prevLastResultKey = lrKey;
 
     // 通知不會自己計時消失；但它說的事情過去了（遊戲狀態改變）就收起來，不留過時的訊息
@@ -895,6 +903,21 @@
         lastHintShown = showHint;
         $('hint').hidden = !showHint;
         $('hint').textContent = showHint ? `提示：歌手是 ${s.hintArtist}` : '';
+      }
+
+      // 最後 5 秒開放只猜歌手（口頭回答）：播放中顯示提示和倒數小圈
+      const awLeft = s.clipMs - played;
+      const showAw = !!s.artistWindowMs && s.phase === 'playing' && !s.paused && awLeft <= s.artistWindowMs && awLeft > 0;
+      const aw = $('artist-window');
+      if (aw.hidden === showAw) aw.hidden = !showAw;
+      if (showAw) {
+        const n = String(Math.max(1, Math.ceil(awLeft / 1000)));
+        if ($('aw-sec').textContent !== n) {
+          $('aw-sec').textContent = n;
+          aw.classList.remove('beat'); void aw.offsetWidth; aw.classList.add('beat'); // 每秒彈一下
+          if (window.GlassFX) GlassFX.pulse(aw);
+        }
+        aw.style.setProperty('--p', (awLeft / s.artistWindowMs).toFixed(3));
       }
 
       if (s.phase === 'answering' && s.answerDeadline) {

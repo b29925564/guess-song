@@ -368,4 +368,8 @@ body.has-pad .screen { padding-bottom: 4rem; }
   .panel .opt { gap: 0.2rem; }
   .panel-title, .panel .prefs-title { font-size: 1rem; }
 }
-}
+
+/* 只對歌手：綠框（部分答對），和實心綠的「答對」分開，一樣有打勾和文字 */
+.btn-part { background: var(--card); border: 2px solid var(--good); color: var(--text); }
+.btn-part .ic { color: var(--good); }
+.buzz-result.neutral { color: var(--text); }

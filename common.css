@@ -296,3 +296,36 @@ html.rm button:not(:disabled):active, html.rm summary:active { transform: none; 
 @media (prefers-contrast: more), (prefers-reduced-transparency: reduce) {
   :root, :root[data-theme="light"] { --card: var(--surface); --card-hi: var(--surface-2); }
 }
+
+/* ---------- 最後 5 秒「可以只猜歌手」 ----------
+   液態玻璃膠囊（bg.js 畫，和選中的曲風一樣有流光金邊），左邊是金色讀秒圈，上面也有兩道流光在繞。
+   每過一秒，bg.js 的彈簧讓整顆膠囊彈一下（GlassFX.pulse）；沒有玻璃時用 CSS 縮放代替。
+   字用思源宋體、象牙白單色。沒有玻璃時是實心卡片＋金色外框 */
+.artist-window {
+  --p: 1;
+  position: relative; display: inline-flex; align-items: center; gap: 0.55em; margin: 0;
+  padding: 0.3em 1.3em 0.3em 0.3em; border-radius: var(--r-pill);
+  background: var(--card); border: 2px solid var(--accent-line);
+  font-size: 1.6rem; line-height: 1.2; white-space: nowrap;
+}
+html.lg-on .artist-window.lg { background: transparent; border-color: transparent; }
+.artist-window .aw-sec {
+  position: relative; flex: none; width: 2.2em; height: 2.2em; border-radius: 50%; display: grid; place-items: center;
+  background: conic-gradient(var(--accent) calc(var(--p) * 360deg), #6b5020 0); box-shadow: 0 0 0 1px rgba(246, 196, 83, 0.55);
+}
+.artist-window .aw-sec::after {
+  content: ""; position: absolute; inset: 0; border-radius: 50%;
+  background: conic-gradient(from var(--aw-flow, 0deg), transparent 0 18%, rgba(255, 251, 230, 0.95) 25%, transparent 32% 68%, rgba(255, 251, 230, 0.95) 75%, transparent 82%);
+  -webkit-mask: conic-gradient(#000 calc(var(--p) * 360deg), transparent 0); mask: conic-gradient(#000 calc(var(--p) * 360deg), transparent 0);
+  animation: aw-flow 2.4s linear infinite;
+}
+@property --aw-flow { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
+@keyframes aw-flow { to { --aw-flow: 360deg; } }
+.artist-window .aw-sec::before {
+  content: ""; position: absolute; inset: 9%; z-index: 1; border-radius: 50%;
+  background: radial-gradient(circle at 50% 30%, #3a1d10, #140a08 75%); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18);
+}
+.artist-window .aw-sec b { position: relative; z-index: 2; font-weight: 700; color: #fff3cf; text-shadow: 0 0 0.35em rgba(246, 196, 83, 0.9); }
+.artist-window .aw-text { font-family: var(--display); font-weight: 900; letter-spacing: 0.08em; color: var(--text); text-shadow: 0 1px 2px rgba(0, 0, 0, 0.55); }
+html:not(.lg-on) .artist-window.beat { animation: aw-beat 900ms var(--ease-out); }
+@keyframes aw-beat { 0% { scale: 1.12; } 30% { scale: 0.98; } 55% { scale: 1.02; } 100% { scale: 1; } }

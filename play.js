@@ -14,6 +14,7 @@
   let picked = null; // 剛剛按下的選項
   let prevPhase = '';
   let prevResultKey = '';
+  let artistEarlyRound = 0; // 這一題我只對歌手、但還沒到最後 5 秒
 
   UI.bindAppearance(); // 外觀：跟隨系統、淺色、深色
 
@@ -266,7 +267,8 @@
 
     // 回饋（震動＋聲音，畫面上也一定有文字）
     const rk = lr ? `${s.round}-${lr.playerId}-${lr.type}` : '';
-    if (rk && rk !== prevResultKey && myResult) feedback(lr.type === 'correct' ? 'correct' : 'wrong');
+    if (rk && rk !== prevResultKey && myResult && lr.type !== 'artistEarly') feedback(lr.type === 'correct' ? 'correct' : 'wrong');
+    if (myResult && lr.type === 'artistEarly') artistEarlyRound = s.round;
     prevResultKey = rk;
     if (s.phase !== 'answering' || !s.myTurn) picked = null;
     // 暫停時主機不收答案：恢復後重新列出選項，剛好在暫停瞬間按下的人不會卡住
@@ -291,14 +293,17 @@
         face.textContent = '準備';
         break;
       case 'playing':
-        if (s.locked) setWait(icon('x') + '這題你已經答錯', '下一題再搶', 'bad');
+        if (s.locked && artistEarlyRound === s.round) setWait('這題你已經搶過', '只對歌手要在最後 5 秒才算分，下一題再搶');
+        else if (s.locked) setWait(icon('x') + '這題你已經答錯', '下一題再搶', 'bad');
         else { showBuzz = true; buzzBtn.disabled = false; face.textContent = '搶答'; }
         break;
       case 'answering':
         if (s.myTurn && !judgeMode) {
           showChoices = true;
         } else if (s.myTurn) {
-          setWait('你搶到了', '大聲說出歌名，連歌手也說對再加 50 分', 'good');
+          setWait('你搶到了', s.buzzArtistOk ? '最後 5 秒搶到：說出歌名或歌手都可以' : '大聲說出歌名，連歌手也說對再加 50 分', 'good');
+        } else if (myResult && lr.type === 'artistEarly') {
+          setWait('只對歌手', '還沒到最後 5 秒，不加不扣，這題不能再搶');
         } else if (myResult && lr.type !== 'correct') {
           setWait(icon('x') + (lr.type === 'timeout' ? '時間到' : '答錯了'), '扣 50 分，這題不能再搶', 'bad');
         } else if (s.buzzer) {
@@ -308,7 +313,7 @@
       case 'reveal': {
         const r = s.reveal || {};
         const ans = `<span class="answer">${esc(r.title || '')}</span>${r.artist ? esc(r.artist) : ''}`;
-        const what = r.kind === 'both' ? '歌名和歌手都答對' : r.kind === 'title' ? '答對歌名' : '答對了';
+        const what = r.kind === 'both' ? '歌名和歌手都答對' : r.kind === 'title' ? '答對歌名' : r.kind === 'artist' ? '答對歌手' : '答對了';
         if (r.winner && r.winner.id === me.id) setWait(`${icon('check')}${what}，加 ${fmt(r.points)} 分`, ans, 'good');
         else if (r.winner) setWait(`${esc(r.winner.name)} ${what}`, ans);
         else setWait('這題沒有人答對', ans);
@@ -353,6 +358,29 @@
     if (s.phase === 'playing' && prevPhase !== 'playing' && !s.locked && !s.paused) feedback('go');
     prevPhase = s.phase;
   }
+
+  // 最後 5 秒開放只猜歌手（口頭回答）：在搶答鈕上方顯示提示和倒數小圈
+  function updateArtistWindow() {
+    const s = state;
+    const aw = $('artist-window');
+    let show = false;
+    let left = 0;
+    if (s && s.artistWindowMs && s.phase === 'playing' && !s.paused && !s.locked) {
+      left = s.clipMs - (s.playedMs + (Date.now() + clockOffset - s.serverNow));
+      show = left > 0 && left <= s.artistWindowMs;
+    }
+    if (aw.hidden === show) aw.hidden = !show;
+    if (show) {
+      const n = String(Math.max(1, Math.ceil(left / 1000)));
+        if ($('aw-sec').textContent !== n) {
+        $('aw-sec').textContent = n;
+        aw.classList.remove('beat'); void aw.offsetWidth; aw.classList.add('beat'); // 每秒彈一下
+        if (window.GlassFX) GlassFX.pulse(aw);
+      }
+      aw.style.setProperty('--p', (left / s.artistWindowMs).toFixed(3));
+    }
+  }
+  setInterval(updateArtistWindow, 100);
 
   // 選擇題倒數
   function updateChoiceSec() {

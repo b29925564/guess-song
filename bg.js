@@ -15,8 +15,8 @@
   const lessGlass = mq('(prefers-reduced-transparency: reduce)');
   const lessMotion = mq('(prefers-reduced-motion: reduce)');
   const MAX = 24;   // 一個畫面最多幾片玻璃
-  // 畫成玻璃的元素：直接放在背景上的按鈕、曲風（選中的那個有流光金邊），以及標題前的星星
-  const GLASS_SEL = '.btn-primary, .btn-ghost, .genre, .m-genres button, .star';
+  // 畫成玻璃的元素：直接放在背景上的按鈕、曲風（選中的那個有流光金邊）、最後 5 秒的「可以只猜歌手」膠囊（也有流光金邊），以及標題前的星星
+  const GLASS_SEL = '.btn-primary, .btn-ghost, .genre, .m-genres button, .star, .artist-window';
 
   // 分兩次畫：
   // 1. SCENE：絲緞和金粉很柔和，用低解析度畫進一張材質（省電）
@@ -473,7 +473,7 @@ void main() {
             const rad = parseFloat(getComputedStyle(el).borderTopLeftRadius) || 0;
             const kind = el.classList.contains('btn-primary') ? (el.disabled ? 2 : 1)
               : el.classList.contains('star') ? 4
-              : el.getAttribute('aria-pressed') === 'true' && (el.classList.contains('genre') || el.parentElement.classList.contains('m-genres')) ? 3 : 0;
+              : el.classList.contains('artist-window') || (el.getAttribute('aria-pressed') === 'true' && (el.classList.contains('genre') || el.parentElement.classList.contains('m-genres'))) ? 3 : 0;
             K.set([Math.min(rad * (live ? m.s : 1), hh) * px, kind, el === hot ? hotAmt : 0, live ? -m.r * Math.PI / 180 : 0], n * 4);
             F.set(live ? [m.lift, m.flash, m.flowPh, 0] : [0, 0, 0, 0], n * 4);
             n++;
@@ -602,6 +602,14 @@ void main() {
     document.addEventListener('click', onClick, true);
     addEventListener('pointerup', up); addEventListener('pointercancel', up);
   }
+
+  // 給遊戲用：讓一片玻璃（最後 5 秒的倒數膠囊）彈一下，字和玻璃一起動
+  window.GlassFX = {
+    pulse(el, amt = 4.2) {
+      if (!el || !moving() || !el.classList.contains('lg')) return;
+      const m = sp(el); m.vs += amt; wiggle(m, 220); kick();
+    },
+  };
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
   else start();

@@ -101,6 +101,7 @@
           <p id="stage-msg" class="stage-msg" aria-live="polite"></p>
           <p id="stage-sub" class="stage-sub"></p>
           <p id="hint" class="hint" hidden></p>
+          <p id="artist-window" class="artist-window" role="status" hidden><span class="aw-sec" aria-hidden="true"><b id="aw-sec">5</b></span><span class="aw-text">可以只猜歌手</span></p>
           <div class="timebar" role="progressbar" aria-label="剩餘播放時間" id="timebar"><div id="timebar-fill"></div></div>
         </div>
 
@@ -132,6 +133,7 @@
           <div id="judge-btns" class="judge-btns" hidden>
             <button id="judge-yes" class="btn-yes"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-check"/></svg>歌名對</button>
             <button id="judge-both" class="btn-yes"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-check"/></svg>歌名和歌手都對</button>
+            <button id="judge-artist" class="btn-yes btn-part"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-check"/></svg>只對歌手</button>
             <button id="judge-no" class="btn-no"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-x"/></svg>答錯</button>
           </div>
           <p id="judge-wait" class="judge-wait" hidden>主持人判定中…</p>

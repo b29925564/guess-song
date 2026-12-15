@@ -156,3 +156,8 @@ body { --c: var(--accent); user-select: none; -webkit-user-select: none; touch-a
 @media (prefers-contrast: more) {
   .buzz-face { box-shadow: inset 0 0 0 3px var(--on-color); }
 }
+
+/* 最後 5 秒「可以只猜歌手」：浮在搶答鈕上方（樣式在 common.css）。
+   用絕對定位，出現時搶答鈕不會移動，手指不會按空 */
+.panel { position: relative; }
+.artist-window { position: absolute; top: 0.5rem; left: 50%; translate: -50% 0; font-size: 1.15rem; }
