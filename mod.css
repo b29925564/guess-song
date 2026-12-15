@@ -301,3 +301,22 @@ body:has(#offline:not([hidden])) .bar { top: calc(max(0.6rem, env(safe-area-inse
 #v-round:has(.ans-choices li) .scores li > button { padding-block: 0.4rem; }
 /* 矮螢幕：歌名已經寫在答案卡上，四個選項收起來，把空間留給分數 */
 @media (max-height: 40rem) { body:not(.big-text) .ans-choices { display: none; } }
+/* 四選一或矮螢幕：分數列再緊一點，三組玩家都放得下 */
+#v-round:has(.ans-choices li) { gap: 0.6rem; }
+#v-round:has(.ans-choices li) .scores { gap: 0.3rem; }
+#v-round:has(.ans-choices li) .scores li > button { padding-block: 0.3rem; }
+@media (max-height: 40rem) {
+  #v-round { gap: 0.6rem; }
+  #v-round .scores { gap: 0.3rem; }
+  #v-round .scores li > button { padding-block: 0.3rem; }
+  #v-round .answer-card { padding-block: 0.7rem; gap: 0.3rem; }
+}
+#v-round > .group { gap: 0.5rem; }
+#v-round:has(.ans-choices li) .ans-title { font-size: 1.5rem; }
+/* 矮螢幕：「這題的答案」小標只給螢幕閱讀器，「遮住答案」移到歌名右邊，省一整列給分數 */
+@media (max-height: 40rem) {
+  body:not(.big-text) #ans { position: relative; }
+  body:not(.big-text) #ans-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  body:not(.big-text) #ans .ans-head { position: absolute; top: 0.55rem; inset-inline-end: 0.55rem; }
+  body:not(.big-text) #ans .ans-title { padding-inline-end: 7rem; }
+}

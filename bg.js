@@ -330,7 +330,8 @@ void main() {
       const off = el.disabled || el.getAttribute('aria-disabled') === 'true';
       m.h += ((off ? 0 : m.hover) - m.h) * Math.min(1, dt * 14);
       let ts = 1 + (tile ? 0.045 : 0.06) * m.h, ty = -4 * m.h, tr = 0, tx = 0;
-      if (m.hover && ptr.mouse && !off) {
+      // 只有滑鼠真的在按鈕上才往游標方向歪；鍵盤／程式給的焦點只浮起來，不要歪向遠處的游標
+      if (m.over && ptr.mouse && !off) {
         const ux = Math.max(-1, Math.min(1, (ptr.x - m.cx) / (m.w / 2))), uy = Math.max(-1, Math.min(1, (ptr.y - m.cy) / m.hh));
         tr = ux * (tile ? 2.2 : 3) * m.h; tx = ux * 3 * m.h; ty += uy * 2 * m.h;
       }
@@ -609,12 +610,12 @@ void main() {
       const el = pick(e);
       if (!el || e.pointerType !== 'mouse' || (e.relatedTarget && el.contains(e.relatedTarget))) return;
       ptr = { x: e.clientX, y: e.clientY, mouse: true };
-      const m = sp(el); m.hover = 1; if (moving() && !el.disabled) wiggle(m, 90); kick();
+      const m = sp(el); m.hover = 1; m.over = true; if (moving() && !el.disabled) wiggle(m, 90); kick();
     });
     addEventListener('pointerout', (e) => {
       const el = pick(e);
       if (!el || (e.relatedTarget && el.contains(e.relatedTarget))) return;
-      const m = sp(el); m.hover = 0; m.press = false; kick();
+      const m = sp(el); m.hover = 0; m.over = false; m.press = false; kick();
     });
     document.addEventListener('focusin', (e) => {
       const el = pick(e);
