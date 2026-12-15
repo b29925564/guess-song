@@ -224,6 +224,13 @@ html.lg-on .btn-primary.lg { color: var(--accent-ink); }
 html.lg-on .btn-primary.lg:disabled { color: var(--muted); }
 html.lg-on[data-theme="light"] .lg, html.lg-on .btn-primary.lg:not(:disabled) { text-shadow: 0 1px 1px rgba(255, 255, 255, 0.5); }
 html.lg-on .lg:not(:disabled):active { filter: none; }
+/* 玻璃按鈕的位移、縮放、旋轉由 bg.js 的彈簧每一格算好（照「按鈕動態預覽」），不要再用 CSS 的 transition 拖慢它 */
+html.lg-on .lg { transition-property: filter, background-color, border-color; }
+html.lg-on .lg:not(:disabled):active { transform: none; }
+/* 金粉噴發：蓋在內容上面、點不到 */
+#fx-canvas { position: fixed; inset: 0; width: 100%; height: 100%; z-index: calc(var(--z-overlay) - 1); pointer-events: none; }
+/* 按鈕進場、畫面震動時可能暫時超出畫面一點點：這段時間不出現捲軸 */
+html[data-fx], html[data-fx] body { overflow: clip; }
 /* 標題前的星星：有玻璃時由 bg.js 畫成透明的玻璃星星，原本的圖示藏起來（位置和大小不變） */
 .star { display: inline-block; width: 1em; height: 1em; vertical-align: -0.1em; }
 html.lg-on .star.lg .ic { visibility: hidden; }

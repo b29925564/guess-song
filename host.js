@@ -632,12 +632,18 @@
 
   function renderLobby() {
     const s = state.settings;
-    $('genres').innerHTML = state.genres.map((g) => {
-      const on = g.id === s.genre;
-      return `<button class="genre" aria-pressed="${on}" data-id="${esc(g.id)}">
+    // 曲風沒變時只換選中的那個，不重建按鈕（按鈕的動態才會接著做完，焦點也不會跑掉）
+    const gEl = $('genres'), gKey = state.genres.map((g) => `${g.id}\u0000${g.name}`).join('\u0001');
+    if (gEl.dataset.key !== gKey) {
+      gEl.dataset.key = gKey;
+      gEl.innerHTML = state.genres.map((g) => `<button class="genre" aria-pressed="false" data-id="${esc(g.id)}">
         <span class="genre-name${/^[\x20-\x7e]+$/.test(g.name) ? ' latin' : ''}">${esc(g.name)}</span>
-      </button>`;
-    }).join('');
+      </button>`).join('');
+    }
+    gEl.querySelectorAll('.genre').forEach((b) => {
+      const on = String(b.dataset.id === s.genre);
+      if (b.getAttribute('aria-pressed') !== on) b.setAttribute('aria-pressed', on);
+    });
     document.querySelectorAll('.seg[data-key]').forEach((seg) => {
       const val = String(s[seg.dataset.key]);
       seg.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.v === val)));

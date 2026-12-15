@@ -113,9 +113,11 @@ void main() {
 uniform sampler2D uTex;            // 第一次畫好的背景
 uniform float uN;
 uniform vec4 uR[${MAX}];   // 每片玻璃：中心、半寬、半高（畫布像素，y 軸朝上）
-uniform vec3 uK[${MAX}];   // 圓角、種類（0 一般、1 金色、2 停用、3 選中的曲風、4 星星）、按壓／滑過程度
+uniform vec4 uK[${MAX}];   // 圓角、種類（0 一般、1 金色、2 停用、3 選中的曲風、4 星星）、按壓／滑過程度、旋轉（弧度，逆時針）
+uniform vec4 uF[${MAX}];   // 浮起量 0～1（影子用）、按下的閃光 0～1、流光相位、未用
 const vec3 W = vec3(0.2126, 0.7152, 0.0722);
 vec3 scene(vec2 fc) { return texture2D(uTex, clamp(fc / uRes, 0.0, 1.0)).rgb; }
+vec2 rot(vec2 p, float a) { float c = cos(a), s = sin(a); return vec2(c * p.x - s * p.y, s * p.x + c * p.y); }
 float sdBox(vec2 p, vec2 b, float r) { vec2 q = abs(p) - b + r; return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r; }
 // 圓角五角星（尖角朝上）
 float sdStar5(vec2 p, float r, float rf) {
@@ -139,26 +141,28 @@ float shape(vec2 p, vec2 hb, float rr, float kind) {
 void main() {
   vec2 fc = gl_FragCoord.xy;
   float sd = 1e5, shadow = 0.0;
-  vec4 R = vec4(0.0); vec3 K = vec3(0.0);
+  vec4 R = vec4(0.0), K = vec4(0.0), F = vec4(0.0);
   bool hit = false;
   for (int i = 0; i < ${MAX}; i++) {
     if (float(i) >= uN) break;
-    vec4 r = uR[i]; vec3 k = uK[i];
+    vec4 r = uR[i], k = uK[i], f = uF[i];
     vec2 hb = r.zw + 2.5 * uPx * k.z;                      // 按下去時玻璃微微脹大
     float rr = min(k.x, hb.y);
-    float d = shape(fc - r.xy, hb, rr, k.y);
-    float ds = shape(fc - r.xy + vec2(0.0, 5.0 * uPx), hb, rr, k.y);
-    shadow = max(shadow, exp(-max(ds, 0.0) / (12.0 * uPx)) * step(0.0, d) * mix(0.45, 0.16, uLight));
-    if (d < 0.0) { hit = true; sd = d; R = vec4(r.xy, hb); K = k; }
+    float d = shape(rot(fc - r.xy, -k.w), hb, rr, k.y);
+    // 落影：浮起來（放大、往上彈）時影子往下移、變大變淡
+    float ds = shape(rot(fc - r.xy + vec2(0.0, (5.0 + 14.0 * f.x) * uPx), -k.w), hb, rr, k.y);
+    shadow = max(shadow, exp(-max(ds, 0.0) / ((12.0 + 16.0 * f.x) * uPx)) * step(0.0, d) * mix(0.45, 0.16, uLight) * (1.0 - 0.25 * f.x));
+    if (d < uPx) { hit = true; sd = d; R = vec4(r.xy, hb); K = k; F = f; }   // 外面一個像素也算，用來把邊緣抗鋸齒
   }
   vec3 col;
   if (!hit) {
     col = scene(fc) * (1.0 - shadow);
   } else {
-    float depth = -sd, rr = min(K.x, R.w);
+    float depth = max(-sd, 0.0), rr = min(K.x, R.w);
     bool star = K.y > 3.5, picked = abs(K.y - 3.0) < 0.5;
-    vec2 n = normalize(vec2(shape(fc + vec2(1.0, 0.0) - R.xy, R.zw, rr, K.y) - shape(fc - vec2(1.0, 0.0) - R.xy, R.zw, rr, K.y),
-                            shape(fc + vec2(0.0, 1.0) - R.xy, R.zw, rr, K.y) - shape(fc - vec2(0.0, 1.0) - R.xy, R.zw, rr, K.y)) + 1e-5);
+    vec2 p = rot(fc - R.xy, -K.w);                         // 玻璃自己的座標（跟著按鈕一起轉）
+    vec2 n = rot(normalize(vec2(shape(p + vec2(1.0, 0.0), R.zw, rr, K.y) - shape(p - vec2(1.0, 0.0), R.zw, rr, K.y),
+                                shape(p + vec2(0.0, 1.0), R.zw, rr, K.y) - shape(p - vec2(0.0, 1.0), R.zw, rr, K.y)) + 1e-5), K.w);
     // 玻璃邊緣是一圈弧面：越靠邊越彎、折射越強；中間把背後放大
     float bevel = star ? min(R.z, R.w) * 0.24 : min(R.w, 30.0 * uPx);
     float k = 1.0 - clamp(depth / bevel, 0.0, 1.0);
@@ -169,7 +173,7 @@ void main() {
     vec3 c = vec3(scene(base - off * 0.9).r, scene(base - off).g, scene(base - off * 1.14).b);
     c = star ? c * 1.1 + 0.035                                   // 星星：不加飽和度，透出背後原本的顏色
              : mix(vec3(dot(c, W)), c, 1.25) * 1.15 + mix(0.035, 0.06, uLight);
-    c += vec3(0.035) * clamp((fc.y - R.y) / R.w, -1.0, 1.0);   // 上緣稍亮、下緣稍暗，看得出厚度
+    c += vec3(0.035) * clamp(p.y / R.w, -1.0, 1.0);   // 上緣稍亮、下緣稍暗，看得出厚度
     if (abs(K.y - 2.0) < 0.5) c = mix(c, vec3(dot(c, W)), 0.6);   // 停用：去掉顏色
     else if (abs(K.y - 1.0) < 0.5) c = mix(c * vec3(1.5, 1.08, 0.55) + vec3(0.10, 0.065, 0.015), mix(vec3(0.93, 0.70, 0.30), vec3(0.98, 0.82, 0.48), uLight), 0.72);  // 金色玻璃：不管背後是紅是綠都看得出是金色
     float a = 2.3 + 0.35 * sin(uTime * 0.25);                     // 光從左上照來，會慢慢移動
@@ -183,11 +187,19 @@ void main() {
     vec3 cl = pow(max(c, 0.0), vec3(2.2));
     float lum = dot(cl, W);
     bool gold = K.y > 0.5 && K.y < 1.5;
+    if (gold) {
+      // 金色按鈕：每隔幾秒一道斜斜的光掃過（滑過時更亮）。只會讓玻璃更亮，深色字的對比只會更高
+      vec2 q = p / R.zw;
+      float sweep = fract(uTime / 3.6) * 3.6 - 0.6;
+      cl += vec3(1.0, 0.9, 0.65) * exp(-pow((q.x + q.y * 0.35 - (sweep * 2.6 - 1.3)) * 3.2, 2.0)) * (0.25 + 0.35 * K.z);
+      lum = dot(cl, W);
+    }
     if (uLight < 0.5 && !gold) { if (lum > 0.13) cl *= 0.13 / lum; }
     else if (lum < 0.30) {
       vec3 T = gold ? vec3(1.0, 0.62, 0.16) : vec3(1.0);   // 往這個顏色提亮（線性）
       cl = mix(cl, T, (0.30 - lum) / (dot(T, W) - lum));
     }
+    if (!gold) cl += vec3(1.0, 0.85, 0.55) * F.y * 0.10;   // 按下的一瞬間亮一下（0.2 秒內退掉）
     c = pow(cl, vec3(1.0 / 2.2));
     // 很細的亮邊：迎光那側最亮，對面那側也透出一點（只在最外緣，不在字的後面）
     float rim = smoothstep(1.8 * uPx, 0.0, depth - 0.5 * uPx);
@@ -198,12 +210,14 @@ void main() {
     if (picked) {
       // 選中的曲風：一圈金邊（約 4 個 CSS 像素，只在最外緣，不在字的後面），兩道光沿著金邊慢慢繞
       float band = 1.0 - smoothstep(3.2 * uPx, 4.6 * uPx, depth);
-      vec2 q = (fc - R.xy) / R.zw;
-      float ang = atan(q.y, q.x) - uTime * 0.9;
+      vec2 q = p / R.zw;
+      float ang = atan(q.y, q.x) - uTime * 0.9 - F.z;   // 剛選中時，流光從右邊開始繞
       float flow = pow(0.5 + 0.5 * cos(ang), 14.0) + 0.6 * pow(0.5 + 0.5 * cos(ang + 3.14159), 14.0);
       vec3 goldEdge = mix(vec3(0.80, 0.58, 0.22), vec3(0.98, 0.80, 0.42), 0.5 + 0.5 * facing);
       col = mix(col, goldEdge, band * 0.92) + vec3(1.0, 0.92, 0.70) * band * flow * 1.4;
     }
+    // 邊緣抗鋸齒：按鈕被轉了一點點時，斜的邊和亮邊才不會變成一段一段的
+    col = mix(scene(fc) * (1.0 - shadow), col, clamp(0.5 - sd / uPx, 0.0, 1.0));
   }
   col += (hash(fc + fract(uTime)) - 0.5) / 255.0;   // 抖色，避免漸層出現色帶
   gl_FragColor = vec4(col, 1.0);
@@ -213,9 +227,159 @@ void main() {
   // 自動調整解析度：裝置跑不動時（每格超過 1/20 秒）就降低解析度，
   // 免得拖慢整個頁面（例如手把的按鍵偵測）；跑得很順時再慢慢調回來
   let quality = 1, avgGap = 33, prevTick = 0, fastFor = 0;
-  const R = new Float32Array(MAX * 4), K = new Float32Array(MAX * 3);
+  const R = new Float32Array(MAX * 4), K = new Float32Array(MAX * 4), F = new Float32Array(MAX * 4);
   let targets = [];
   let hot = null, hotAmt = 0, pressing = false;
+
+  // ---------- 動態（照「按鈕動態預覽」demo）----------
+  // 每顆玻璃按鈕有位移、縮放、旋轉四個量，各自用彈簧朝目標彈過去（阻尼比約 0.5，會稍微超過再回來）：
+  // - 出現時（換畫面、按鈕顯示出來）：像發牌一樣一張張彈進來
+  // - 滑鼠滑過、手把或鍵盤選到：放大、浮起、朝游標傾斜，晃一下；按住時壓扁，放開彈回來
+  // - 曲風平常會輕輕飄；按下去會彈一下、晃一下、噴金粉，金邊的流光從右邊重新開始繞
+  // - 金色按鈕：噴金粉；「開始遊戲」畫面再震一下
+  // 減少動態效果時全部不做（按鈕停在原位，只有亮度變化）
+  let shaderTime = 40;
+  const spring = new WeakMap();
+  const SK = 380, SC = 20;
+  const isTile = (el) => el.classList.contains('genre') || (el.parentElement && el.parentElement.classList.contains('m-genres'));
+  const springy = (el) => !el.classList.contains('star');
+  let ptr = { x: -1e4, y: -1e4, mouse: false };
+  let lastStep = 0, wave = 0, shakeT = -1e4, shakeEl = null, fxOn = false;
+  function sp(el) {
+    let m = spring.get(el);
+    if (!m) {
+      m = { x: 0, y: 0, s: 1, r: 0, vx: 0, vy: 0, vs: 0, vr: 0, hover: 0, h: 0, press: false, flash: 0, flowPh: 0,
+        phase: Math.random() * 6.283, enterAt: 0, shown: false, live: false, lift: 0, cx: 0, cy: 0, w: 1, hh: 1 };
+      spring.set(el, m);
+    }
+    return m;
+  }
+  const wiggle = (m, amt) => { m.vr += (Math.random() < 0.5 ? -1 : 1) * amt; };
+  function clearMotion(el) {
+    const m = spring.get(el);
+    if (m && m.live) { m.live = false; el.style.transform = ''; }
+  }
+  // 金粉噴發：畫在一張蓋在最上面、點不到的畫布上，只有在噴的時候才畫
+  let fx = null, g2 = null, parts = [];
+  function burst(el, n) {
+    if (!moving()) return;
+    if (!fx) {
+      fx = document.createElement('canvas'); fx.id = 'fx-canvas'; fx.setAttribute('aria-hidden', 'true');
+      document.body.append(fx); g2 = fx.getContext('2d');
+    }
+    const b = el.getBoundingClientRect(), cx = b.left + b.width / 2, cy = b.top + b.height / 2;
+    const w = el.offsetWidth / 2, h = el.offsetHeight / 2;
+    const k = Math.min(1.6, Math.max(0.7, Math.min(innerWidth, innerHeight) / 700));  // 大螢幕上金粉飛遠一點
+    for (let i = 0; i < n; i++) {
+      const a = Math.random() * 6.283, v = (180 + Math.random() * 320) * k;
+      parts.push({ x: cx + Math.cos(a) * w * 0.9, y: cy + Math.sin(a) * h * 0.9, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 120 * k,
+        life: 0, max: 0.55 + Math.random() * 0.4, sz: (2.5 + Math.random() * 3.5) * k, tw: Math.random() * 6 });
+    }
+  }
+  function drawParts(dt) {
+    if (!fx) return;
+    const d = devicePixelRatio || 1, W = Math.round(innerWidth * d), H = Math.round(innerHeight * d);
+    if (fx.width !== W || fx.height !== H) { fx.width = W; fx.height = H; }
+    g2.clearRect(0, 0, W, H);
+    parts = parts.filter((p) => (p.life += dt) < p.max);
+    for (const p of parts) {
+      p.vy += 520 * dt; p.vx *= 0.985; p.x += p.vx * dt; p.y += p.vy * dt;
+      const k = 1 - p.life / p.max, tw = 0.6 + 0.4 * Math.sin(p.life * 30 + p.tw);
+      g2.fillStyle = `rgba(255,${200 + 40 * tw | 0},${120 + 60 * tw | 0},${(k * tw).toFixed(3)})`;
+      const r0 = (p.sz * k + 0.5) * d, l0 = r0 * (2.2 + 1.6 * tw);
+      g2.beginPath(); g2.arc(p.x * d, p.y * d, r0 * 0.6, 0, 6.283); g2.fill();
+      // 小圓點加四道細光芒，和背景的金粉一樣
+      g2.fillRect(p.x * d - l0, p.y * d - r0 * 0.18, l0 * 2, r0 * 0.36); g2.fillRect(p.x * d - r0 * 0.18, p.y * d - l0, r0 * 0.36, l0 * 2);
+    }
+    if (!parts.length) { fx.width = fx.width; }
+  }
+  // 一格動態：更新每顆按鈕的彈簧、寫進 transform。回傳是否還在動（還在動就每格都畫）
+  function stepMotion(now) {
+    const dt = Math.min(0.033, Math.max(0.001, (now - (lastStep || now - 16)) / 1000));
+    lastStep = now;
+    if (!moving() || !glassOn()) {
+      for (const el of targets) clearMotion(el);
+      if (shakeEl) { shakeEl.style.transform = ''; shakeEl = null; }
+      parts = []; if (fx) drawParts(0);
+      setFx(false);
+      return false;
+    }
+    const t = now / 1000;
+    let busy = false, entering = false;
+    let order = 0;
+    for (const el of targets) {
+      if (!springy(el)) continue;
+      const m = sp(el);
+      const shown = el.getClientRects().length > 0;
+      if (!shown) { m.shown = false; continue; }
+      const tile = isTile(el);
+      if (!m.shown) {
+        // 剛出現：從下面（曲風）或上面（工具列的按鈕）稍微歪著、縮小，一張張彈進來
+        m.shown = true;
+        if (now - wave > 600) wave = now;
+        m.enterAt = wave + Math.min(order++ * 45, 420);
+        m.x = (Math.random() - 0.5) * 24; m.y = tile ? 28 : -14; m.r = (Math.random() - 0.5) * (tile ? 14 : 8); m.s = 0.86;
+        m.vx = m.vy = m.vr = m.vs = 0;
+      }
+      const active = now >= m.enterAt;
+      if (!active) entering = true;
+      const off = el.disabled;
+      m.h += ((off ? 0 : m.hover) - m.h) * Math.min(1, dt * 14);
+      let ts = 1 + (tile ? 0.045 : 0.06) * m.h, ty = -4 * m.h, tr = 0, tx = 0;
+      if (m.hover && ptr.mouse && !off) {
+        const ux = Math.max(-1, Math.min(1, (ptr.x - m.cx) / (m.w / 2))), uy = Math.max(-1, Math.min(1, (ptr.y - m.cy) / m.hh));
+        tr = ux * (tile ? 2.2 : 3) * m.h; tx = ux * 3 * m.h; ty += uy * 2 * m.h;
+      }
+      if (m.press && !off) { ts = 0.94; ty = 1; }
+      if (tile) { tr += Math.sin(t * 0.9 + m.phase) * 0.7; ty += Math.sin(t * 1.3 + m.phase * 1.7) * 2; }
+      if (!active) { ts = m.s; tx = m.x; ty = m.y; tr = m.r; }
+      m.vx += (SK * (tx - m.x) - SC * m.vx) * dt; m.x += m.vx * dt;
+      m.vy += (SK * (ty - m.y) - SC * m.vy) * dt; m.y += m.vy * dt;
+      m.vs += (SK * (ts - m.s) - SC * m.vs) * dt; m.s += m.vs * dt;
+      m.vr += (SK * (tr - m.r) - SC * 1.1 * m.vr) * dt; m.r += m.vr * dt;
+      m.flash = Math.max(0, m.flash - dt * 5);
+      m.lift = Math.max(0, Math.min(1, (m.s - 1) / 0.08 + (-m.y) / 10));
+      if (Math.abs(m.vx) + Math.abs(m.vy) + Math.abs(m.vr) + Math.abs(m.vs) * 40 > 0.4 || m.flash > 0 || Math.abs(m.h - m.hover) > 0.01) busy = true;
+      m.live = true;
+      el.style.transform = `translate(${m.x.toFixed(2)}px,${m.y.toFixed(2)}px) rotate(${m.r.toFixed(3)}deg) scale(${m.s.toFixed(4)})`;
+    }
+    // 讀外框放在寫完 transform 之後，一格只排版一次
+    for (const el of targets) {
+      const m = spring.get(el);
+      if (!m || !m.live) continue;
+      const b = el.getBoundingClientRect();
+      m.cx = b.left + b.width / 2; m.cy = b.top + b.height / 2; m.w = el.offsetWidth || 1; m.hh = (el.offsetHeight || 2) / 2;
+    }
+    // 畫面震一下（0.35 秒）
+    const st = (now - shakeT) / 1000;
+    if (shakeEl) {
+      if (st < 0.35) {
+        const a = (1 - st / 0.35) * 6;
+        shakeEl.style.transform = `translate(${(Math.sin(st * 90) * a).toFixed(2)}px,${(Math.cos(st * 73) * a * 0.6).toFixed(2)}px)`;
+        busy = true;
+      } else { shakeEl.style.transform = ''; shakeEl = null; }
+    }
+    if (parts.length) { busy = true; drawParts(dt); }
+    // 進場、震動時按鈕可能暫時超出畫面：這段時間不讓頁面出現捲軸
+    setFx(entering || !!shakeEl);
+    return busy || entering;
+  }
+  function setFx(on) {
+    if (on === fxOn) return;
+    fxOn = on;
+    if (on) root.setAttribute('data-fx', ''); else root.removeAttribute('data-fx');
+  }
+  function onClick(e) {
+    const el = e.target.closest ? e.target.closest('.lg') : null;
+    if (!el || el.disabled || !moving() || !springy(el)) return;
+    const m = sp(el);
+    if (isTile(el)) { m.vs += 3.2; wiggle(m, 260); m.flowPh = -shaderTime * 0.9; burst(el, 18); }
+    else if (el.classList.contains('btn-primary')) {
+      m.vs += 2.5; burst(el, 26);
+      if (el.id === 'start-btn') { shakeT = performance.now(); shakeEl = document.getElementById('app') || document.querySelector('main'); }
+    } else { m.vs += 1.6; wiggle(m, 120); }
+    kick();
+  }
 
   const enabled = () => !contrastMore.matches;
   const glassOn = () => enabled() && !lessGlass.matches && !!gl;
@@ -244,7 +408,7 @@ void main() {
         gl.linkProgram(p);
         if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
         const u = {};
-        for (const n of ['uRes', 'uTime', 'uLight', 'uPx', 'uN', 'uR', 'uK', 'uTex']) u[n] = gl.getUniformLocation(p, n);
+        for (const n of ['uRes', 'uTime', 'uLight', 'uPx', 'uN', 'uR', 'uK', 'uF', 'uTex']) u[n] = gl.getUniformLocation(p, n);
         return { p, u };
       };
       const S = program(SCENE_FS), G = program(GLASS_FS);
@@ -281,6 +445,7 @@ void main() {
           gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0);
         }
         if (moving()) frozen = 40 + (now - t0) / 1000;
+        shaderTime = frozen;
         const light = root.dataset.theme === 'light' ? 1 : 0;
 
         // 1. 背景畫進材質
@@ -301,12 +466,16 @@ void main() {
             if (n >= MAX) break;
             const b = el.getBoundingClientRect();
             if (!b.width || !b.height || b.bottom < 0 || b.top > vh || b.right < 0 || b.left > vw) continue;
-            R.set([(b.left + b.width / 2) * px, h - (b.top + b.height / 2) * px, b.width / 2 * px, b.height / 2 * px], n * 4);
+            // 有動態時，按鈕被轉了、縮放了：中心還是外框的中心，大小用排版的大小乘上縮放
+            const m = spring.get(el), live = m && m.live;
+            const hw = live ? el.offsetWidth / 2 * m.s : b.width / 2, hh = live ? el.offsetHeight / 2 * m.s : b.height / 2;
+            R.set([(b.left + b.width / 2) * px, h - (b.top + b.height / 2) * px, hw * px, hh * px], n * 4);
             const rad = parseFloat(getComputedStyle(el).borderTopLeftRadius) || 0;
             const kind = el.classList.contains('btn-primary') ? (el.disabled ? 2 : 1)
               : el.classList.contains('star') ? 4
               : el.getAttribute('aria-pressed') === 'true' && (el.classList.contains('genre') || el.parentElement.classList.contains('m-genres')) ? 3 : 0;
-            K.set([Math.min(rad, b.height / 2) * px, kind, el === hot ? hotAmt : 0], n * 3);
+            K.set([Math.min(rad * (live ? m.s : 1), hh) * px, kind, el === hot ? hotAmt : 0, live ? -m.r * Math.PI / 180 : 0], n * 4);
+            F.set(live ? [m.lift, m.flash, m.flowPh, 0] : [0, 0, 0, 0], n * 4);
             n++;
           }
         }
@@ -320,7 +489,7 @@ void main() {
         gl.uniform1f(G.u.uLight, light);
         gl.uniform1f(G.u.uPx, px);
         gl.uniform1f(G.u.uN, n);
-        gl.uniform4fv(G.u.uR, R); gl.uniform3fv(G.u.uK, K);
+        gl.uniform4fv(G.u.uR, R); gl.uniform4fv(G.u.uK, K); gl.uniform4fv(G.u.uF, F);
         gl.drawArrays(gl.TRIANGLES, 0, 3);
       };
     } catch (e) {
@@ -345,7 +514,7 @@ void main() {
   }
   function refresh() {
     const next = glassOn() ? [...document.querySelectorAll(GLASS_SEL)].filter(onBackground) : [];
-    for (const el of targets) if (!next.includes(el)) el.classList.remove('lg');
+    for (const el of targets) if (!next.includes(el)) { el.classList.remove('lg'); clearMotion(el); }
     for (const el of next) if (!el.classList.contains('lg')) el.classList.add('lg');
     targets = next;
     if (root.classList.contains('lg-on') !== next.length > 0) root.classList.toggle('lg-on', next.length > 0);
@@ -360,7 +529,8 @@ void main() {
     const animating = Math.abs(hotAmt - target) > 0.01;
     if (animating) hotAmt += (target - hotAmt) * 0.3;
     else hotAmt = target;
-    if (animating || moving()) {
+    const springing = stepNeeded(now);
+    if (animating || moving() || springing) {
       if (prevTick) {
         const gap = now - prevTick;
         if (gap < 500) avgGap = avgGap * 0.9 + gap * 0.1;
@@ -368,10 +538,13 @@ void main() {
         else if (avgGap < 24 && quality < 1 && (fastFor += gap) > 3000) { quality = Math.min(1, quality * 1.15); fastFor = 0; }
       }
       prevTick = now;
-      if (now - last >= 33 || animating) { last = now; draw(now); }
+      if (now - last >= 33 || animating || springing) { last = now; motionBusy = stepMotion(now); draw(now); }
       raf = requestAnimationFrame(loop);
-    } else { prevTick = 0; draw(now); }
+    } else { prevTick = 0; motionBusy = stepMotion(now); draw(now); }
   }
+  // 彈簧還在動時，每一格都要畫（不受 30 fps 限制），字和玻璃才會一起動
+  let motionBusy = false;
+  const stepNeeded = () => motionBusy && moving() && glassOn();
   function kick() { if (!raf && draw) raf = requestAnimationFrame(loop); }
   function later() { clearTimeout(refreshTimer); refreshTimer = setTimeout(refresh, 120); kick(); }
 
@@ -391,15 +564,42 @@ void main() {
     addEventListener('scroll', () => { if (draw && enabled() && !document.hidden) draw(performance.now()); }, { capture: true, passive: true });
     document.addEventListener('visibilitychange', kick);
     // 畫面內容換了（換畫面、展開設定、按鈕停用…）就重新找按鈕、重畫一次
-    new MutationObserver(later).observe(document.body, { subtree: true, childList: true, attributes: true,
-      attributeFilter: ['hidden', 'class', 'open', 'disabled', 'style'] });
+    // 動態每一格都會改按鈕和畫面的 style（transform），那些不算內容改變
+    new MutationObserver((recs) => {
+      if (recs.some((r) => !(r.type === 'attributes' && r.attributeName === 'style' && (r.target.classList.contains('lg') || r.target === shakeEl || r.target.id === 'app')))) later();
+    }).observe(document.body, { subtree: true, childList: true, attributes: true,
+      attributeFilter: ['hidden', 'class', 'open', 'disabled', 'style', 'aria-pressed'] });
     new MutationObserver(() => { later(); }).observe(root, { attributes: true, attributeFilter: ['data-theme', 'class'] });
     document.addEventListener('transitionend', kick, true);
     // 滑過時玻璃亮一點，按下去時脹起來、更亮
     const pick = (e) => (e.target.closest ? e.target.closest('.lg') : null);
     addEventListener('pointerover', (e) => { if (!pressing) { const el = pick(e); if (el !== hot) { hot = el; hotAmt = 0; } kick(); } });
-    addEventListener('pointerdown', (e) => { const el = pick(e); if (el) { hot = el; pressing = true; kick(); } });
-    const up = () => { pressing = false; kick(); };
+    addEventListener('pointerdown', (e) => { const el = pick(e); if (el) { hot = el; pressing = true; const m = sp(el); m.press = true; m.flash = 1; kick(); } });
+    const up = () => {
+      pressing = false;
+      for (const el of targets) { const m = spring.get(el); if (m && m.press) { m.press = false; if (moving()) m.vs += 2.2; } }
+      kick();
+    };
+    // 動態：滑鼠滑過（觸控不算，免得手指一碰就歪）、手把或鍵盤選到
+    addEventListener('pointermove', (e) => { ptr = { x: e.clientX, y: e.clientY, mouse: e.pointerType === 'mouse' }; }, { passive: true });
+    addEventListener('pointerover', (e) => {
+      const el = pick(e);
+      if (!el || e.pointerType !== 'mouse' || (e.relatedTarget && el.contains(e.relatedTarget))) return;
+      ptr = { x: e.clientX, y: e.clientY, mouse: true };
+      const m = sp(el); m.hover = 1; if (moving() && !el.disabled) wiggle(m, 90); kick();
+    });
+    addEventListener('pointerout', (e) => {
+      const el = pick(e);
+      if (!el || (e.relatedTarget && el.contains(e.relatedTarget))) return;
+      const m = sp(el); m.hover = 0; m.press = false; kick();
+    });
+    document.addEventListener('focusin', (e) => {
+      const el = pick(e);
+      if (!el || !el.matches(':focus-visible')) return;
+      const m = sp(el); m.hover = 1; if (moving()) wiggle(m, 60); kick();
+    });
+    document.addEventListener('focusout', (e) => { const el = pick(e); if (el && !el.matches(':hover')) { sp(el).hover = 0; kick(); } });
+    document.addEventListener('click', onClick, true);
     addEventListener('pointerup', up); addEventListener('pointercancel', up);
   }
 

@@ -147,10 +147,16 @@
 
   function renderLobby(s) {
     const st = s.settings;
-    $('genres').innerHTML = s.genres.map((g) => {
-      const on = g.id === st.genre;
-      return `<button data-id="${esc(g.id)}" aria-pressed="${on}"><span class="g-name${/^[\x20-\x7e]+$/.test(g.name) ? ' latin' : ''}">${esc(g.name)}</span></button>`;
-    }).join('');
+    // 曲風沒變時只換選中的那個，不重建按鈕（按鈕的動態才會接著做完）
+    const gEl = $('genres'), gKey = s.genres.map((g) => `${g.id}\u0000${g.name}`).join('\u0001');
+    if (gEl.dataset.key !== gKey) {
+      gEl.dataset.key = gKey;
+      gEl.innerHTML = s.genres.map((g) => `<button data-id="${esc(g.id)}" aria-pressed="false"><span class="g-name${/^[\x20-\x7e]+$/.test(g.name) ? ' latin' : ''}">${esc(g.name)}</span></button>`).join('');
+    }
+    gEl.querySelectorAll('button').forEach((b) => {
+      const on = String(b.dataset.id === st.genre);
+      if (b.getAttribute('aria-pressed') !== on) b.setAttribute('aria-pressed', on);
+    });
     document.querySelectorAll('#m-setup .seg[data-key]').forEach((seg) => {
       const val = String(st[seg.dataset.key]);
       seg.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.v === val)));
