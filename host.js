@@ -966,8 +966,8 @@
     document.querySelector('.deck').classList.toggle('waiting', s.phase === 'countdown');
     // 搶答、公布答案的面板是玻璃（透明），後面的音浪要藏起來，不然會透到玻璃上面
     document.querySelector('.deck').style.visibility = s.phase === 'reveal' || (s.phase === 'answering' && s.buzzer) ? 'hidden' : '';
-    // 公布答案時看面板裡的排行榜，上面的分數列不先爆雷；只藏起來不拿掉，面板才和搶答面板一樣大
-    $('scorebar').style.visibility = s.phase === 'reveal' ? 'hidden' : '';
+    // 公布答案時看面板裡的排行榜，上面的分數列不先爆雷；整條拿掉，面板往上撐滿它的位置（上下留白才平均）
+    $('scorebar').style.display = s.phase === 'reveal' ? 'none' : '';
 
     const msg = $('stage-msg');
     const sub = $('stage-sub');
