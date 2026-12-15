@@ -131,23 +131,21 @@ kbd { font-size: 0.8rem; } /* 電視上按鍵標示也不小於最小字級 */
 .loading-count { font-size: 0.8rem; color: var(--muted); font-weight: 700; min-height: 1.4em; }
 
 /* ---------- 遊戲舞台 ---------- */
-.stage-head { display: grid; grid-template-columns: minmax(max-content, 1fr) auto minmax(max-content, 1fr); align-items: center; gap: 0.8rem 1.2rem; }
-.stage-head .stage-actions { justify-self: end; }
-/* 「跳過這題」公布答案時變「下一題」：寬度固定，上面的曲風膠囊才不會跟著左右跳 */
-#skip-btn { min-width: 6.2em; }
-#skip-btn:has(kbd) { min-width: 8.4em; }
-.round-info { justify-self: start; display: flex; align-items: baseline; gap: 0.3rem; font-size: 0.8rem; font-weight: 700; color: var(--muted); }
+.stage-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.8rem 1.2rem; }
+.stage-head .stage-actions { margin-inline-start: auto; }
+/* 題數和曲風膠囊一組放左上 */
+.stage-meta { display: flex; align-items: center; gap: 0.8rem; min-width: 0; }
+.round-info { display: flex; white-space: nowrap; align-items: baseline; gap: 0.3rem; font-size: 0.8rem; font-weight: 700; color: var(--muted); }
 .round-info b { font-size: 2rem; color: var(--text); }
-/* 曲風：上方正中央的液態玻璃膠囊（bg.js 畫，和大廳曲風按鈕同一種玻璃），字和曲風名稱一樣用 Black 字重。
+/* 曲風：題數旁邊的液態玻璃膠囊（bg.js 畫，和大廳曲風按鈕同一種玻璃），字和曲風名稱一樣用 Black 字重。
    沒有玻璃時（增加對比、降低透明度、不支援 WebGL）是卡片底加框 */
 .genre-chip {
   display: inline-flex; align-items: center; min-height: 2.3em; padding: 0 1.1em; border-radius: var(--r-pill);
   font-family: var(--display); font-weight: 900; font-size: 1.25rem; letter-spacing: 0.04em; white-space: nowrap;
   background: var(--card); border: 2px solid var(--line);
 }
-/* 窄的畫面三樣排不進一列：回到換行的排法 */
+/* 窄的畫面：曲風字小一級 */
 @media (max-width: 64rem) {
-  .stage-head { display: flex; flex-wrap: wrap; justify-content: space-between; }
   .genre-chip { font-size: 1rem; }
 }
 /* Liquid Glass 工具列：外圓角 = 按鈕圓角 + 內距（同心） */

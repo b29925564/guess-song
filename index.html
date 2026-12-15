@@ -87,8 +87,11 @@
     <!-- 遊戲中 -->
     <section id="stage" class="screen" aria-label="遊戲進行中">
       <header class="stage-head">
-        <p class="round-info">第 <b id="round-no">1</b> / <span id="round-total">10</span> 題</p>
-        <p id="genre-chip" class="genre-chip glass-pill"></p>
+        <!-- 題數和曲風放在一起（左上） -->
+        <div class="stage-meta">
+          <p class="round-info">第 <b id="round-no">1</b> / <span id="round-total">10</span> 題</p>
+          <p id="genre-chip" class="genre-chip glass-pill"></p>
+        </div>
         <!-- 工具列：同一類的控制放在同一塊玻璃上 -->
         <div class="stage-actions glass" role="toolbar" aria-label="遊戲控制">
           <button id="pause-btn" class="btn-ghost">暫停</button>
