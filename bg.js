@@ -2,7 +2,8 @@
    - 背景：紅綠兩色的絲緞慢慢起伏，皺褶上有金色光澤，加上一直亮著、不時閃得更亮的金粉
    - 液態玻璃：直接放在背景上的膠囊按鈕（.btn-primary、.btn-ghost）和選中的曲風，由 shader 畫出
      玻璃的折射、色散、邊緣高光和落影；按鈕本身變透明，只負責字和點擊範圍
-   - 玻璃後面的亮度會被限制：淺色字的玻璃不會亮到讓字低於 5:1，深色字的玻璃（淺色模式、金色按鈕）不會暗到讓字低於 5.9:1
+   - 玻璃後面的亮度會被限制：淺色字的玻璃不會亮到讓字低於 5:1，深色字的玻璃（淺色模式、主要按鈕）不會暗到讓字低於 5.9:1
+   - 主要按鈕（.btn-primary）是彩繪玻璃：強調色 --accent-tint 幾乎不透明地染進玻璃，保留邊緣高光；一個畫面只有這一顆染色
    - 用 WebGL 分兩次畫：背景用低解析度畫再放大，玻璃用螢幕的實際解析度畫（放大畫面也清楚）；最多 30 fps；畫面切走時停住
    - 減少動態效果（系統設定或主機上的設定）：停在一張不動的畫面
    - 增加對比：不畫背景也不用玻璃，回到實心底色
@@ -113,9 +114,9 @@ void main() {
 uniform sampler2D uTex;            // 第一次畫好的背景
 uniform float uN;
 uniform vec4 uR[${MAX}];   // 每片玻璃：中心、半寬、半高（畫布像素，y 軸朝上）
-uniform vec4 uK[${MAX}];   // 圓角、種類（0 一般、1 金色、2 停用、3 選中的曲風、4 星星、5 玩家色的搶答鈕）、按壓／滑過程度、旋轉（弧度，逆時針）
+uniform vec4 uK[${MAX}];   // 圓角、種類（0 一般、1 主要按鈕的彩繪玻璃、2 停用、3 選中的曲風、4 星星、5 玩家色的搶答鈕）、按壓／滑過程度、旋轉（弧度，逆時針）
 uniform vec4 uF[${MAX}];   // 浮起量 0～1（影子用）、按下的閃光 0～1、流光相位、未用
-uniform vec3 uC[${MAX}];   // 玩家色（搶答鈕用，sRGB 0～1）
+uniform vec3 uC[${MAX}];   // 玩家色（搶答鈕）或強調色（主要按鈕），sRGB 0～1
 const vec3 W = vec3(0.2126, 0.7152, 0.0722);
 vec3 scene(vec2 fc) { return texture2D(uTex, clamp(fc / uRes, 0.0, 1.0)).rgb; }
 vec2 rot(vec2 p, float a) { float c = cos(a), s = sin(a); return vec2(c * p.x - s * p.y, s * p.x + c * p.y); }
@@ -177,7 +178,11 @@ void main() {
              : mix(vec3(dot(c, W)), c, 1.25) * 1.15 + mix(0.035, 0.06, uLight);
     c += vec3(0.035) * clamp(p.y / R.w, -1.0, 1.0);   // 上緣稍亮、下緣稍暗，看得出厚度
     if (abs(K.y - 2.0) < 0.5) c = mix(c, vec3(dot(c, W)), 0.6);   // 停用：去掉顏色
-    else if (abs(K.y - 1.0) < 0.5) c = mix(c * vec3(1.5, 1.08, 0.55) + vec3(0.10, 0.065, 0.015), mix(vec3(0.93, 0.70, 0.30), vec3(0.98, 0.82, 0.48), uLight), 0.72);  // 金色玻璃：不管背後是紅是綠都看得出是金色
+    else if (abs(K.y - 1.0) < 0.5) {
+      // 彩繪玻璃：強調色幾乎不透明地染進玻璃。像有色玻璃濾光，只取背後的明暗、不混進背後的紅綠，顏色才乾淨
+      float bl = dot(pow(max(c, 0.0), vec3(2.2)), W);
+      c = pow(pow(C, vec3(2.2)) * (0.9 + 0.35 * smoothstep(0.0, 0.25, bl)) * (1.0 + 0.08 * clamp(p.y / R.w, -1.0, 1.0)), vec3(1.0 / 2.2));
+    }
     else if (buzz) c = mix(c, c * (C * 1.6 + 0.15), 0.7);   // 搶答鈕：透明玻璃，只帶一點玩家色（外圈另有玩家色的細邊）
     float a = 2.3 + 0.35 * sin(uTime * 0.25);                     // 光從左上照來，會慢慢移動
     vec2 L = vec2(cos(a), sin(a));
@@ -186,28 +191,21 @@ void main() {
     c *= 1.0 - 0.18 * bend * max(-facing, 0.0);
     // 字的對比（用 WCAG 的相對亮度算，先把顏色轉成線性）：
     // 深色玻璃上是淺色字，玻璃後面最亮只到 0.13（象牙白字 ≥ 5:1）；
-    // 淺色玻璃和金色玻璃上是深色字，玻璃後面最暗只到 0.30（深色字 ≥ 5.9:1）
+    // 淺色玻璃上是深色字，玻璃後面最暗只到 0.30（深色字 ≥ 5.9:1）；彩繪玻璃見下面
     vec3 cl = pow(max(c, 0.0), vec3(2.2));
     float lum = dot(cl, W);
     bool gold = K.y > 0.5 && K.y < 1.5;
-    if (gold) {
-      // 金色按鈕：每隔幾秒一道斜斜的光掃過（滑過時更亮）。只會讓玻璃更亮，深色字的對比只會更高
-      vec2 q = p / R.zw;
-      float sweep = fract(uTime / 3.6) * 3.6 - 0.6;
-      cl += vec3(1.0, 0.9, 0.65) * exp(-pow((q.x + q.y * 0.35 - (sweep * 2.6 - 1.3)) * 3.2, 2.0)) * (0.25 + 0.35 * K.z);
-      lum = dot(cl, W);
-    }
-    if (uLight < 0.5 && !gold) { if (lum > 0.13) cl *= 0.13 / lum; }
-    else if (lum < 0.30) {
-      vec3 T = gold ? vec3(1.0, 0.62, 0.16) : vec3(1.0);   // 往這個顏色提亮（線性）
-      cl = mix(cl, T, (0.30 - lum) / (dot(T, W) - lum));
-    }
-    if (!gold) cl += vec3(1.0, 0.85, 0.55) * F.y * (buzz ? 0.35 : 0.10);   // 按下的一瞬間亮一下（0.2 秒內退掉）
+    // 彩繪玻璃上是深色字（--on-accent）：玻璃最暗只到 0.32，照比例提亮、不改顏色（≥ 6:1）。
+    // 沒有定期掃過的流光；只有滑過、按下時亮（和 Liquid Glass 一樣，互動才有反應）
+    if (gold) { if (lum < 0.32) cl *= 0.32 / max(lum, 0.01); }
+    else if (uLight < 0.5) { if (lum > 0.13) cl *= 0.13 / lum; }
+    else if (lum < 0.30) cl = mix(cl, vec3(1.0), (0.30 - lum) / (1.0 - lum));
+    cl += vec3(1.0, 0.85, 0.55) * F.y * (buzz ? 0.35 : 0.10);   // 按下的一瞬間亮一下（0.2 秒內退掉）
     c = pow(cl, vec3(1.0 / 2.2));
     // 很細的亮邊：迎光那側最亮，對面那側也透出一點（只在最外緣，不在字的後面）
     float rim = smoothstep(1.8 * uPx, 0.0, depth - 0.5 * uPx);
     float spec = rim * (0.18 + 0.9 * pow(max(facing, 0.0), 2.0) + 0.45 * pow(max(-facing, 0.0), 3.0));
-    vec3 sc = K.y > 0.5 && K.y < 1.5 ? vec3(1.0, 0.9, 0.7) : vec3(1.0, 0.97, 0.92);
+    vec3 sc = vec3(1.0, 0.97, 0.92);
     col = c + sc * spec * (1.0 + 0.6 * K.z) * mix(1.0, 0.7, uLight) * (star ? 1.6 : 1.0);   // 星星的亮邊亮一點（和樣本一樣）
     if (uLight > 0.5) col = mix(col, col * 0.75, rim * 0.5 * max(-facing, 0.0));  // 淺色時背光那側描一點暗邊
     if (picked) {
@@ -496,7 +494,7 @@ void main() {
             K.set([Math.min(rad * (live ? m.s : 1), hw, hh) * px,  // 圓角不超過短邊的一半（直的膠囊才不會變橢圓）
                kind, el === hot ? hotAmt : 0, live ? -m.r * Math.PI / 180 : 0], n * 4);
             F.set(live ? [m.lift, m.flash, m.flowPh, 0] : [0, 0, 0, 0], n * 4);
-            C.set(buzz ? hexRGB(getComputedStyle(el).getPropertyValue('--c')) : [0, 0, 0], n * 3);
+            C.set(buzz ? hexRGB(getComputedStyle(el).getPropertyValue('--c')) : kind === 1 ? hexRGB(getComputedStyle(el).getPropertyValue('--accent-tint')) : [0, 0, 0], n * 3);
             n++;
           }
         }

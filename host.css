@@ -312,21 +312,13 @@ html.rm .clock.beat, html.rm .aw-vert.beat { animation: none; }
 .reveal-who.win .ic { color: var(--good); }
 .reveal-title { margin-top: 0.2rem; font-family: var(--display); font-size: 2.6rem; line-height: 1.25; font-weight: 900; overflow-wrap: anywhere; }
 .reveal-artist { font-size: 1.1rem; font-weight: 400; color: var(--muted); margin-bottom: 0.8rem; }
-/* 「下一題」在不透明的面板上畫不了金色玻璃，改用 CSS 做會流光的金屬金（深色字對比不變） */
+/* 「下一題」在不透明的面板上畫不了彩繪玻璃，改用 CSS 做亮金的玻璃感（上亮下深、邊緣高光；深色字對比不變）。
+   跟玻璃按鈕一樣沒有定期的流光 */
 .reveal .btn-primary:not(.lg):not(:disabled) {
-  position: relative; overflow: hidden; isolation: isolate;
-  background: linear-gradient(180deg, #ffe7a6, var(--accent) 48%, #c98a1c);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.75), inset 0 -2px 0 rgba(120, 70, 0, 0.45), 0 0.4rem 1rem rgba(246, 196, 83, 0.28);
+  background: linear-gradient(180deg, #ffe7a6, var(--accent-tint) 48%, #e0a63a);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.75), inset 0 -2px 0 rgba(120, 70, 0, 0.35), 0 0.4rem 1rem rgba(246, 196, 83, 0.24);
 }
-.reveal .btn-primary:not(.lg):not(:disabled)::after {
-  content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; mix-blend-mode: soft-light;
-  background: linear-gradient(105deg, transparent 35%, rgba(255, 252, 235, 0.85) 50%, transparent 65%); background-size: 300% 100%;
-  animation: gold-sheen 2.8s ease-in-out infinite;
-}
-@keyframes gold-sheen { 0%, 30% { background-position: 120% 0; } 100% { background-position: -60% 0; } }
-@media (prefers-reduced-motion: reduce) { .reveal .btn-primary::after { animation: none; } }
-html.rm .reveal .btn-primary::after { animation: none; }
-@media (prefers-contrast: more) { .reveal .btn-primary:not(.lg):not(:disabled) { background: var(--accent); } .reveal .btn-primary::after { display: none; } }
+@media (prefers-contrast: more) { .reveal .btn-primary:not(.lg):not(:disabled) { background: var(--accent-tint); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.6), 0 0 0 2px var(--accent-rim); } }
 
 /* 結算 */
 .over-head { width: min(100%, 34rem); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem; text-align: start; }

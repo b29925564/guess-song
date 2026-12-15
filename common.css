@@ -19,8 +19,13 @@
   --line: #8f7f72;          /* 控制項邊框：對背景、卡片都 ≥ 3:1 */
   --text: #f8f2e6;          /* 象牙白：對 --bg 17:1 */
   --muted: #d6cbb8;         /* 次要文字：對 --surface ≥ 10:1 */
-  --accent: #f6c453;        /* 金色星星：主要按鈕底色、選取狀態 */
-  --accent-ink: #1f1604;    /* 主要按鈕上的字 */
+  --accent: #f6c453;        /* 金色星星：選取狀態 */
+  --accent-ink: #1f1604;    /* 放在金色上的字 */
+  /* 強調色（主要按鈕的彩繪玻璃）：淺色、深色、增加對比淺色、增加對比深色四組。
+     亮金配深色字（11:1）；金色要配白字就得壓成土黃，所以字用 --on-accent，不寫死白色 */
+  --accent-tint: #f6c453;
+  --on-accent: #1f1604;
+  --accent-rim: transparent;  /* 增加對比淺色時按鈕外加深色框，跟淺色背景分開 */
   --accent-line: #f6c453;   /* 選取框線、焦點框 */
   --good: #6fe3a1;          /* 答對（一定搭配打勾圖示與文字） */
   --bad: #ff9696;           /* 答錯（一定搭配叉叉圖示與文字） */
@@ -76,6 +81,8 @@
   --muted: #4b4034;
   --accent: #f6c453;
   --accent-ink: #1f1604;
+  --accent-tint: #f6c453;
+  --on-accent: #1f1604;
   --accent-line: #8a5a00;
   --good: #0d6334;
   --bad: #a3162a;
@@ -100,6 +107,8 @@
     --bg-2: #070505;
     --good: #85ffb6;
     --bad: #ffa3a3;
+    --accent-tint: #ffd36b;   /* 增加對比深色：更亮的金配黑字（14.8:1） */
+    --on-accent: #000;
   }
   :root[data-theme="light"] {
     --bg: #fdfcf9;
@@ -113,6 +122,9 @@
     --good: #0a5229;
     --bad: #8f1019;
     --on-status: #fdfcf9;
+    --accent-tint: #ffcf5c;   /* 增加對比淺色：亮金配黑字（14.3:1），加深色框跟背景分開 */
+    --on-accent: #000;
+    --accent-rim: #2a221a;
   }
 }
 
@@ -157,18 +169,18 @@ button > .ic:only-child, .star > .ic, .art-ph > .ic { margin: 0; }
 details[open] > summary::before, details[open] > summary::after { transform: rotate(90deg); }
 [dir="rtl"] details:not([open]) > summary::before, [dir="rtl"] details:not([open]) > summary::after { transform: scaleX(-1); }
 
-/* 主要動作：金底深字（對比 11:1） */
+/* 主要動作：強調色底（--accent-tint）配 --on-accent 字。一個畫面只有這一顆染色 */
 .btn-primary, .btn-danger {
   display: inline-flex; align-items: center; justify-content: center; gap: 0.5em;
   min-height: 2.75rem; min-width: 2.75rem;
   padding: 0.6em 1.5em;
   border-radius: var(--r-pill);
-  background: var(--accent);
-  color: var(--accent-ink);
+  background: var(--accent-tint);
+  color: var(--on-accent);
   font-weight: 700;
   font-size: 1rem;
   /* 和 Liquid Glass 一致的邊緣高光；底色是實心，字的對比不受背後影響 */
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45), inset 0 -1px 0 rgba(0, 0, 0, 0.18);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45), inset 0 -1px 0 rgba(0, 0, 0, 0.18), 0 0 0 2px var(--accent-rim);
 }
 .btn-primary:disabled { background: var(--surface-2); color: var(--muted); box-shadow: none; }
 /* 會結束或移除的動作：紅字加紅框（紅色仍只表示不好的結果） */
@@ -222,8 +234,8 @@ html.lg-on .lg, html.lg-on .lg:hover, html.lg-on .lg:disabled {
   background: transparent; border-color: transparent; box-shadow: none;
   text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5), 0 0 10px rgba(0, 0, 0, 0.3);
 }
-/* 金色玻璃一定是亮的（bg.js 讓玻璃後面的相對亮度最低 0.30），上面用深色字（≥ 5.9:1） */
-html.lg-on .btn-primary.lg { color: var(--accent-ink); }
+/* 彩繪玻璃一定是亮的（bg.js 讓玻璃後面的相對亮度最低 0.32），上面用深色字（≥ 6:1） */
+html.lg-on .btn-primary.lg { color: var(--on-accent); }
 html.lg-on .btn-primary.lg:disabled { color: var(--muted); }
 html.lg-on[data-theme="light"] .lg, html.lg-on .btn-primary.lg:not(:disabled) { text-shadow: 0 1px 1px rgba(255, 255, 255, 0.5); }
 html.lg-on .lg:not(:disabled):active { filter: none; }
