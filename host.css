@@ -360,6 +360,11 @@ html.rm .reveal .btn-primary::after { animation: none; }
 .invite-qr { width: min(60vh, 13rem); aspect-ratio: 1; background: #fff; border-radius: var(--radius); padding: 0.5rem; image-rendering: pixelated; }
 .invite p { font-size: 1rem; color: var(--muted); }
 .invite-note { color: var(--muted); }
+/* 矮的畫面（手機橫放）：QR Code 跟著高度縮，對話框不出現捲動 */
+@media (max-height: 30rem) {
+  .invite[open] { gap: 0.45rem; --pad: 0.9rem; }
+  .invite-qr { width: min(28dvh, 13rem); padding: 0.35rem; }
+}
 
 /* 接上手把時顯示目前這支手把的按鍵 */
 .pad-hint {

@@ -340,8 +340,24 @@
   // ---------- 主持人手機 ----------
   $('mod-btn').addEventListener('click', () => {
     $('mod-qr').src = modQr;
-    $('mod-url').textContent = modUrl;
+    resetModCopy();
     if (!$('mod-dialog').open) $('mod-dialog').showModal();
+  });
+  // 網址太長不好打、放在電視上全場都看得到，所以不顯示網址，只給複製按鈕
+  let modCopyTimer = 0;
+  function resetModCopy() { clearTimeout(modCopyTimer); $('mod-copy').textContent = '複製連結'; }
+  $('mod-copy').addEventListener('click', async () => {
+    let ok = false;
+    try { await navigator.clipboard.writeText(modUrl); ok = true; } catch (e) {
+      const t = document.createElement('textarea');
+      t.value = modUrl; t.setAttribute('readonly', ''); t.style.cssText = 'position:fixed;opacity:0';
+      $('mod-dialog').append(t); t.select();
+      try { ok = document.execCommand('copy'); } catch (e2) { /* */ }
+      t.remove();
+    }
+    $('mod-copy').textContent = ok ? '已複製連結' : '無法複製連結';
+    clearTimeout(modCopyTimer);
+    modCopyTimer = setTimeout(resetModCopy, 2000);
   });
   $('mod-reset').addEventListener('click', async () => {
     const yes = await UI.confirm({ title: '要換新的主持人連結嗎？', body: '目前的主持人手機會中斷連線，要重新掃描新的 QR Code', ok: '換新連結', cancel: '取消' });
@@ -350,7 +366,7 @@
     store.set('gsp-modkey', modKey);
     makeJoinInfo();
     $('mod-qr').src = modQr;
-    $('mod-url').textContent = modUrl;
+    resetModCopy();
     engine.host('dropMod');
   });
 
