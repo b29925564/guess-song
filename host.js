@@ -877,7 +877,7 @@
     const sub = $('stage-sub');
     if (s.phase === 'countdown') { msg.textContent = '準備…'; sub.textContent = ''; }
     else if (s.phase === 'playing') {
-      msg.textContent = '知道歌名就按手機上的「搶答」';
+      msg.textContent = ''; // 怎麼搶答玩家手機上就看得到，電視不用再講
       sub.textContent = s.lockedOut.length ? `已有 ${s.lockedOut.length} 人答錯，這題不能再搶` : '';
     } else { msg.textContent = ''; sub.textContent = ''; }
 
@@ -980,7 +980,15 @@
       r[key] += r[vkey] * dt;
     }
     function tick(t) {
-      const dt = Math.min(0.033, (t - (last || t)) / 1000); last = t;
+      const frame = Math.min(0.1, (t - (last || t)) / 1000); last = t;
+      // 固定小步長積分：重壓落地的彈簧很硬，一幀 33ms 直接算會發散（名牌飛出畫面消失），
+      // 電視、慢的電腦掉幀時最明顯。切成 1/240 秒一步，幀率多少都穩定
+      const n = Math.max(1, Math.ceil(frame * 240));
+      for (let i = 0; i < n; i++) step(frame / n);
+      paint();
+      if (live) raf = requestAnimationFrame(tick);
+    }
+    function step(dt) {
       for (const r of rows) {
         spring(r, 'y', 'vy', r.ty, r.soft ? 200 : 170, r.soft ? 15 : 17, dt);
         // 落地後（heavy）：臨界阻尼，像石頭壓下去，不回彈
@@ -989,8 +997,6 @@
         spring(r, 'x', 'vx', r.tx, 200, 18, dt);
         r.sh *= Math.pow(r.heavy ? 0.00002 : 0.0009, dt);
       }
-      paint();
-      if (live) raf = requestAnimationFrame(tick);
     }
     function setRank(r, i) {
       const pos = r.el.querySelector('.rank');
