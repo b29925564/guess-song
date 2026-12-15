@@ -86,7 +86,6 @@ body { min-height: 100dvh; display: flex; flex-direction: column; }
 .ans-head { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; }
 .ans-title { font-family: var(--display); font-size: 1.9rem; font-weight: 900; line-height: 1.25; overflow-wrap: anywhere; }
 .ans-artist { font-size: 1.1rem; color: var(--muted); font-weight: 400; }
-.ans-hidden { color: var(--muted); font-size: 1rem; padding-block: 0.5rem; }
 .ans-choices { list-style: none; margin: 0.4rem 0 0; padding: 0; display: flex; flex-direction: column; gap: 0.4rem; }
 .ans-choices li { display: flex; align-items: center; flex-wrap: wrap; gap: 0.2rem 0.6rem; padding: 0.4rem 0.6rem; border-radius: var(--r-tile); background: var(--bg-2); }
 .ans-choices li.right { outline: 2px solid var(--good); }
@@ -145,7 +144,6 @@ body.big-text .content { padding-bottom: 1rem; }
 .menu-rows { display: flex; flex-direction: column; gap: 0.9rem; }
 .menu-row { display: flex; flex-direction: column; gap: 0.4rem; }
 .menu .seg { align-self: flex-start; }
-.menu-note { color: var(--muted); font-size: 0.8rem; }
 /* 手機上的對話框內距 0.9rem（電視 1.2rem），圓角＝按鈕半徑＋內距 */
 dialog.sheet { --pad: 0.9rem; }
 .menu-actions { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.75rem; margin-top: 1.2rem; }
@@ -158,10 +156,6 @@ dialog.sheet { --pad: 0.9rem; }
   .m-genres button[aria-pressed="false"] { border-color: var(--line); }
 }
 
-/* 矮的手機：頁面標題只給螢幕閱讀器（導覽列已經寫了「主持人」），省下一行 */
-@media (max-height: 46rem) {
-  .from-note { display: none; }
-}
 /* 很矮的手機（320×568）：曲風字回到 1rem，整頁才放得下 */
 @media (max-height: 37rem) {
   .g-name { font-size: 1rem; }
@@ -241,7 +235,6 @@ body:not(.big-text) #scores, body:not(.big-text) #o-list { padding: 3px; } /* �
 .adj-steps { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.6rem; }
 .adj-steps .btn-ghost { min-height: 3rem; font-size: 1.1rem; padding-inline: 0; font-variant-numeric: tabular-nums; }
 .adj-reset { align-self: center; }
-.adj-note { text-align: center; }
 
 /* 邀請玩家 */
 #m-invite[open] { align-items: center; text-align: center; }

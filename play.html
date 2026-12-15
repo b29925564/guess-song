@@ -25,12 +25,11 @@
       <form id="join-form" autocomplete="off" novalidate>
         <div class="field">
           <label for="name" class="label">暱稱</label>
-          <input id="name" maxlength="12" placeholder="最多 12 個字" enterkeyhint="go" aria-describedby="join-error">
+          <input id="name" maxlength="12" enterkeyhint="go" aria-describedby="join-error">
         </div>
         <p id="join-error" class="error" role="alert" hidden></p>
         <button id="join-btn" class="btn-primary" type="submit">加入遊戲</button>
         <p id="join-status" class="join-status" role="status"></p>
-        <p class="privacy">暱稱只會顯示在這場遊戲裡</p>
       </form>
       <button id="join-look" class="btn-ghost look-btn" type="button" aria-haspopup="dialog" data-light-only>外觀</button>
     </div>
@@ -72,7 +71,6 @@
           <span class="buzz-face"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-bell"/></svg><span id="buzz-face">搶答</span></span>
         </button>
         <div class="buzz-msg" role="status">
-          <p id="buzz-tip" class="buzz-tip" hidden>聽出歌名就按，越快分數越高</p>
           <p id="buzz-warn" class="buzz-warn glass" hidden><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-warn"/></svg>還在準備階段</p>
         </div>
         <!-- iPhone 的網頁不能直接震動：按搶答時由程式點一下這個看不到的系統開關，借用它的觸覺回饋（iOS 18 以上） -->
@@ -128,7 +126,6 @@
       </div>
       <button id="haptic-sw" class="switch" role="switch" aria-checked="true"><span>震動回饋</span><span class="sw" aria-hidden="true"></span></button>
       <button id="sound-sw" class="switch" role="switch" aria-checked="true"><span>手機音效</span><span class="sw" aria-hidden="true"></span></button>
-      <p class="menu-note">手機的靜音模式打開時不會發出聲音</p>
       <details class="rules-box">
         <summary>怎麼玩</summary>
         <ul class="rules">

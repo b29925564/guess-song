@@ -243,7 +243,6 @@
     feedback('early');
     // 整顆按鈕一起搖：有玻璃時用 bg.js 的彈簧，沒有時用 CSS
     if (!(window.lgNope && window.lgNope(buzzBtn))) restart(buzzBtn, 'nope');
-    $('buzz-tip').hidden = true;
     $('buzz-warn').hidden = false;
     restart($('buzz-warn'), 'pop');
   }
@@ -254,8 +253,6 @@
     buzzBtn.classList.add('pressed');
     restart(buzzBtn, 'ring');
     feedback('press');
-    store.set('gsp-buzzed', '1');
-    $('buzz-tip').hidden = true;
     net.send({ t: 'buzz' });
     setTimeout(() => buzzBtn.classList.remove('pressed'), 400);
   }
@@ -358,7 +355,7 @@
     let clash = '';
     switch (s.paused ? 'paused' : s.phase) {
       case 'paused':
-        setWait('已暫停', '主持人按「繼續」後就會接著玩');
+        setWait('已暫停');
         break;
       case 'lobby':
         setWait('已加入', s.hasMod ? '等主持人開始遊戲' : '等大螢幕開始遊戲');
@@ -374,8 +371,8 @@
         face.textContent = '準備';
         break;
       case 'playing':
-        if (s.locked && artistEarlyRound === s.round) setWait('這題你已經搶過', '只對歌手要在最後 5 秒才算分，下一題再搶');
-        else if (s.locked) setWait(icon('x') + '這題你已經答錯', '下一題再搶', 'bad');
+        if (s.locked && artistEarlyRound === s.round) setWait('這題你已經搶過', '只對歌手要在最後 5 秒才算分');
+        else if (s.locked) setWait(icon('x') + '這題你已經答錯', '', 'bad');
         else { showBuzz = true; buzzBtn.removeAttribute('aria-disabled'); face.textContent = '搶答'; }
         break;
       case 'answering':
@@ -386,11 +383,11 @@
           setWait('你搶到了', s.buzzArtistOk ? '最後 5 秒搶到：說出歌名或歌手都可以' : `大聲說出歌名，連歌手也說對再加 ${Math.round(50 * (s.heatScale || 1))} 分`, 'good');
           clash = 'win';
         } else if (myResult && lr.type === 'artistEarly') {
-          setWait('只對歌手', '還沒到最後 5 秒，不加不扣，這題不能再搶');
+          setWait('只對歌手', '還沒到最後 5 秒，不加不扣');
         } else if (myResult && lr.type !== 'correct') {
-          setWait(icon('x') + (lr.type === 'timeout' ? '時間到' : '答錯了'), lr.points ? `扣 ${-lr.points} 分，這題不能再搶` : '失去本題作答機會', 'bad');
+          setWait(icon('x') + (lr.type === 'timeout' ? '時間到' : '答錯了'), lr.points ? `扣 ${-lr.points} 分` : '失去本題作答機會', 'bad');
         } else if (s.buzzer) {
-          setWait(`${esc(s.buzzer.name)} 搶到了`, lr ? '沒答對，音樂馬上繼續，準備再搶' : '正在作答…');
+          setWait(`${esc(s.buzzer.name)} 搶到了`, lr ? '沒答對' : '正在作答…');
           clash = 'lose';
         }
         break;
@@ -404,7 +401,7 @@
         break;
       }
       case 'gameover':
-        setWait(me.rank === 1 ? '你是冠軍！' : `你是第 ${me.rank} 名`, `總分 ${fmt(me.score)} 分，完整排名在大螢幕上`, me.rank === 1 ? 'good' : '');
+        setWait(me.rank === 1 ? '你是冠軍！' : `你是第 ${me.rank} 名`, `總分 ${fmt(me.score)} 分`, me.rank === 1 ? 'good' : '');
         break;
       default:
         setWait('');
@@ -422,7 +419,6 @@
     // 「還在準備階段」留到可以搶的時候才收起來
     if (!showBuzz || !notReady()) { $('buzz-warn').hidden = true; buzzBtn.classList.remove('ring', 'nope'); }
     // 情境提示：第一次能搶答時，在按鈕旁邊說明一次
-    $('buzz-tip').hidden = !(showBuzz && !notReady() && $('buzz-warn').hidden && store.get('gsp-buzzed', '0') !== '1');
     $('wait').hidden = showBuzz || showChoices;
     $('choices').hidden = !showChoices;
     const inLobby = s.phase === 'lobby' && !s.paused;
