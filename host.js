@@ -852,6 +852,7 @@
 
     Viz.run(['countdown', 'playing', 'answering'].includes(s.phase));
     $('countdown').hidden = s.phase !== 'countdown' || s.paused;
+    document.querySelector('.deck').classList.toggle('waiting', s.phase === 'countdown');
     document.querySelector('.deck').style.visibility = s.phase === 'reveal' ? 'hidden' : '';
     $('scorebar').hidden = s.phase === 'reveal'; // 公布答案時看下面的排行榜，上面不先爆雷
 
