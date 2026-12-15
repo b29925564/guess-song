@@ -26,22 +26,49 @@ body { --c: var(--accent); user-select: none; -webkit-user-select: none; touch-a
 .privacy { color: var(--muted); font-size: 0.8rem; text-align: center; }
 .look-btn { align-self: center; }
 
-/* 遊戲：名字和選單在上排，分數和題號在下排。
-   導覽列是浮在內容上的 Liquid Glass，外圓角 = 選單按鈕的圓角 + 內距（同心） */
-.top {
-  display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0.3rem 1rem;
-  position: relative; z-index: var(--z-bar);
-  padding: 0.45rem 0.45rem 0.45rem 1rem; border-radius: calc(var(--r-hit) + 0.45rem);
+/* 遊戲：左上角一顆側欄按鈕（有玻璃時由 bg.js 畫成透明玻璃），其他資訊都收在側欄裡 */
+.sb-toggle {
+  position: fixed; z-index: var(--z-bar);
+  top: max(1rem, env(safe-area-inset-top)); left: max(1.1rem, env(safe-area-inset-left));
+  width: 2.75rem; height: 2.75rem; min-width: 0; padding: 0; border-radius: 50%;
+  display: grid; place-items: center; color: var(--text);
 }
-.menu-btn { justify-self: end; }
-.round-label { justify-self: end; color: var(--muted); font-size: 0.9rem; padding-inline-end: 0.55rem; }
-/* 自己的名牌（common.css 的 .pcap）：外框是自己的玩家色流光 */
-.me { --pc-w: 2.5px; justify-self: start; display: flex; align-items: center; min-width: 0; min-height: 2.6rem; padding: 0.3rem 0.9rem; font-size: 1.05rem; }
-.me b { font-weight: 900; overflow-wrap: anywhere; }
-.me-score { color: var(--muted); font-size: 0.9rem; }
-.me-score b { color: var(--text); font-size: 1.3rem; }
-.me-score .rank { margin-inline-end: 0.5rem; padding: 0.1em 0.6em; border-radius: var(--r-pill); background: var(--surface); border: 1px solid var(--line); }
+.sb-toggle .ic, .sb-close .ic { width: 1.35rem; height: 1.35rem; }
 
+/* 側欄：浮在左邊的玻璃面板，上下左右都留在安全區內；外圓角 = 裡面膠囊按鈕的圓角 + 內距（同心） */
+dialog.sb {
+  --pad: 0.9rem;
+  position: fixed; margin: 0; max-width: none; max-height: none;
+  top: max(0.6rem, env(safe-area-inset-top)); bottom: max(0.6rem, env(safe-area-inset-bottom)); left: max(0.6rem, env(safe-area-inset-left));
+  width: min(100vw - 3.5rem - env(safe-area-inset-left), 19rem); height: auto;
+  border-radius: calc(var(--r-hit) + var(--pad)); padding: var(--pad);
+  overflow-y: auto; overscroll-behavior: contain;
+}
+dialog.sb[open] { display: flex; flex-direction: column; gap: 0.9rem; animation: sb-in 0.42s var(--ease-out); }
+dialog.sb[open]::backdrop { animation: sb-fade 0.3s ease-out; }
+@keyframes sb-in { from { translate: calc(-100% - 1rem) 0; } }
+@keyframes sb-fade { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { dialog.sb[open], dialog.sb[open]::backdrop { animation: none; } }
+html.rm dialog.sb[open], html.rm dialog.sb[open]::backdrop { animation: none; }
+.sb-head { display: flex; align-items: center; gap: 0.75rem; }
+.sb-head form { margin: 0; }
+.sb-close { flex: none; width: 2.75rem; height: 2.75rem; border-radius: 50%; display: grid; place-items: center; color: var(--text); background: var(--surface-2); }
+/* 自己的名牌（common.css 的 .pcap）：外框是自己的玩家色流光 */
+.me { --pc-w: 2.5px; flex: 1; display: flex; align-items: center; min-width: 0; min-height: 2.6rem; padding: 0.3rem 0.9rem; font-size: 1.05rem; }
+.me b { font-weight: 900; overflow-wrap: anywhere; }
+/* 名次、分數、題號三格：只有一個人時沒有名次，大廳和結算沒有題號，剩下的格子平分寬度 */
+.sb-stats { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; margin: 0; background: var(--card); border: 1px solid var(--line); border-radius: var(--r-card); }
+.sb-stats > div { padding: 0.7rem 0.4rem; text-align: center; display: flex; flex-direction: column; gap: 0.2rem; }
+.sb-stats > div[hidden] { display: none; }
+.sb-stats > div:not([hidden]) ~ div:not([hidden]) { border-inline-start: 1px solid var(--line); }
+.sb-stats dt { font-size: 0.8rem; color: var(--muted); }
+.sb-stats dd { margin: 0; font-size: 1.3rem; font-weight: 700; line-height: 1.2; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.sb-stats small { font-size: 0.8rem; color: var(--muted); font-weight: 700; margin-inline-start: 0.15em; }
+.sb .menu-rows { gap: 0.4rem; }
+.sb .leave { margin-top: auto; min-height: 2.75rem; }
+
+/* 內容讓出左上角側欄按鈕的位置 */
+#game .panel { padding-top: 3.75rem; }
 .panel { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.5rem; padding: 1rem 0; }
 
 .wait { text-align: center; padding: 0 0.5rem; display: flex; flex-direction: column; gap: 0.5rem; align-items: center; }
@@ -160,9 +187,15 @@ html.lg-on .buzz.lg .buzz-face { background: transparent; border: 0; transform: 
 /* 橫向手機：搶答鈕依高度縮小，選項變兩欄 */
 @media (max-height: 32rem) {   /* 矮（手機橫拿）：依可用高度決定，不看方向 */
   .view { padding-block: max(0.5rem, env(safe-area-inset-top)) max(0.5rem, env(safe-area-inset-bottom)); }
-  .top { grid-template-columns: minmax(0, 1fr) auto auto auto; }
-  .me-score { order: 1; } .round-label { order: 2; } .menu-btn { order: 3; }
-  .panel { padding: 0.5rem 0; gap: 0.8rem; }
+  .panel, #game .panel { padding: 0.5rem 0; gap: 0.8rem; }
+  /* 側欄改兩欄：左邊名牌、分數、離開；右邊設定和玩法。真的放不下（展開玩法）時只有側欄裡面捲動 */
+  dialog.sb[open] { width: min(100vw - 3.5rem - env(safe-area-inset-left), 38rem); display: grid; grid-template-columns: 15rem 1fr; grid-template-rows: auto auto 1fr; gap: 0.75rem 1rem; }
+  .sb-head { grid-column: 1; grid-row: 1; }
+  .sb-stats { grid-column: 1; grid-row: 2; }
+  .sb .leave { grid-column: 1; grid-row: 3; align-self: end; }
+  .sb .menu-rows { grid-column: 2; grid-row: 1 / 4; }
+  .sb .rules { font-size: 0.85rem; gap: 0.15rem; padding-bottom: 0.6rem; }
+  .sb:has(.rules-box[open]) .menu-note { display: none; }   /* 展開玩法時讓位置給玩法 */
   .buzz { width: min(52vh, 18rem); }
   .buzz-msg { min-height: 2.8rem; }
   .choices { max-width: 46rem; }
@@ -172,6 +205,11 @@ html.lg-on .buzz.lg .buzz-face { background: transparent; border: 0; transform: 
 
 /* 矮的手機直拿（iPhone SE 這類）：間距收一點，大廳一個畫面放得下 */
 @media (max-width: 40rem) and (max-height: 42rem) {
+  dialog.sb[open] { gap: 0.55rem; }
+  .sb-stats > div { padding: 0.4rem 0.4rem; gap: 0.1rem; }
+  .sb .menu-rows { gap: 0.15rem; }
+  .sb .rules { font-size: 0.85rem; gap: 0.2rem; }
+  .sb:has(.rules-box[open]) .menu-note { display: none; }   /* 展開玩法時讓位置給玩法 */
   .panel { gap: 1rem; padding: 0.6rem 0; }
   .lobby-extra { gap: 0.9rem; }
   .color-list { gap: 0.6rem 0.75rem; }
@@ -191,8 +229,8 @@ html.lg-on .buzz.lg .buzz-face { background: transparent; border: 0; transform: 
 .artist-window { position: absolute; top: 0.5rem; left: 50%; translate: -50% 0; font-size: 1.15rem; }
 
 /* ---------- 搶答結果（不用文字也看得懂）----------
-   搶到：自己的顏色填滿＋聚光燈＋集中線，「請回答」三個字大小錯落砸下來，和說話圖示同一拍彈出
-   沒搶到：搶到的人的顏色壓暗，黑黃封鎖線（上下橫線＋中間大叉）和手掌圖示同一拍彈出，接著「Sh.....」
+   搶到：自己的顏色填滿＋聚光燈＋集中線，「請回答」三個字大小錯落砸下來
+   沒搶到：搶到的人的顏色壓暗，黑黃封鎖線（上下橫線＋中間大叉）彈出，接著「Sh.....」
    舞台是 9:17 的直式比例，所有大小用舞台寬度（cqw）算，任何螢幕排起來都一樣；整層 overflow 裁掉，不會捲動
    舞台放在安全區內（避開瀏海、圓角、主畫面指示條），字全部留在舞台裡，不會被切到 */
 .vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
@@ -201,9 +239,11 @@ html.lg-on .buzz.lg .buzz-face { background: transparent; border: 0; transform: 
 .clash-flood { position: absolute; left: 50%; top: 56%; width: 60vmax; aspect-ratio: 1; translate: -50% -50%; border-radius: 50%; scale: 4.2; }
 .clash.win .clash-flood { background: radial-gradient(circle, color-mix(in srgb, var(--cc) 55%, #000) 0 30%, color-mix(in srgb, var(--cc) 22%, #000) 100%); }
 .clash.lose .clash-flood { background: radial-gradient(circle, color-mix(in srgb, var(--cc) 70%, #000) 0 35%, color-mix(in srgb, var(--cc) 40%, #000) 100%); }
-.clash-stage { position: relative; width: min(100vw - max(1.1rem, env(safe-area-inset-left)) - max(1.1rem, env(safe-area-inset-right)), (100dvh - max(1rem, env(safe-area-inset-top)) - max(1rem, env(safe-area-inset-bottom))) * 9 / 17); aspect-ratio: 9 / 17; container-type: inline-size; }
-.clash.win .cl-dim, .clash.win .cl-tape, .clash.win .cl-sh, .clash.win .cl-ic,
-.clash.lose [class^="cw-"], .clash.lose .cw-ic { display: none; }
+/* 舞台排在左上角側欄按鈕的下方（--bar-b＝按鈕底部，由 play.js 量），右上角的倒數數字和字都不會被按鈕蓋住 */
+.clash { --top: max(max(1rem, env(safe-area-inset-top)), var(--bar-b, 0px) + 0.5rem); padding-top: var(--top); padding-bottom: max(1rem, env(safe-area-inset-bottom)); }
+.clash-stage { position: relative; width: min(100vw - max(1.1rem, env(safe-area-inset-left)) - max(1.1rem, env(safe-area-inset-right)), (100dvh - var(--top) - max(1rem, env(safe-area-inset-bottom))) * 9 / 17); aspect-ratio: 9 / 17; container-type: inline-size; }
+.clash.win .cl-dim, .clash.win .cl-tape, .clash.win .cl-sh,
+.clash.lose [class^="cw-"] { display: none; }
 
 /* 搶到 */
 .cw-beam { position: absolute; inset: -30% -60%; background: conic-gradient(from 160deg at 50% 4%, transparent 0deg, rgba(255,246,220,0) 3deg, color-mix(in srgb, var(--cc) 45%, #fff) 20deg, rgba(255,246,220,0) 37deg, transparent 40deg); filter: blur(6px); opacity: 0.85; }
@@ -215,21 +255,29 @@ html.lg-on .buzz.lg .buzz-face { background: transparent; border: 0; transform: 
 .cw-shout span { position: absolute; left: var(--x); top: var(--y); font-size: var(--s); rotate: var(--r); translate: -50% -50%; line-height: 1;
   text-shadow: 5px 0 0 var(--ink), -5px 0 0 var(--ink), 0 5px 0 var(--ink), 0 -5px 0 var(--ink), 4px 4px 0 var(--ink), -4px 4px 0 var(--ink), 4px -4px 0 var(--ink), -4px -4px 0 var(--ink),
     .06em .05em 0 var(--cc), calc(.06em + 5px) calc(.05em + 5px) 0 var(--ink); }
-.cw-shout span:nth-child(1) { --s: 44cqw; --x: 32%; --y: 22%; --r: -14deg; }
-.cw-shout span:nth-child(2) { --s: 50cqw; --x: 66%; --y: 37%; --r: 8deg; }
-.cw-shout span:nth-child(3) { --s: 66cqw; --x: 50%; --y: 79%; --r: -10deg; }
+.cw-shout span:nth-child(1) { --s: 56cqw; --x: 34%; --y: 19%; --r: -12deg; }
+.cw-shout span:nth-child(2) { --s: 60cqw; --x: 62%; --y: 47%; --r: 7deg; }
+.cw-shout span:nth-child(3) { --s: 66cqw; --x: 50%; --y: 78%; --r: -9deg; }
+/* 中間沒有圓形圖示，「請回答」三個字放大排滿 */
+
+/* 口頭回答的作答倒數：右上角每秒砸下一個數字（和「請回答」同一種字），最後 3 秒變紅；
+   主持人鎖定後數字停住變金色，下面出現鎖頭 */
+.cw-sec { position: absolute; right: 5%; top: 3%; font: 900 28cqw/1 var(--display); color: #fff; rotate: 8deg; z-index: 2; font-variant-numeric: tabular-nums;
+  text-shadow: 5px 0 0 var(--ink), -5px 0 0 var(--ink), 0 5px 0 var(--ink), 0 -5px 0 var(--ink), 4px 4px 0 var(--ink), -4px 4px 0 var(--ink), 4px -4px 0 var(--ink), -4px -4px 0 var(--ink),
+    .06em .05em 0 var(--cc), calc(.06em + 5px) calc(.05em + 5px) 0 var(--ink); }
+.cw-sec[hidden] { display: none; }
+.cw-sec.hit { animation: cw-slam .35s cubic-bezier(.2,1.6,.4,1); }
+@keyframes cw-slam { from { scale: 2.4; opacity: 0; } }
+.cw-sec.urgent { color: var(--bad); }
+.clash.locked .cw-sec { color: var(--accent); }
+.cw-lock { position: absolute; right: 4%; top: 21%; width: 13cqw; height: 13cqw; border-radius: 50%; background: var(--accent); color: var(--accent-ink); display: none; place-items: center; z-index: 2; box-shadow: 0 0 0 3px var(--ink); }
+.cw-lock .ic { width: 60%; height: 60%; margin: 0; }
+.clash.win.locked .cw-lock { display: grid; animation: cw-lock .3s cubic-bezier(.2,1.6,.4,1); }
+@keyframes cw-lock { from { scale: 1.3; } }
 .cw-dust { position: absolute; width: 5px; height: 5px; border-radius: 50%; background: #fff1c8; box-shadow: 0 0 8px #ffd37a; opacity: 0; }
 .cw-dust:nth-of-type(1) { left: 28%; top: 78%; } .cw-dust:nth-of-type(2) { left: 64%; top: 82%; animation-delay: .6s !important; }
 .cw-dust:nth-of-type(3) { left: 46%; top: 88%; animation-delay: 1.1s !important; } .cw-dust:nth-of-type(4) { left: 74%; top: 72%; animation-delay: 1.5s !important; }
 .cw-dust:nth-of-type(5) { left: 36%; top: 68%; animation-delay: .3s !important; }
-
-/* 中間的圓形圖示 */
-.clash-orb { position: absolute; left: 50%; top: 60%; width: 60%; aspect-ratio: 1; translate: -50% -50%; border-radius: 50%; display: grid; place-items: center; }
-.clash-orb .ic { width: 42%; height: 42%; grid-area: 1 / 1; }
-.clash.win .clash-orb { color: color-mix(in srgb, var(--cc) 70%, #000); background: radial-gradient(circle at 35% 28%, #fff, #f4f0e8 60%, #ddd6c8);
-  box-shadow: 0 0 0 4px rgba(255,255,255,.35), 0 14px 40px rgba(0,0,0,.35), 0 0 60px rgba(255,240,200,.5); }
-.clash.lose .clash-orb { scale: 0.78; color: #f3ead8; background: radial-gradient(circle at 35% 28%, #3a2a2e, #1a0f12 70%);
-  box-shadow: 0 0 0 4px #111, 0 0 0 8px #ffd21f, 0 10px 24px rgba(0,0,0,.5); }
 
 /* 沒搶到 */
 .cl-dim { position: absolute; inset: -100vmax; background: rgba(0,0,0,.42); }
@@ -258,15 +306,10 @@ html.lg-on .buzz.lg .buzz-face { background: transparent; border: 0; transform: 
 @keyframes cl-pop { 0% { scale: 2.8; opacity: 0; } 60% { opacity: 1; } 100% { scale: 1; } }
 .clash.go .cw-dust { animation: cl-dust 2s ease-out infinite; }
 @keyframes cl-dust { 0% { opacity: 0; transform: none; } 20% { opacity: 1; } 100% { opacity: 0; transform: translateY(-150px); } }
-.clash.win.go .clash-orb { animation: cl-rise .55s .2s cubic-bezier(.2,1.6,.4,1) both, cl-glow 1.6s 1s ease-in-out infinite; }
-@keyframes cl-rise { from { translate: -50% -35%; scale: .4; } to { translate: -50% -50%; scale: 1; } }
-@keyframes cl-glow { 0%,100% { box-shadow: 0 0 0 4px rgba(255,255,255,.35), 0 14px 40px rgba(0,0,0,.35), 0 0 50px rgba(255,240,200,.4); } 50% { box-shadow: 0 0 0 7px rgba(255,255,255,.25), 0 14px 40px rgba(0,0,0,.35), 0 0 80px rgba(255,240,200,.75); } }
 .clash.go .cl-dim { animation: cl-fade .8s .2s ease-out both; }
 @keyframes cl-fade { from { opacity: 0; } }
 .clash.go .cl-tape { animation: cl-pull .32s var(--d) cubic-bezier(.2,1.2,.4,1) both; }
 @keyframes cl-pull { from { clip-path: var(--c); } to { clip-path: inset(0); } }
-.clash.lose.go .clash-orb { animation: cl-nope .5s .3s cubic-bezier(.2,1.6,.4,1) both; }
-@keyframes cl-nope { from { scale: 0; rotate: -25deg; } to { scale: .78; rotate: 0deg; } }
 .clash.lose.go .clash-stage { animation: cl-thud .3s .42s linear both; }
 @keyframes cl-thud { 0%,100% { transform: none; } 30% { transform: translateY(5px); } 60% { transform: translateY(-2px); } }
 .clash.go .cl-sh { animation: cl-sh 1.2s .75s ease-out both; }

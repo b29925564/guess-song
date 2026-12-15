@@ -55,6 +55,8 @@
     // 傳給主持人手機的不包含 QR Code 圖片（太大，手機也用不到）
     extraHostState: (forMod) => (forMod ? { joinUrl } : { joinUrl, joinQr, modUrl, modQr, netStatus, netError }),
     modKey: () => modKey,
+    // 主持人手機按「顯示在大螢幕」：打開邀請畫面
+    onInvite: () => { if (state && state.phase !== 'loading') openInvite(); },
   });
   // 保留原本 socket.emit('host:xxx') 的寫法
   const socket = { emit: (ev, payload) => engine.host(ev.replace(/^host:/, ''), payload) };
@@ -224,6 +226,7 @@
     ['both', '判定歌名和歌手都對', 'b'],
     ['artist', '判定只對歌手', 'a'],
     ['no', '判定答錯', 'n'],
+    ['lock', '鎖定作答倒數', 'l'],
     ['invite', '邀請玩家', 'i'],
     ['fullscreen', '全螢幕', 'f'],
   ];
@@ -323,6 +326,7 @@
   $('judge-both').addEventListener('click', () => socket.emit('host:judge', 'both'));
   $('judge-artist').addEventListener('click', () => socket.emit('host:judge', 'artist'));
   $('judge-no').addEventListener('click', () => socket.emit('host:judge', 'wrong'));
+  $('judge-lock').addEventListener('click', () => socket.emit('host:lock'));
   $('unlock-btn').addEventListener('click', () => { ensureCtx(); $('unlock').hidden = true; syncAudio(true); });
   $('invite-btn').addEventListener('click', openInvite);
   // 暫停選單蓋住整個畫面，所以必要的動作在選單裡也都有
@@ -424,6 +428,7 @@
       case 'both': if (judging) { socket.emit('host:judge', 'both'); return true; } return false;
       case 'artist': if (judging) { socket.emit('host:judge', 'artist'); return true; } return false;
       case 'no': if (judging) { socket.emit('host:judge', 'wrong'); return true; } return false;
+      case 'lock': if (judging && !s.answerLocked) { socket.emit('host:lock'); return true; } return false;
       case 'invite': if (s.phase !== 'loading') { openInvite(); return true; } return false;
       case 'fullscreen': toggleFullscreen(); return true;
       default: return false;
@@ -866,6 +871,8 @@
     $('judge-both').innerHTML = `${icon('check')}歌名和歌手都對${kb('both')}`;
     $('judge-artist').innerHTML = `${icon('check')}只對歌手${s.buzzArtistOk ? '' : '（不加不扣）'}${kb('artist')}`;
     $('judge-no').innerHTML = `${icon('x')}答錯${kb('no')}`;
+    $('judge-lock').innerHTML = s.answerLocked ? `${icon('lock')}已鎖定` : `${icon('lock')}鎖定倒數${kb('lock')}`;
+    $('judge-lock').disabled = !!s.answerLocked;
 
     Viz.run(['countdown', 'playing', 'answering'].includes(s.phase));
     $('countdown').hidden = s.phase !== 'countdown' || s.paused;
@@ -891,8 +898,15 @@
       const judge = s.settings.mode === 'judge';
       const res = s.lastResult;
       $('buzz-sub').textContent = !judge ? '正在手機上作答…'
+        : s.answerLocked ? '已鎖定倒數，等主持人判定'
         : s.buzzArtistOk ? '最後 5 秒搶到：說出歌名或歌手都可以' : '請大聲說出歌名，連歌手也說對再加 50 分';
-      $('answer-ring').hidden = judge || !!res;
+      $('answer-ring').hidden = !!res;
+      $('answer-ring').classList.toggle('locked', !!s.answerLocked);
+      if (s.answerLocked) {
+        const left = Math.ceil(s.answerLeftMs / 1000);
+        $('answer-sec').innerHTML = `${icon('lock')}${left}`;
+        $('answer-ring').style.setProperty('--p', (s.answerLeftMs / s.answerMs).toFixed(3));
+      }
       // 判定按鈕跟著「主持人按鈕」偏好走：主持人連線時預設收起，在電視上切回顯示也能判定
       const showCtrl = hostCtrl === 'show';
       $('judge-btns').hidden = !judge || !!res || !showCtrl;
@@ -902,7 +916,7 @@
       if (res) {
         r.classList.toggle('neutral', res.type === 'artistEarly');
         r.innerHTML = res.type === 'artistEarly' ? '只對歌手，還沒到最後 5 秒，不加不扣'
-          : icon('x') + (res.type === 'timeout' ? '時間到，扣 50 分' : '答錯了，扣 50 分');
+          : icon('x') + (res.type === 'timeout' ? (judge ? '時間到，失去本題作答機會' : '時間到，扣 50 分') : '答錯了，扣 50 分');
         $('buzz-sub').textContent = '音樂馬上繼續，其他人可以搶答';
       }
     }
@@ -1126,6 +1140,7 @@
     return { show, stop, has: () => rows.length > 0 };
   })();
   let lbBefore = new Map();
+  let lbScoreKey = '';
 
   function renderGameover() {
     const ps = state.players;
@@ -1160,7 +1175,10 @@
 
     // 排行榜：剛進入公布答案時，從這題之前的分數動到現在；其他時候記下「這題之前」的分數
     if (phase === 'reveal') {
+      const sk = s.players.map((p) => `${p.id}:${p.score}`).join(',');
       if (prevPhase !== 'reveal' || !LB.has()) LB.show(s, prevPhase && prevPhase !== 'reveal' ? lbBefore : new Map());
+      else if (sk !== lbScoreKey) LB.show(s, new Map()); // 主持人改判或調整分數：直接換成新的名次
+      lbScoreKey = sk;
     } else {
       LB.stop();
       lbBefore = new Map(s.players.map((p) => [p.id, p.score]));
@@ -1239,7 +1257,7 @@
         aw.style.setProperty('--p', (awLeft / s.artistWindowMs).toFixed(3));
       }
 
-      if (s.phase === 'answering' && s.answerDeadline) {
+      if (s.phase === 'answering' && s.answerDeadline && !s.answerLocked && !s.paused) {
         const left = Math.max(0, s.answerDeadline - t);
         $('answer-sec').textContent = Math.ceil(left / 1000);
         $('answer-ring').style.setProperty('--p', (left / s.answerMs).toFixed(3));

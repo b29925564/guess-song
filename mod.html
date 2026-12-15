@@ -81,8 +81,14 @@
       </div>
 
       <div class="status">
-        <p id="r-phase" class="r-phase" role="status"></p>
-        <p id="r-sub" class="r-sub"></p>
+        <div class="st-row">
+          <div class="st-text">
+            <p id="r-phase" class="r-phase" role="status"></p>
+            <p id="r-sub" class="r-sub"></p>
+          </div>
+          <button id="rejudge-btn" class="btn-ghost" type="button" aria-haspopup="dialog" hidden>改判</button>
+          <button id="lock-btn" class="btn-ghost btn-lock" type="button" hidden><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-lock"/></svg>鎖定倒數</button>
+        </div>
         <div id="r-bar" class="timebar" role="progressbar" aria-label="剩餘播放時間" aria-valuemin="0" aria-valuemax="100"><div id="r-fill" class="fill"></div></div>
       </div>
 
@@ -146,9 +152,9 @@
       <p id="mode-note" class="opt-note"></p>
     </div>
     <div class="opt" id="opt-answer">
-      <h3 class="label" id="o-answer">四選一的作答時間</h3>
+      <h3 class="label" id="o-answer">搶到後的作答時間</h3>
       <div class="seg" data-key="answerSeconds" role="group" aria-labelledby="o-answer">
-        <button data-v="10">10 秒</button><button data-v="20">20 秒</button><button data-v="30">30 秒</button>
+        <button data-v="5">5 秒</button><button data-v="10">10 秒</button><button data-v="20">20 秒</button><button data-v="30">30 秒</button>
       </div>
     </div>
     <div class="opt">
@@ -172,9 +178,49 @@
     <form method="dialog" class="panel-actions"><button class="btn-primary">完成</button></form>
   </dialog>
 
+  <!-- 改判：判錯了（歌名和歌手搞反、部分對判成全對或全錯），換成另一種判定，分數自動補差額 -->
+  <dialog id="m-rejudge" class="m-panel sheet" aria-labelledby="rj-title" aria-describedby="rj-q">
+    <h2 id="rj-title" class="panel-title">改判</h2>
+    <form method="dialog" class="panel-actions top-act"><button class="btn-ghost">取消</button></form>
+    <p id="rj-q" class="opt-note"></p>
+    <div id="rj-list" class="judge rj-list"></div>
+    <p class="opt-note">分數會自動補正，大螢幕也會跟著改</p>
+  </dialog>
+
+  <!-- 手動調整分數：點分數列表的玩家 -->
+  <dialog id="m-adjust" class="m-panel sheet" aria-labelledby="adj-title">
+    <h2 id="adj-title" class="panel-title">調整分數</h2>
+    <form method="dialog" class="panel-actions top-act"><button class="btn-primary">完成</button></form>
+    <span id="adj-who" class="pcap adj-who"></span>
+    <p id="adj-score" class="adj-score" aria-live="polite"></p>
+    <p id="adj-delta" class="adj-delta"></p>
+    <div class="adj-steps" role="group" aria-label="加減分">
+      <button class="btn-ghost" type="button" data-d="-50" aria-label="減 50 分">−50</button>
+      <button class="btn-ghost" type="button" data-d="-10" aria-label="減 10 分">−10</button>
+      <button class="btn-ghost" type="button" data-d="10" aria-label="加 10 分">+10</button>
+      <button class="btn-ghost" type="button" data-d="50" aria-label="加 50 分">+50</button>
+    </div>
+    <button id="adj-reset" class="btn-ghost adj-reset" type="button">還原成原本的分數</button>
+    <p class="opt-note adj-note">大螢幕的排行榜會跟著更新</p>
+  </dialog>
+
+  <!-- 邀請玩家：和大螢幕一樣的 QR Code；打開時答案自動遮住 -->
+  <dialog id="m-invite" class="m-panel sheet invite" aria-labelledby="inv-title">
+    <h2 id="inv-title" class="panel-title">邀請更多人加入</h2>
+    <form method="dialog" class="panel-actions top-act"><button class="btn-primary">完成</button></form>
+    <img id="inv-qr" class="inv-qr" alt="玩家加入遊戲的 QR Code">
+    <p>用手機相機掃描就能加入</p>
+    <p class="opt-note">遊戲進行中也可以加入，從 0 分開始</p>
+    <div class="inv-btns">
+      <button id="inv-share" class="btn-ghost" type="button">分享連結</button>
+      <button id="inv-tv" class="btn-ghost" type="button">顯示在大螢幕</button>
+    </div>
+  </dialog>
+
   <dialog id="menu" class="menu sheet" aria-labelledby="menu-title">
     <h2 id="menu-title">選單</h2>
     <div class="menu-rows">
+      <button id="invite-btn" class="btn-ghost menu-item" type="button" aria-haspopup="dialog">邀請玩家</button>
       <div class="menu-row" data-light-only>
         <h3 class="label" id="m-look">外觀</h3>
         <div class="seg" data-appearance role="group" aria-labelledby="m-look">
@@ -191,6 +237,7 @@
   <div id="offline" class="offline" role="alert" hidden>連線中斷，正在重新連線…</div>
 
   <script src="vendor/peerjs.min.js"></script>
+  <script src="vendor/qrcode.js"></script>
   <script src="ui.js"></script>
   <script src="bg.js"></script>
   <script src="mod.js"></script>

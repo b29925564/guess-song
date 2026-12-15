@@ -111,6 +111,85 @@
   $('j-both').addEventListener('click', () => cmd('judge', 'both'));
   $('j-artist').addEventListener('click', () => cmd('judge', 'artist'));
   $('j-wrong').addEventListener('click', () => cmd('judge', 'wrong'));
+  $('lock-btn').addEventListener('click', () => cmd('lock'));
+
+  // ---------- 改判：判錯了換成另一種判定，分數自動補差額 ----------
+  const JUDGE_LABEL = { title: '歌名對', both: '歌名和歌手都對', artist: '只對歌手', wrong: '答錯' };
+  const JUDGE_SAID = { title: '答對歌名', both: '歌名和歌手都答對', artist: '只對歌手', wrong: '答錯了' };
+  const ptsText = (v) => (v > 0 ? `+${fmt(v)} 分` : v < 0 ? `-${fmt(-v)} 分` : '不加不扣');
+  function renderRejudge() {
+    const je = state && state.judgeEdit;
+    if (!je) { if ($('m-rejudge').open) $('m-rejudge').close(); return; }
+    $('rj-q').textContent = `${je.name} 的答案其實是`;
+    $('rj-list').innerHTML = je.options.map((o) => {
+      const cls = o.kind === 'wrong' ? 'btn-no' : o.kind === 'artist' ? 'btn-yes btn-part' : 'btn-yes';
+      const now = o.kind === je.kind;
+      return `<button class="${cls}" type="button" data-kind="${o.kind}"${now ? ' aria-current="true"' : ''}><span>${icon(o.kind === 'wrong' ? 'x' : 'check')}${JUDGE_LABEL[o.kind]}</span><small>${now ? '目前・' : ''}${ptsText(o.points)}</small></button>`;
+    }).join('');
+  }
+  $('rejudge-btn').addEventListener('click', () => { renderRejudge(); if (state && state.judgeEdit) $('m-rejudge').showModal(); });
+  $('rj-list').addEventListener('click', (e) => {
+    const b = e.target.closest('button[data-kind]');
+    if (!b || b.hasAttribute('aria-current')) return;
+    cmd('rejudge', b.dataset.kind);
+    $('m-rejudge').close();
+  });
+
+  // ---------- 手動調整分數：點分數列表的玩家 ----------
+  let adj = null; // { id, orig }
+  function renderAdjust() {
+    if (!adj || !state) return;
+    const p = state.players.find((x) => x.id === adj.id);
+    if (!p) { $('m-adjust').close(); return; }
+    $('adj-who').textContent = p.name;
+    $('adj-who').style.setProperty('--c', p.color);
+    $('adj-score').innerHTML = `${fmt(p.score)}<small> 分</small>`;
+    const d = p.score - adj.orig;
+    $('adj-delta').textContent = d ? `比原本 ${d > 0 ? '+' : '-'}${fmt(Math.abs(d))} 分` : '還沒有改';
+    $('adj-reset').hidden = !d;
+  }
+  function openAdjust(id) {
+    const p = state && state.players.find((x) => x.id === id);
+    if (!p) return;
+    adj = { id, orig: p.score };
+    renderAdjust();
+    $('m-adjust').showModal();
+  }
+  const onScoreClick = (e) => { const b = e.target.closest('button[data-adj]'); if (b) openAdjust(b.dataset.adj); };
+  $('scores').addEventListener('click', onScoreClick);
+  $('o-list').addEventListener('click', onScoreClick);
+  document.querySelector('.adj-steps').addEventListener('click', (e) => {
+    const b = e.target.closest('button[data-d]');
+    if (b && adj) cmd('adjust', { id: adj.id, delta: Number(b.dataset.d) });
+  });
+  $('adj-reset').addEventListener('click', () => {
+    const p = adj && state && state.players.find((x) => x.id === adj.id);
+    if (p && p.score !== adj.orig) cmd('adjust', { id: adj.id, delta: adj.orig - p.score });
+  });
+  $('m-adjust').addEventListener('close', () => { adj = null; });
+
+  // ---------- 邀請玩家：QR Code、分享連結、叫大螢幕打開邀請畫面 ----------
+  let qrFor = '';
+  const canShare = typeof navigator.share === 'function';
+  $('inv-share').textContent = canShare ? '分享連結' : '複製連結';
+  $('invite-btn').addEventListener('click', () => {
+    if (!state || !state.joinUrl) return;
+    if (qrFor !== state.joinUrl) {
+      qrFor = state.joinUrl;
+      try { const q = qrcode(0, 'M'); q.addData(qrFor); q.make(); $('inv-qr').src = q.createDataURL(10, 2); } catch (e) { /* */ }
+    }
+    $('inv-share').textContent = canShare ? '分享連結' : '複製連結';
+    $('menu').close();
+    document.body.classList.add('inviting'); // 後面的答案先遮住，別人過來掃描也看不到
+    $('m-invite').showModal();
+  });
+  $('m-invite').addEventListener('close', () => document.body.classList.remove('inviting'));
+  $('inv-share').addEventListener('click', async () => {
+    if (!qrFor) return;
+    if (canShare) { try { await navigator.share({ title: '猜歌名', text: '一起來猜歌名', url: qrFor }); } catch (e) { /* 取消分享 */ } return; }
+    try { await navigator.clipboard.writeText(qrFor); $('inv-share').textContent = '已複製連結'; } catch (e) { /* */ }
+  });
+  $('inv-tv').addEventListener('click', () => { cmd('invite'); $('m-invite').close(); });
 
   // ---------- 動作列 ----------
   async function confirmEnd() {
@@ -162,14 +241,13 @@
       const val = String(st[seg.dataset.key]);
       seg.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.v === val)));
     });
-    $('opt-answer').hidden = st.mode !== 'choice';
     $('mode-note').textContent = st.mode === 'judge'
       ? '搶到的人大聲說出答案，你在這支手機上判定。歌名和歌手都對多加 50 分，最後 5 秒只對歌手也有 50 分'
       : '搶到的人在自己的手機上選出歌名';
     const ps = s.players;
     $('p-count').textContent = `${ps.length} 人`;
     $('p-names').textContent = ps.length ? ps.map((p) => p.name).join('、') : '還沒有人加入';
-    const how = st.mode === 'choice' ? `手機四選一，作答 ${st.answerSeconds} 秒` : '口頭回答，你來判定';
+    const how = st.mode === 'choice' ? `手機四選一，作答 ${st.answerSeconds} 秒` : `口頭回答，你來判定，作答 ${st.answerSeconds} 秒`;
     const extras = [st.hint === 'on' ? '播到一半顯示歌手' : '', st.autoNext === 'on' ? '自動下一題' : ''].filter(Boolean);
     $('set-sum').textContent = [`${st.rounds} 題`, `每題 ${st.clipSeconds} 秒`, { hook: '播精華段落', start: '從頭播', random: '隨機段落' }[st.clipFrom] || '', how, ...extras].join('，');
     $('players').innerHTML = ps.length
@@ -184,7 +262,7 @@
     const rank = (p) => 1 + s.players.filter((q) => q.score > p.score || (q.score === p.score && q.correct > p.correct)).length;
     listEl.innerHTML = s.players.map((p, i) => {
       const tag = !p.connected ? '離線' : !final && locked.has(p.id) ? `${icon('x')}這題已答錯` : '';
-      return `<li class="pcap" style="--c:${p.color};--d:${-i * 1.3}s"><span class="pos">第 ${rank(p)}</span><span class="p-name">${esc(p.name)}</span>${tag ? `<span class="tag">${tag}</span>` : ''}<span class="score">${fmt(p.score)} 分</span></li>`;
+      return `<li class="pcap" style="--c:${p.color};--d:${-i * 1.3}s"><button type="button" data-adj="${esc(p.id)}" aria-haspopup="dialog" aria-label="第 ${rank(p)}，${esc(p.name)}，${fmt(p.score)} 分。調整分數"><span class="pos">第 ${rank(p)}</span><span class="p-name">${esc(p.name)}</span>${tag ? `<span class="tag">${tag}</span>` : ''}<span class="score">${fmt(p.score)} 分</span>${icon('caret')}</button></li>`;
     }).join('');
   }
 
@@ -216,8 +294,11 @@
       sub = s.lockedOut.length ? `已有 ${s.lockedOut.length} 人答錯，這題不能再搶` : '等玩家搶答';
     } else if (phase === 'answering' && s.buzzer) {
       if (r && r.type === 'artistEarly') { title = `${s.buzzer.name} 只對歌手`; sub = '還沒到最後 5 秒，不加不扣，音樂馬上繼續'; }
-      else if (r && r.type !== 'correct') { title = `${s.buzzer.name} ${r.type === 'timeout' ? '時間到' : '答錯了'}`; tone = 'bad'; sub = '扣 50 分，音樂馬上繼續'; }
-      else if (s.settings.mode === 'judge') { title = `${s.buzzer.name} 搶到了`; sub = s.buzzArtistOk ? '最後 5 秒搶到，說對歌手也算分' : '聽對方說出答案，再按下面的判定'; }
+      else if (r && r.type !== 'correct') { title = `${s.buzzer.name} ${r.type === 'timeout' ? '時間到' : '答錯了'}`; tone = 'bad'; sub = r.points ? '扣 50 分，音樂馬上繼續' : '失去本題作答機會，音樂馬上繼續'; }
+      else if (s.settings.mode === 'judge') {
+        title = s.answerLocked ? `${s.buzzer.name} 搶到了，已鎖定` : `${s.buzzer.name} 搶到了，剩 ${answerLeft(s)} 秒`;
+        sub = s.answerLocked ? '倒數停住了，慢慢判定' : s.buzzArtistOk ? '最後 5 秒搶到，說對歌手也算分' : '對方說完就按「鎖定倒數」，再判定';
+      }
       else { title = `${s.buzzer.name} 搶到了`; sub = '正在手機上作答…'; }
     } else if (phase === 'reveal') {
       const rv = s.reveal || {};
@@ -240,6 +321,20 @@
       $('j-both-pts').textContent = `+${150 + b} 分`;
       $('j-artist-pts').textContent = s.buzzArtistOk ? '+50 分' : '不加不扣';
     }
+    // 鎖定倒數：玩家說完了，先停住時間再慢慢判定
+    $('lock-btn').hidden = !judging || !!s.answerLocked;
+    const je = s.judgeEdit;
+    $('rejudge-btn').hidden = !je || judging || s.settings.mode !== 'judge';
+    if (je && je.changed && !judging) {
+      // 公布答案後改成沒答對：標題跟著改（答對的情況上面已經依 reveal 寫好）
+      if (phase === 'reveal' && !(s.reveal && s.reveal.winner)) {
+        const bad = je.kind === 'wrong';
+        $('r-phase').innerHTML = (bad ? icon('x') : '') + esc(`${je.name} ${JUDGE_SAID[je.kind]}`);
+        $('r-phase').className = 'r-phase' + (bad ? ' bad' : '');
+      }
+      $('r-sub').textContent = `已改判，${je.points > 0 ? `加 ${fmt(je.points)} 分` : je.points < 0 ? `扣 ${fmt(-je.points)} 分` : '不加不扣'}`;
+    }
+    if ($('m-rejudge').open) renderRejudge();
     renderScores($('scores'), s);
   }
 
@@ -299,12 +394,15 @@
       renderScores($('o-list'), s, true);
     } else { show('v-round'); renderRound(s); }
     renderActions(s);
+    if (!s.judgeEdit && $('m-rejudge').open) $('m-rejudge').close();
+    if ($('m-adjust').open) renderAdjust();
 
     // 有人搶到、要你判定時，手機震一下
     if (s.phase === 'answering' && prevPhase !== 'answering' && s.settings.mode === 'judge') buzzFeel();
     prevPhase = s.phase;
   }
 
+  const answerLeft = (s) => Math.max(0, Math.ceil((s.answerLocked ? s.answerLeftMs : s.answerDeadline - (Date.now() + clockOffset)) / 1000));
   // 播放進度條
   function tick() {
     const s = state;
@@ -314,6 +412,10 @@
       const frac = s.phase === 'countdown' ? 1 : s.phase === 'reveal' ? 0 : Math.max(0, 1 - played / s.clipMs);
       $('r-fill').style.transform = `scaleX(${frac})`;
       $('r-bar').setAttribute('aria-valuenow', String(Math.round(frac * 100)));
+      if (s.phase === 'answering' && s.settings.mode === 'judge' && s.buzzer && !s.lastResult && !s.paused && !s.answerLocked) {
+        const t = `${s.buzzer.name} 搶到了，剩 ${answerLeft(s)} 秒`;
+        if ($('r-phase').textContent !== t) $('r-phase').textContent = t;
+      }
       if (s.phase === 'answering' && s.settings.mode === 'choice' && s.answerDeadline && !s.lastResult && !s.paused) {
         const left = Math.max(0, Math.ceil((s.answerDeadline - (Date.now() + clockOffset)) / 1000));
         $('r-sub').textContent = `正在手機上作答，剩 ${left} 秒`;
