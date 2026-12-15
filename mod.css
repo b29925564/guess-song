@@ -9,19 +9,16 @@ body { min-height: 100dvh; display: flex; flex-direction: column; }
 
 .star { color: var(--text); margin-inline-end: 0.3em; }   /* 星星不帶色調：有玻璃時是透明玻璃星星，沒有時是白色圖示 */
 
-/* 導覽列：外圓角 = 選單按鈕圓角 + 內距（同心） */
+/* 右上角的選單鈕：浮在內容上，標題排在它左邊；遊戲中的答案卡從它下面開始 */
 .bar {
-  position: sticky; top: max(0.5rem, env(safe-area-inset-top)); z-index: var(--z-bar);
-  margin: max(0.5rem, env(safe-area-inset-top)) max(0.75rem, env(safe-area-inset-right)) 0 max(0.75rem, env(safe-area-inset-left));
-  display: flex; align-items: center; justify-content: space-between; gap: 0.75rem;
-  padding: 0.45rem 0.45rem 0.45rem 1rem; border-radius: calc(var(--r-hit) + 0.45rem);
+  position: fixed; z-index: var(--z-bar);
+  top: max(0.75rem, env(safe-area-inset-top)); inset-inline-end: max(1rem, env(safe-area-inset-right));
 }
-.bar-titles { min-width: 0; }
-.bar-kicker { font-size: 0.8rem; font-weight: 700; color: var(--muted); }
-.bar-title { font-family: var(--display); font-size: 1rem; font-weight: 900; overflow-wrap: anywhere; }
+.view-title { min-height: var(--hit, 2.75rem); display: flex; align-items: center; margin-inline-end: 5.5rem; }
+#v-round { padding-top: calc(var(--hit, 2.75rem) + 0.6rem); }
 
 .content {
-  flex: 1; width: 100%; max-width: 36rem; margin: 0 auto;
+  flex: 1; width: 100%; max-width: 36rem; margin: 0 auto; margin-top: calc(max(0.75rem, env(safe-area-inset-top)) - 0.8rem);
   /* 下面留動作列的高度（按鈕＋內距＋離底邊的距離），不多留，小手機才放得下 */
   padding: 0.8rem max(1rem, env(safe-area-inset-right)) calc(var(--hit, 2.75rem) + 2.2rem + max(0.75rem, env(safe-area-inset-bottom))) max(1rem, env(safe-area-inset-left));
 }
@@ -72,7 +69,7 @@ body { min-height: 100dvh; display: flex; flex-direction: column; }
 .players { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.5rem; }
 /* 玩家名牌（common.css 的 .pcap）：外框是玩家色流光；圓角 = 「移出」膠囊的半徑 + 內距，同心 */
 .players li { display: flex; align-items: center; gap: 0.6rem; padding: 0.3rem 0.3rem 0.3rem 0.9rem; border-radius: calc(var(--r-hit) + 0.3rem); }
-.players li .btn-ghost { font-family: var(--font); letter-spacing: 0; }
+.players li .kick { margin-inline-start: auto; min-height: var(--hit, 2.75rem); padding: 0 0.6rem; background: none; border: 0; color: var(--bad); font-size: 1rem; font-weight: 700; }   /* 移出：紅字，不用膠囊 */
 .players .empty { padding: 0; background: none; border: 0; color: var(--muted); }
 .p-name { flex: 1; overflow-wrap: anywhere; }
 
@@ -131,7 +128,6 @@ html.rm .ans-body > * { transition: none; }
 .o-champ { font-family: var(--display); font-size: 1.3rem; font-weight: 900; }
 
 /* 字很大時（動態字體、放大），導覽列和動作列不再浮在內容上，跟著內容捲動，免得蓋住太多畫面 */
-body.big-text .bar { position: relative; top: 0; }
 body.big-text .actions { position: static; margin: 1rem max(0.75rem, env(safe-area-inset-left)) max(0.75rem, env(safe-area-inset-bottom)); }
 body.big-text .content { padding-bottom: 1rem; }
 
@@ -156,6 +152,7 @@ dialog.sheet { --pad: 0.9rem; }
 .menu-actions { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.75rem; margin-top: 1.2rem; }
 .menu-actions form { margin: 0; }
 .leave { color: var(--bad); }
+.menu-actions .leave { min-height: var(--hit, 2.75rem); padding: 0 0.4rem; background: none; border: 0; font-size: 1rem; font-weight: 700; }   /* 放棄主持：紅字，不用膠囊 */
 
 .offline { position: fixed; top: 0; inset-inline: 0; background: var(--bad); color: var(--on-status); text-align: center; padding: max(0.6rem, env(safe-area-inset-top)) 1rem 0.6rem; font-weight: 700; z-index: var(--z-alert); }
 
@@ -267,7 +264,7 @@ body.inviting #ans-body { visibility: hidden; }
 
 /* 斷線橫幅出現時，整個畫面往下讓出橫幅的高度，不蓋住導覽列 */
 body:has(#offline:not([hidden])) { padding-top: calc(max(0.6rem, env(safe-area-inset-top)) + 2.2rem); }
-body:has(#offline:not([hidden])) .bar { top: calc(max(0.6rem, env(safe-area-inset-top)) + 2.7rem); margin-top: 0.5rem; }
+body:has(#offline:not([hidden])) .bar { top: calc(max(0.6rem, env(safe-area-inset-top)) + 3.2rem); }
 
 /* 四選一的選項排成兩欄，答案卡矮一半，分數列表放得下 */
 .ans-choices { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.4rem; margin-top: 0.2rem; }

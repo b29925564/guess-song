@@ -226,8 +226,15 @@
 
   // ---------- 選單 ----------
   $('menu-btn').addEventListener('click', () => $('menu').showModal());
+  // 對話框收起來時焦點回到原本的按鈕：用手點的就不要留下金色焦點框（用鍵盤操作才留著）
+  let byKey = false;
+  addEventListener('keydown', () => { byKey = true; }, true);
+  addEventListener('pointerdown', () => { byKey = false; }, true);
+  document.querySelectorAll('dialog').forEach((d) => d.addEventListener('close', () => {
+    if (!byKey) requestAnimationFrame(() => { const a = document.activeElement; if (a && a !== document.body && !a.closest('dialog')) a.blur(); });
+  }));
   $('leave-btn').addEventListener('click', async () => {
-    const yes = await UI.confirm({ title: '不當主持人了嗎？', body: '遊戲會繼續，大螢幕上也能控制。要再當主持人，掃描大螢幕上的主持人 QR Code。', ok: '不當主持人', cancel: '取消', danger: true });
+    const yes = await UI.confirm({ title: '要放棄主持嗎？', body: '遊戲會繼續，大螢幕上也能控制。要再當主持人，掃描大螢幕上的主持人 QR Code。', ok: '放棄主持', cancel: '取消', danger: true });
     if (!yes) return;
     $('menu').close();
     net.send({ t: 'leave' });
@@ -265,7 +272,7 @@
     $('set-sum').textContent = [`${st.rounds} 題`, `每題 ${st.clipSeconds} 秒`, { hook: '播精華段落', start: '從頭播', random: '隨機段落' }[st.clipFrom] || '', how, ...extras].join('，');
     // 玩家沒變就不重畫名牌（改曲風等設定時，流光才不會閃一下從頭跑）
     const plHtml = ps.length
-      ? ps.map((p, i) => `<li class="pcap" style="--c:${p.color};--d:${-i * 1.3}s"><span class="p-name">${esc(p.name)}</span><button class="btn-ghost" data-kick="${esc(p.id)}" data-name="${esc(p.name)}" aria-label="把 ${esc(p.name)} 移出遊戲">移出</button></li>`).join('')
+      ? ps.map((p, i) => `<li class="pcap" style="--c:${p.color};--d:${-i * 1.3}s"><span class="p-name">${esc(p.name)}</span><button class="kick" data-kick="${esc(p.id)}" data-name="${esc(p.name)}" aria-label="把 ${esc(p.name)} 移出遊戲">移出</button></li>`).join('')
       : '<li class="empty">還沒有人加入</li>';
     if ($('players').dataset.h !== plHtml) { $('players').dataset.h = plHtml; $('players').innerHTML = plHtml; }
     $('l-error').hidden = !s.error;
@@ -393,7 +400,7 @@
     const s = state;
     if (!s) return;
     $('offline').hidden = true;
-    $('bar-title').textContent = inRound(s.phase) ? `第 ${s.round} / ${s.totalRounds} 題 · ${genreOf(s.settings.genre).name}` : '猜歌名';
+    if (inRound(s.phase)) $('ans-label').textContent = `第 ${s.round} / ${s.totalRounds} 題 · ${genreOf(s.settings.genre).name}`;
     if (s.phase === 'lobby') { show('v-lobby'); renderLobby(s); }
     else if (s.phase === 'loading') {
       show('v-loading');

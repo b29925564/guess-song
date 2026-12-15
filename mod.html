@@ -19,12 +19,8 @@
   <link rel="stylesheet" href="mod.css">
 </head>
 <body>
-  <!-- 導覽列（Liquid Glass） -->
-  <header class="bar glass">
-    <div class="bar-titles">
-      <p class="bar-kicker"><span class="star"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-star"/></svg></span>主持人</p>
-      <p id="bar-title" class="bar-title">猜歌名</p>
-    </div>
+  <!-- 右上角只有一顆選單鈕（玻璃膠囊），沒有導覽列 -->
+  <header class="bar">
     <button id="menu-btn" class="btn-ghost" aria-haspopup="dialog">選單</button>
   </header>
 
@@ -224,7 +220,7 @@
       </div>
     </div>
     <div class="menu-actions">
-      <button id="leave-btn" class="btn-ghost leave" type="button">不當主持人</button>
+      <button id="leave-btn" class="leave" type="button">放棄主持</button>
       <form method="dialog"><button class="btn-primary">完成</button></form>
     </div>
   </dialog>
