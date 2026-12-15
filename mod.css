@@ -260,3 +260,44 @@ body.inviting #ans-body { visibility: hidden; }
 /* 鎖定倒數：在狀態列右邊（和「改判」同一個位置），不佔判定鈕的空間 */
 .btn-lock { border-color: var(--accent-line); }
 .btn-lock .ic { color: var(--accent); }
+
+/* 標題分段換行（mod.js 的 phrase）：一段放得下就整段一起換行 */
+.nb { display: inline-block; }
+.r-sub:empty { display: none; }
+
+/* 斷線橫幅出現時，整個畫面往下讓出橫幅的高度，不蓋住導覽列 */
+body:has(#offline:not([hidden])) { padding-top: calc(max(0.6rem, env(safe-area-inset-top)) + 2.2rem); }
+body:has(#offline:not([hidden])) .bar { top: calc(max(0.6rem, env(safe-area-inset-top)) + 2.7rem); margin-top: 0.5rem; }
+
+/* 四選一的選項排成兩欄，答案卡矮一半，分數列表放得下 */
+.ans-choices { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.4rem; margin-top: 0.2rem; }
+.ans-choices li { padding: 0.35rem 0.5rem; gap: 0.15rem 0.45rem; align-content: center; }
+.ans-choices .c-text { min-width: 0; overflow-wrap: anywhere; }
+.ans-choices .k { width: 1.5rem; height: 1.5rem; }
+
+/* 遊戲設定：標題放在選項左邊（像 iOS 表單），一頁放得下、不用捲；選項太寬才換到下一行 */
+#m-setup .m-opts { flex-direction: column; flex-wrap: nowrap; gap: 0.55rem; }
+#m-setup .m-opts .opt { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 0.3rem 0.7rem; }
+#m-setup .m-opts .opt > .label { flex: 0 0 5em; text-wrap: balance; }
+#m-setup .m-opts .opt-note { flex-basis: 100%; }
+.ans-choices .mark { margin-inline-start: auto; }
+/* 兩欄太窄：正確／選錯只留圖示（綠框紅字仍在），文字給螢幕閱讀器 */
+.ans-choices .mk-t { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+#m-setup .m-opts .seg button { padding-inline: 0.55em; }
+
+/* 很窄的手機（320）：判定鈕字放不下一行時才換行 */
+@media (max-width: 21rem) { body:not(.big-text) #judge button > span { white-space: normal; } }
+/* 矮螢幕判定時：四顆判定鈕排成 2×2，不會被下面的動作列蓋住 */
+@media (max-height: 40rem) {
+  body:not(.big-text) #judge:not([hidden]) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: minmax(3.4rem, auto); gap: 0.6rem; align-content: start; }
+  body:not(.big-text) #judge .btn-yes, body:not(.big-text) #judge .btn-no { flex-direction: column; align-items: flex-start; justify-content: center; gap: 0.1rem; padding: 0.4rem 0.8rem 0.4rem 1rem; font-size: 0.95rem; min-height: 3.4rem; }
+  body:not(.big-text) #judge button > span { white-space: nowrap; }
+  body:not(.big-text) #judge .judge-q { grid-column: 1 / -1; }
+}
+/* 四選一時答案卡多兩排選項：區塊間距縮一點，三組玩家的分數不用捲就看得到 */
+#v-round:has(.ans-choices li) { gap: 0.75rem; }
+#v-round:has(.ans-choices li) .answer-card { gap: 0.4rem; padding-block: 0.8rem; }
+#v-round:has(.ans-choices li) .ans-title { font-size: 1.6rem; }
+#v-round:has(.ans-choices li) .scores li > button { padding-block: 0.4rem; }
+/* 矮螢幕：歌名已經寫在答案卡上，四個選項收起來，把空間留給分數 */
+@media (max-height: 40rem) { body:not(.big-text) .ans-choices { display: none; } }

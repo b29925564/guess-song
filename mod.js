@@ -2,6 +2,13 @@
 (() => {
   const $ = (id) => document.getElementById(id);
   const { store, esc, fmt, icon } = UI;
+  // 標題在「，」和空格處分段，每段不拆開：不會出現「秒」「答對」單獨掉到下一行
+  // （名字和後面的話之間也可以換行）
+  const nb = (x) => `<span class="nb">${esc(x)}</span>`;
+  const phrase = (t) => String(t).split(/(?<=，)/).map((p, i) => {
+    const k = i === 0 ? p.indexOf(' ') : -1;
+    return k > 0 ? `${nb(p.slice(0, k))} ${nb(p.slice(k + 1))}` : nb(p);
+  }).join('');
   UI.bindAppearance();
 
   const params = UI.params;
@@ -286,7 +293,7 @@
         const wrong = new Set(s.wrongChoices || []);
         $('ans-choices').innerHTML = (a.choices || []).map((c, i) => {
           const right = i === a.correctIndex;
-          const mark = right ? `<span class="mark">${icon('check')}正確答案</span>` : wrong.has(i) ? `<span class="mark bad">${icon('x')}有人選錯</span>` : '';
+          const mark = right ? `<span class="mark">${icon('check')}<span class="mk-t">正確答案</span></span>` : wrong.has(i) ? `<span class="mark bad">${icon('x')}<span class="mk-t">有人選錯</span></span>` : '';
           return `<li class="${right ? 'right' : ''}"><span class="k" aria-hidden="true">${'ABCD'[i]}</span><span class="c-text">${esc(c)}</span>${mark}</li>`;
         }).join('');
       }
@@ -306,7 +313,7 @@
       else if (r && r.type !== 'correct') { title = `${s.buzzer.name} ${r.type === 'timeout' ? '時間到' : '答錯了'}`; tone = 'bad'; sub = r.points ? `扣 ${-r.points} 分` : '失去本題作答機會'; }
       else if (s.settings.mode === 'judge') {
         title = s.answerLocked ? `${s.buzzer.name} 搶到了，已鎖定` : `${s.buzzer.name} 搶到了，剩 ${answerLeft(s)} 秒`;
-        sub = s.answerLocked ? '倒數停住了，慢慢判定' : s.buzzArtistOk ? '最後 5 秒搶到，說對歌手也算分' : '對方說完就按「鎖定倒數」，再判定';
+        sub = s.answerLocked ? '倒數停住了，慢慢判定' : s.buzzArtistOk ? '最後 5 秒搶到，說對歌手也算分' : '';
       }
       else { title = `${s.buzzer.name} 搶到了`; sub = '正在手機上作答…'; }
     } else if (phase === 'reveal') {
@@ -317,7 +324,7 @@
         sub = `加 ${fmt(rv.points)} 分`;
       } else { title = '這題沒有人答對'; sub = ''; }
     }
-    $('r-phase').innerHTML = (tone ? icon(tone === 'good' ? 'check' : 'x') : '') + esc(title);
+    $('r-phase').innerHTML = (tone ? icon(tone === 'good' ? 'check' : 'x') : '') + phrase(title);
     $('r-phase').className = 'r-phase' + (tone ? ' ' + tone : '');
     $('r-sub').textContent = sub;
 
@@ -340,7 +347,7 @@
       // 公布答案後改成沒答對：標題跟著改（答對的情況上面已經依 reveal 寫好）
       if (phase === 'reveal' && !(s.reveal && s.reveal.winner)) {
         const bad = je.kind === 'wrong';
-        $('r-phase').innerHTML = (bad ? icon('x') : '') + esc(`${je.name} ${JUDGE_SAID[je.kind]}`);
+        $('r-phase').innerHTML = (bad ? icon('x') : '') + phrase(`${je.name} ${JUDGE_SAID[je.kind]}`);
         $('r-phase').className = 'r-phase' + (bad ? ' bad' : '');
       }
       $('r-sub').textContent = `已改判，${je.points > 0 ? `加 ${fmt(je.points)} 分` : je.points < 0 ? `扣 ${fmt(-je.points)} 分` : '不加不扣'}`;
@@ -425,7 +432,7 @@
       $('r-bar').setAttribute('aria-valuenow', String(Math.round(frac * 100)));
       if (s.phase === 'answering' && s.settings.mode === 'judge' && s.buzzer && !s.lastResult && !s.paused && !s.answerLocked) {
         const t = `${s.buzzer.name} 搶到了，剩 ${answerLeft(s)} 秒`;
-        if ($('r-phase').textContent !== t) $('r-phase').textContent = t;
+        if ($('r-phase').textContent !== t) $('r-phase').innerHTML = phrase(t);
       }
       if (s.phase === 'answering' && s.settings.mode === 'choice' && s.answerDeadline && !s.lastResult && !s.paused) {
         const left = Math.max(0, Math.ceil((s.answerDeadline - (Date.now() + clockOffset)) / 1000));
