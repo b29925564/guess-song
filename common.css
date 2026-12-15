@@ -289,3 +289,8 @@ html.rm button:not(:disabled):active, html.rm summary:active { transform: none; 
 @media (prefers-contrast: more), (prefers-reduced-transparency: reduce) {
   :root, :root[data-theme="light"] { --card: var(--surface); --card-hi: var(--surface-2); }
 }
+
+/* 動態（motion.js）接手的按鈕：縮放、位移、旋轉都由彈簧控制，不用 CSS 的縮放和轉場；按下去只保留變暗 */
+button.mo { transition-property: filter, background-color, border-color; will-change: transform; }
+button.mo:not(:disabled):active { transform: none; }
+html.dealing { overflow: clip; }   /* 發牌進場時不要讓飛進來的卡片撐出捲軸（motion.js） */

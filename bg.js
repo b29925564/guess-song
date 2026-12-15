@@ -113,9 +113,11 @@ void main() {
 uniform sampler2D uTex;            // 第一次畫好的背景
 uniform float uN;
 uniform vec4 uR[${MAX}];   // 每片玻璃：中心、半寬、半高（畫布像素，y 軸朝上）
-uniform vec3 uK[${MAX}];   // 圓角、種類（0 一般、1 金色、2 停用、3 選中的曲風、4 星星）、按壓／滑過程度
+uniform vec4 uK[${MAX}];   // 圓角、種類（0 一般、1 金色、2 停用、3 選中的曲風、4 星星）、按壓／滑過程度、旋轉（弧度）
+uniform vec4 uF[${MAX}];   // 動態（motion.js）：浮起量 0～1（影子）、剛按下的亮光 0～1、金邊流光的起點、未用
 const vec3 W = vec3(0.2126, 0.7152, 0.0722);
 vec3 scene(vec2 fc) { return texture2D(uTex, clamp(fc / uRes, 0.0, 1.0)).rgb; }
+vec2 rot(vec2 p, float a) { float c = cos(a), s = sin(a); return vec2(c * p.x - s * p.y, s * p.x + c * p.y); }
 float sdBox(vec2 p, vec2 b, float r) { vec2 q = abs(p) - b + r; return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r; }
 // 圓角五角星（尖角朝上）
 float sdStar5(vec2 p, float r, float rf) {
@@ -135,21 +137,23 @@ float shape(vec2 p, vec2 hb, float rr, float kind) {
   if (kind > 3.5) { float rs = min(hb.x, hb.y) * 1.05; return sdStar5(p + vec2(0.0, rs * 0.1), rs, 0.5) - rs * 0.08; }
   return sdBox(p, hb, rr);
 }
+// 畫面上某一點到第 i 片玻璃的距離（玻璃跟著按鈕旋轉）
+float shapeAt(vec2 fc, vec4 R, float rr, vec4 K) { return shape(rot(fc - R.xy, -K.w), R.zw, rr, K.y); }
 
 void main() {
   vec2 fc = gl_FragCoord.xy;
   float sd = 1e5, shadow = 0.0;
-  vec4 R = vec4(0.0); vec3 K = vec3(0.0);
+  vec4 R = vec4(0.0), K = vec4(0.0), F = vec4(0.0);
   bool hit = false;
   for (int i = 0; i < ${MAX}; i++) {
     if (float(i) >= uN) break;
-    vec4 r = uR[i]; vec3 k = uK[i];
-    vec2 hb = r.zw + 2.5 * uPx * k.z;                      // 按下去時玻璃微微脹大
-    float rr = min(k.x, hb.y);
-    float d = shape(fc - r.xy, hb, rr, k.y);
-    float ds = shape(fc - r.xy + vec2(0.0, 5.0 * uPx), hb, rr, k.y);
-    shadow = max(shadow, exp(-max(ds, 0.0) / (12.0 * uPx)) * step(0.0, d) * mix(0.45, 0.16, uLight));
-    if (d < 0.0) { hit = true; sd = d; R = vec4(r.xy, hb); K = k; }
+    vec4 r = uR[i], k = uK[i], f = uF[i];
+    float rr = min(k.x, r.w);
+    float d = shapeAt(fc, r, rr, k);
+    // 落影：按鈕浮起來時影子往下、變大、變淡，像把卡片拿起來
+    float ds = shapeAt(fc + vec2(0.0, (5.0 + 14.0 * f.x) * uPx), r, rr, k);
+    shadow = max(shadow, exp(-max(ds, 0.0) / ((12.0 + 18.0 * f.x) * uPx)) * step(0.0, d) * mix(0.45, 0.16, uLight) * (1.0 - 0.3 * f.x));
+    if (d < 0.0) { hit = true; sd = d; R = r; K = k; F = f; }
   }
   vec3 col;
   if (!hit) {
@@ -157,8 +161,8 @@ void main() {
   } else {
     float depth = -sd, rr = min(K.x, R.w);
     bool star = K.y > 3.5, picked = abs(K.y - 3.0) < 0.5;
-    vec2 n = normalize(vec2(shape(fc + vec2(1.0, 0.0) - R.xy, R.zw, rr, K.y) - shape(fc - vec2(1.0, 0.0) - R.xy, R.zw, rr, K.y),
-                            shape(fc + vec2(0.0, 1.0) - R.xy, R.zw, rr, K.y) - shape(fc - vec2(0.0, 1.0) - R.xy, R.zw, rr, K.y)) + 1e-5);
+    vec2 n = normalize(vec2(shapeAt(fc + vec2(1.0, 0.0), R, rr, K) - shapeAt(fc - vec2(1.0, 0.0), R, rr, K),
+                            shapeAt(fc + vec2(0.0, 1.0), R, rr, K) - shapeAt(fc - vec2(0.0, 1.0), R, rr, K)) + 1e-5);
     // 玻璃邊緣是一圈弧面：越靠邊越彎、折射越強；中間把背後放大
     float bevel = star ? min(R.z, R.w) * 0.24 : min(R.w, 30.0 * uPx);
     float k = 1.0 - clamp(depth / bevel, 0.0, 1.0);
@@ -169,9 +173,14 @@ void main() {
     vec3 c = vec3(scene(base - off * 0.9).r, scene(base - off).g, scene(base - off * 1.14).b);
     c = star ? c * 1.1 + 0.035                                   // 星星：不加飽和度，透出背後原本的顏色
              : mix(vec3(dot(c, W)), c, 1.25) * 1.15 + mix(0.035, 0.06, uLight);
-    c += vec3(0.035) * clamp((fc.y - R.y) / R.w, -1.0, 1.0);   // 上緣稍亮、下緣稍暗，看得出厚度
+    vec2 q = rot(fc - R.xy, -K.w) / R.zw;                       // 在按鈕自己的座標裡的位置（-1～1）
+    c += vec3(0.035) * clamp(q.y, -1.0, 1.0);   // 上緣稍亮、下緣稍暗，看得出厚度
     if (abs(K.y - 2.0) < 0.5) c = mix(c, vec3(dot(c, W)), 0.6);   // 停用：去掉顏色
     else if (abs(K.y - 1.0) < 0.5) c = mix(c * vec3(1.5, 1.08, 0.55) + vec3(0.10, 0.065, 0.015), mix(vec3(0.93, 0.70, 0.30), vec3(0.98, 0.82, 0.48), uLight), 0.72);  // 金色玻璃：不管背後是紅是綠都看得出是金色
+    if (abs(K.y - 1.0) < 0.5) {   // 金色按鈕：每隔幾秒一道斜斜的光掃過，滑過時更亮（只會更亮，深色字的對比不會變差）
+      float sweep = fract(uTime / 3.6) * 3.6 - 0.6;
+      c += vec3(1.0, 0.9, 0.65) * exp(-pow((q.x + q.y * 0.35 - (sweep * 2.6 - 1.3)) * 3.2, 2.0)) * (0.16 + 0.2 * K.z);
+    }
     float a = 2.3 + 0.35 * sin(uTime * 0.25);                     // 光從左上照來，會慢慢移動
     vec2 L = vec2(cos(a), sin(a));
     float facing = dot(n, L);
@@ -183,7 +192,8 @@ void main() {
     vec3 cl = pow(max(c, 0.0), vec3(2.2));
     float lum = dot(cl, W);
     bool gold = K.y > 0.5 && K.y < 1.5;
-    if (uLight < 0.5 && !gold) { if (lum > 0.13) cl *= 0.13 / lum; }
+    float cap = 0.13 + 0.04 * F.y;                              // 剛按下去的一瞬間亮一點（0.2 秒內退回）
+    if (uLight < 0.5 && !gold) { if (lum > cap) cl *= cap / lum; }
     else if (lum < 0.30) {
       vec3 T = gold ? vec3(1.0, 0.62, 0.16) : vec3(1.0);   // 往這個顏色提亮（線性）
       cl = mix(cl, T, (0.30 - lum) / (dot(T, W) - lum));
@@ -198,8 +208,7 @@ void main() {
     if (picked) {
       // 選中的曲風：一圈金邊（約 4 個 CSS 像素，只在最外緣，不在字的後面），兩道光沿著金邊慢慢繞
       float band = 1.0 - smoothstep(3.2 * uPx, 4.6 * uPx, depth);
-      vec2 q = (fc - R.xy) / R.zw;
-      float ang = atan(q.y, q.x) - uTime * 0.9;
+      float ang = atan(q.y, q.x) - uTime * 0.9 - F.z;            // F.z：剛選中時，流光從右邊開始繞
       float flow = pow(0.5 + 0.5 * cos(ang), 14.0) + 0.6 * pow(0.5 + 0.5 * cos(ang + 3.14159), 14.0);
       vec3 goldEdge = mix(vec3(0.80, 0.58, 0.22), vec3(0.98, 0.80, 0.42), 0.5 + 0.5 * facing);
       col = mix(col, goldEdge, band * 0.92) + vec3(1.0, 0.92, 0.70) * band * flow * 1.4;
@@ -213,7 +222,7 @@ void main() {
   // 自動調整解析度：裝置跑不動時（每格超過 1/20 秒）就降低解析度，
   // 免得拖慢整個頁面（例如手把的按鍵偵測）；跑得很順時再慢慢調回來
   let quality = 1, avgGap = 33, prevTick = 0, fastFor = 0;
-  const R = new Float32Array(MAX * 4), K = new Float32Array(MAX * 3);
+  const R = new Float32Array(MAX * 4), K = new Float32Array(MAX * 4), F = new Float32Array(MAX * 4);
   let targets = [];
   let hot = null, hotAmt = 0, pressing = false;
 
@@ -244,7 +253,7 @@ void main() {
         gl.linkProgram(p);
         if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
         const u = {};
-        for (const n of ['uRes', 'uTime', 'uLight', 'uPx', 'uN', 'uR', 'uK', 'uTex']) u[n] = gl.getUniformLocation(p, n);
+        for (const n of ['uRes', 'uTime', 'uLight', 'uPx', 'uN', 'uR', 'uK', 'uF', 'uTex']) u[n] = gl.getUniformLocation(p, n);
         return { p, u };
       };
       const S = program(SCENE_FS), G = program(GLASS_FS);
@@ -262,6 +271,8 @@ void main() {
       let tw = 0, th = 0;
       const t0 = performance.now();
       let frozen = 40;
+      // 動態的時間（毫秒）換成 shader 的時間：讓金邊的流光從選中的那一刻開始
+      const shaderTime = (ms) => 40 + (ms - t0) / 1000;
       draw = (now) => {
         // 用畫布實際的大小（不含捲軸），不要用 innerWidth：有捲軸時 innerWidth 會多算捲軸寬，玻璃會往左偏
         const vw = canvas.clientWidth || innerWidth, vh = canvas.clientHeight || innerHeight;
@@ -301,12 +312,16 @@ void main() {
             if (n >= MAX) break;
             const b = el.getBoundingClientRect();
             if (!b.width || !b.height || b.bottom < 0 || b.top > vh || b.right < 0 || b.left > vw) continue;
-            R.set([(b.left + b.width / 2) * px, h - (b.top + b.height / 2) * px, b.width / 2 * px, b.height / 2 * px], n * 4);
-            const rad = parseFloat(getComputedStyle(el).borderTopLeftRadius) || 0;
+            // 有動態時：外框是轉過、縮放過的，中心不變；大小用原本的大小乘上縮放
+            const m = window.Motion && Motion.of(el);
+            const sc = m ? m.s : 1, bw = m ? el.offsetWidth * sc : b.width, bh = m ? el.offsetHeight * sc : b.height;
+            R.set([(b.left + b.width / 2) * px, h - (b.top + b.height / 2) * px, bw / 2 * px, bh / 2 * px], n * 4);
+            const rad = (parseFloat(getComputedStyle(el).borderTopLeftRadius) || 0) * sc;
             const kind = el.classList.contains('btn-primary') ? (el.disabled ? 2 : 1)
               : el.classList.contains('star') ? 4
               : el.getAttribute('aria-pressed') === 'true' && (el.classList.contains('genre') || el.parentElement.classList.contains('m-genres')) ? 3 : 0;
-            K.set([Math.min(rad, b.height / 2) * px, kind, el === hot ? hotAmt : 0], n * 3);
+            K.set([Math.min(rad, bh / 2) * px, kind, el === hot ? hotAmt : 0, m ? -m.r * Math.PI / 180 : 0], n * 4);
+            F.set(m ? [Math.max(0, Math.min(1, (m.s - 1) / 0.08 - m.y / 10)), m.flash, m.flowAt ? -shaderTime(m.flowAt) * 0.9 : 0, 0] : [0, 0, 0, 0], n * 4);
             n++;
           }
         }
@@ -320,7 +335,7 @@ void main() {
         gl.uniform1f(G.u.uLight, light);
         gl.uniform1f(G.u.uPx, px);
         gl.uniform1f(G.u.uN, n);
-        gl.uniform4fv(G.u.uR, R); gl.uniform3fv(G.u.uK, K);
+        gl.uniform4fv(G.u.uR, R); gl.uniform4fv(G.u.uK, K); gl.uniform4fv(G.u.uF, F);
         gl.drawArrays(gl.TRIANGLES, 0, 3);
       };
     } catch (e) {
@@ -373,6 +388,11 @@ void main() {
     } else { prevTick = 0; draw(now); }
   }
   function kick() { if (!raf && draw) raf = requestAnimationFrame(loop); }
+  // 給 motion.js 用：按鈕在動的時候每格當下重畫玻璃（不等下一格、不受 30 fps 限制），玻璃才不會慢一格
+  window.BG = {
+    onBackground,
+    paint(now) { if (draw && enabled() && !document.hidden) { last = now; draw(now); } },
+  };
   function later() { clearTimeout(refreshTimer); refreshTimer = setTimeout(refresh, 120); kick(); }
 
   function apply() {
@@ -391,7 +411,17 @@ void main() {
     addEventListener('scroll', () => { if (draw && enabled() && !document.hidden) draw(performance.now()); }, { capture: true, passive: true });
     document.addEventListener('visibilitychange', kick);
     // 畫面內容換了（換畫面、展開設定、按鈕停用…）就重新找按鈕、重畫一次
-    new MutationObserver(later).observe(document.body, { subtree: true, childList: true, attributes: true,
+    // motion.js 每格改按鈕的 transform（和畫面震動），那些不算內容換了，不然一直重設計時、永遠等不到重新找按鈕。
+    // 按鈕被重畫（例如選了曲風）時下一格就重新找，玻璃不會閃一下變回實心
+    new MutationObserver((recs) => {
+      let any = false, now = false;
+      for (const r of recs) {
+        if (r.type === 'attributes' && r.attributeName === 'style' && (r.target.classList.contains('mo') || r.target.tagName === 'MAIN')) continue;
+        any = true; if (r.type === 'childList') now = true;
+      }
+      if (now) requestAnimationFrame(refresh);
+      if (any) later();
+    }).observe(document.body, { subtree: true, childList: true, attributes: true,
       attributeFilter: ['hidden', 'class', 'open', 'disabled', 'style'] });
     new MutationObserver(() => { later(); }).observe(root, { attributes: true, attributeFilter: ['data-theme', 'class'] });
     document.addEventListener('transitionend', kick, true);
