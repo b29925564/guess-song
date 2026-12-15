@@ -112,6 +112,84 @@
   $('j-artist').addEventListener('click', () => cmd('judge', 'artist'));
   $('j-wrong').addEventListener('click', () => cmd('judge', 'wrong'));
 
+  // ---------- 改判：判錯了換成另一種判定，分數自動補差額 ----------
+  const JUDGE_LABEL = { title: '歌名對', both: '歌名和歌手都對', artist: '只對歌手', wrong: '答錯' };
+  const JUDGE_SAID = { title: '答對歌名', both: '歌名和歌手都答對', artist: '只對歌手', wrong: '答錯了' };
+  const ptsText = (v) => (v > 0 ? `+${fmt(v)} 分` : v < 0 ? `-${fmt(-v)} 分` : '不加不扣');
+  function renderRejudge() {
+    const je = state && state.judgeEdit;
+    if (!je) { if ($('m-rejudge').open) $('m-rejudge').close(); return; }
+    $('rj-q').textContent = `${je.name} 的答案其實是`;
+    $('rj-list').innerHTML = je.options.map((o) => {
+      const cls = o.kind === 'wrong' ? 'btn-no' : o.kind === 'artist' ? 'btn-yes btn-part' : 'btn-yes';
+      const now = o.kind === je.kind;
+      return `<button class="${cls}" type="button" data-kind="${o.kind}"${now ? ' aria-current="true"' : ''}><span>${icon(o.kind === 'wrong' ? 'x' : 'check')}${JUDGE_LABEL[o.kind]}</span><small>${now ? '目前・' : ''}${ptsText(o.points)}</small></button>`;
+    }).join('');
+  }
+  $('rejudge-btn').addEventListener('click', () => { renderRejudge(); if (state && state.judgeEdit) $('m-rejudge').showModal(); });
+  $('rj-list').addEventListener('click', (e) => {
+    const b = e.target.closest('button[data-kind]');
+    if (!b || b.hasAttribute('aria-current')) return;
+    cmd('rejudge', b.dataset.kind);
+    $('m-rejudge').close();
+  });
+
+  // ---------- 手動調整分數：點分數列表的玩家 ----------
+  let adj = null; // { id, orig }
+  function renderAdjust() {
+    if (!adj || !state) return;
+    const p = state.players.find((x) => x.id === adj.id);
+    if (!p) { $('m-adjust').close(); return; }
+    $('adj-who').textContent = p.name;
+    $('adj-who').style.setProperty('--c', p.color);
+    $('adj-score').innerHTML = `${fmt(p.score)}<small> 分</small>`;
+    const d = p.score - adj.orig;
+    $('adj-delta').textContent = d ? `比原本 ${d > 0 ? '+' : '-'}${fmt(Math.abs(d))} 分` : '還沒有改';
+    $('adj-reset').hidden = !d;
+  }
+  function openAdjust(id) {
+    const p = state && state.players.find((x) => x.id === id);
+    if (!p) return;
+    adj = { id, orig: p.score };
+    renderAdjust();
+    $('m-adjust').showModal();
+  }
+  const onScoreClick = (e) => { const b = e.target.closest('button[data-adj]'); if (b) openAdjust(b.dataset.adj); };
+  $('scores').addEventListener('click', onScoreClick);
+  $('o-list').addEventListener('click', onScoreClick);
+  document.querySelector('.adj-steps').addEventListener('click', (e) => {
+    const b = e.target.closest('button[data-d]');
+    if (b && adj) cmd('adjust', { id: adj.id, delta: Number(b.dataset.d) });
+  });
+  $('adj-reset').addEventListener('click', () => {
+    const p = adj && state && state.players.find((x) => x.id === adj.id);
+    if (p && p.score !== adj.orig) cmd('adjust', { id: adj.id, delta: adj.orig - p.score });
+  });
+  $('m-adjust').addEventListener('close', () => { adj = null; });
+
+  // ---------- 邀請玩家：QR Code、分享連結、叫大螢幕打開邀請畫面 ----------
+  let qrFor = '';
+  const canShare = typeof navigator.share === 'function';
+  $('inv-share').textContent = canShare ? '分享連結' : '複製連結';
+  $('invite-btn').addEventListener('click', () => {
+    if (!state || !state.joinUrl) return;
+    if (qrFor !== state.joinUrl) {
+      qrFor = state.joinUrl;
+      try { const q = qrcode(0, 'M'); q.addData(qrFor); q.make(); $('inv-qr').src = q.createDataURL(10, 2); } catch (e) { /* */ }
+    }
+    $('inv-share').textContent = canShare ? '分享連結' : '複製連結';
+    $('menu').close();
+    document.body.classList.add('inviting'); // 後面的答案先遮住，別人過來掃描也看不到
+    $('m-invite').showModal();
+  });
+  $('m-invite').addEventListener('close', () => document.body.classList.remove('inviting'));
+  $('inv-share').addEventListener('click', async () => {
+    if (!qrFor) return;
+    if (canShare) { try { await navigator.share({ title: '猜歌名', text: '一起來猜歌名', url: qrFor }); } catch (e) { /* 取消分享 */ } return; }
+    try { await navigator.clipboard.writeText(qrFor); $('inv-share').textContent = '已複製連結'; } catch (e) { /* */ }
+  });
+  $('inv-tv').addEventListener('click', () => { cmd('invite'); $('m-invite').close(); });
+
   // ---------- 動作列 ----------
   async function confirmEnd() {
     const yes = await UI.confirm({ title: '要結束這局嗎？', body: '大螢幕會直接顯示目前的排名', ok: '結束遊戲', cancel: '繼續玩', danger: true });
@@ -184,7 +262,7 @@
     const rank = (p) => 1 + s.players.filter((q) => q.score > p.score || (q.score === p.score && q.correct > p.correct)).length;
     listEl.innerHTML = s.players.map((p, i) => {
       const tag = !p.connected ? '離線' : !final && locked.has(p.id) ? `${icon('x')}這題已答錯` : '';
-      return `<li class="pcap" style="--c:${p.color};--d:${-i * 1.3}s"><span class="pos">第 ${rank(p)}</span><span class="p-name">${esc(p.name)}</span>${tag ? `<span class="tag">${tag}</span>` : ''}<span class="score">${fmt(p.score)} 分</span></li>`;
+      return `<li class="pcap" style="--c:${p.color};--d:${-i * 1.3}s"><button type="button" data-adj="${esc(p.id)}" aria-haspopup="dialog" aria-label="第 ${rank(p)}，${esc(p.name)}，${fmt(p.score)} 分。調整分數"><span class="pos">第 ${rank(p)}</span><span class="p-name">${esc(p.name)}</span>${tag ? `<span class="tag">${tag}</span>` : ''}<span class="score">${fmt(p.score)} 分</span>${icon('caret')}</button></li>`;
     }).join('');
   }
 
@@ -240,6 +318,18 @@
       $('j-both-pts').textContent = `+${150 + b} 分`;
       $('j-artist-pts').textContent = s.buzzArtistOk ? '+50 分' : '不加不扣';
     }
+    const je = s.judgeEdit;
+    $('rejudge-btn').hidden = !je || judging || s.settings.mode !== 'judge';
+    if (je && je.changed && !judging) {
+      // 公布答案後改成沒答對：標題跟著改（答對的情況上面已經依 reveal 寫好）
+      if (phase === 'reveal' && !(s.reveal && s.reveal.winner)) {
+        const bad = je.kind === 'wrong';
+        $('r-phase').innerHTML = (bad ? icon('x') : '') + esc(`${je.name} ${JUDGE_SAID[je.kind]}`);
+        $('r-phase').className = 'r-phase' + (bad ? ' bad' : '');
+      }
+      $('r-sub').textContent = `已改判，${je.points > 0 ? `加 ${fmt(je.points)} 分` : je.points < 0 ? `扣 ${fmt(-je.points)} 分` : '不加不扣'}`;
+    }
+    if ($('m-rejudge').open) renderRejudge();
     renderScores($('scores'), s);
   }
 
@@ -299,6 +389,8 @@
       renderScores($('o-list'), s, true);
     } else { show('v-round'); renderRound(s); }
     renderActions(s);
+    if (!s.judgeEdit && $('m-rejudge').open) $('m-rejudge').close();
+    if ($('m-adjust').open) renderAdjust();
 
     // 有人搶到、要你判定時，手機震一下
     if (s.phase === 'answering' && prevPhase !== 'answering' && s.settings.mode === 'judge') buzzFeel();

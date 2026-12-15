@@ -55,6 +55,8 @@
     // 傳給主持人手機的不包含 QR Code 圖片（太大，手機也用不到）
     extraHostState: (forMod) => (forMod ? { joinUrl } : { joinUrl, joinQr, modUrl, modQr, netStatus, netError }),
     modKey: () => modKey,
+    // 主持人手機按「顯示在大螢幕」：打開邀請畫面
+    onInvite: () => { if (state && state.phase !== 'loading') openInvite(); },
   });
   // 保留原本 socket.emit('host:xxx') 的寫法
   const socket = { emit: (ev, payload) => engine.host(ev.replace(/^host:/, ''), payload) };
@@ -1120,6 +1122,7 @@
     return { show, stop, has: () => rows.length > 0 };
   })();
   let lbBefore = new Map();
+  let lbScoreKey = '';
 
   function renderGameover() {
     const ps = state.players;
@@ -1154,7 +1157,10 @@
 
     // 排行榜：剛進入公布答案時，從這題之前的分數動到現在；其他時候記下「這題之前」的分數
     if (phase === 'reveal') {
+      const sk = s.players.map((p) => `${p.id}:${p.score}`).join(',');
       if (prevPhase !== 'reveal' || !LB.has()) LB.show(s, prevPhase && prevPhase !== 'reveal' ? lbBefore : new Map());
+      else if (sk !== lbScoreKey) LB.show(s, new Map()); // 主持人改判或調整分數：直接換成新的名次
+      lbScoreKey = sk;
     } else {
       LB.stop();
       lbBefore = new Map(s.players.map((p) => [p.id, p.score]));
