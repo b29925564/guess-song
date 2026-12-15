@@ -870,14 +870,16 @@
     hadMod = state.hasMod;
     if ($('qr').getAttribute('src') !== state.joinQr) $('qr').src = state.joinQr;
     const ns = $('net-status');
-    ns.dataset.s = state.netStatus;
-    ns.innerHTML = state.netStatus === 'online' ? `${icon('check')}已連線，可以加入` : esc(state.netStatus === 'error' ? state.netError : '連線中…');
+    const nsHtml = state.netStatus === 'online' ? `${icon('check')}已連線，可以加入` : esc(state.netStatus === 'error' ? state.netError : '連線中…');
+    if (ns.dataset.s !== state.netStatus || ns.dataset.h !== nsHtml) { ns.dataset.s = state.netStatus; ns.dataset.h = nsHtml; ns.innerHTML = nsHtml; }
     $('qr-card').classList.toggle('dim', state.netStatus !== 'online');
     const ps = state.players;
     $('player-count').textContent = `${ps.length} / ${MAX_PLAYERS} 組`;
     // 每位玩家一個名牌，沒人的位子用虛線框補滿到人數上限，一眼看出還能加幾個人
-    $('lobby-players').innerHTML = ps.map((p, i) => `<li class="pcap" style="--c:${p.color};--d:${-i * 1.3}s"><span class="p-name">${esc(p.name)}</span><button data-kick="${esc(p.id)}" data-name="${esc(p.name)}" aria-label="把 ${esc(p.name)} 移出遊戲">${icon('x')}</button></li>`).join('')
+    // 玩家沒變就不重畫名牌（點曲風等其他設定時，流光才不會閃一下從頭跑）
+    const lpHtml = ps.map((p, i) => `<li class="pcap" style="--c:${p.color};--d:${-i * 1.3}s"><span class="p-name">${esc(p.name)}</span><button data-kick="${esc(p.id)}" data-name="${esc(p.name)}" aria-label="把 ${esc(p.name)} 移出遊戲">${icon('x')}</button></li>`).join('')
       + '<li class="slot" aria-hidden="true"></li>'.repeat(Math.max(0, MAX_PLAYERS - ps.length));
+    if (lpHtml !== lobbyPlayersHtml) { lobbyPlayersHtml = lpHtml; $('lobby-players').innerHTML = lpHtml; }
     const btn = $('start-btn');
     btn.disabled = ps.length === 0;
     const err = $('lobby-error');
@@ -898,6 +900,7 @@
   }
   const SETTINGS_KEY = 'gsp-settings';
   let hadMod = false;
+  let lobbyPlayersHtml = '';
   let prepKey = '';
   let prepTimer = 0;
 

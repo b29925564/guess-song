@@ -256,9 +256,11 @@
     const how = st.mode === 'choice' ? `手機四選一，作答 ${st.answerSeconds} 秒` : `口頭回答，你來判定，作答 ${st.answerSeconds} 秒`;
     const extras = [st.hint === 'on' ? '播到一半顯示歌手' : '', st.autoNext === 'on' ? '自動下一題' : ''].filter(Boolean);
     $('set-sum').textContent = [`${st.rounds} 題`, `每題 ${st.clipSeconds} 秒`, { hook: '播精華段落', start: '從頭播', random: '隨機段落' }[st.clipFrom] || '', how, ...extras].join('，');
-    $('players').innerHTML = ps.length
+    // 玩家沒變就不重畫名牌（改曲風等設定時，流光才不會閃一下從頭跑）
+    const plHtml = ps.length
       ? ps.map((p, i) => `<li class="pcap" style="--c:${p.color};--d:${-i * 1.3}s"><span class="p-name">${esc(p.name)}</span><button class="btn-ghost" data-kick="${esc(p.id)}" data-name="${esc(p.name)}" aria-label="把 ${esc(p.name)} 移出遊戲">移出</button></li>`).join('')
       : '<li class="empty">還沒有人加入</li>';
+    if ($('players').dataset.h !== plHtml) { $('players').dataset.h = plHtml; $('players').innerHTML = plHtml; }
     $('l-error').hidden = !s.error;
     $('l-error').textContent = s.error;
   }
