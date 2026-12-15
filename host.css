@@ -161,20 +161,26 @@ kbd { font-size: 0.8rem; } /* 電視上按鍵標示也不小於最小字級 */
 
 .stage-main { position: relative; flex: 1; display: grid; place-items: center; min-height: 18rem; }
 .deck { display: flex; flex-direction: column; align-items: center; gap: 1rem; width: 100%; }
-#record.playing { animation: spin 2s linear infinite; }
-#record.paused { animation-play-state: paused; }
 .stage-msg { font-size: 1.2rem; font-weight: 700; min-height: 1.5em; text-align: center; }
 .stage-sub { font-size: 0.9rem; color: var(--muted); text-align: center; min-height: 1.4em; }
 .hint { font-size: 1rem; font-weight: 700; padding: 0.2em 0.9em; border-radius: var(--r-pill); background: var(--card); border: 2px solid var(--line); }
 
-.eq { display: flex; align-items: flex-end; gap: 0.25rem; height: 1.8rem; opacity: 0.3; }
-/* 只動 transform：每根柱子固定高度，用 scaleY 伸縮 */
-.eq i { display: block; width: 0.3rem; height: 100%; border-radius: 2px; background: var(--accent); transform-origin: bottom; transform: scaleY(0.2); }
-.eq.on { opacity: 1; }
-.eq.on i { animation: eq 900ms ease-in-out infinite alternate; }
-.eq i:nth-child(2n) { animation-delay: -200ms; animation-duration: 700ms; }
-.eq i:nth-child(3n) { animation-delay: -450ms; animation-duration: 1100ms; }
-@keyframes eq { 0% { transform: scaleY(0.15); } 50% { transform: scaleY(0.9); } 100% { transform: scaleY(0.4); } }
+/* 音浪：40 根細柱，內層彩虹跟著當下音量、外層紫藍是慢慢落下的峰值，基準線下有倒影。
+   微透明、用濾色疊在絲緞上；上下左右淡出，底下金光跟著低音亮（host.js 的 Viz） */
+.viz { position: relative; width: min(100%, 40rem); height: min(15rem, 34vh); flex: none; }
+.viz-bars, .viz-glow { position: absolute; mix-blend-mode: screen; pointer-events: none; }
+.viz-bars {
+  inset: 0; width: 100%; height: 100%;
+  -webkit-mask-image: linear-gradient(180deg, rgba(0,0,0,.4), #000 45%, #000 75%, rgba(0,0,0,.25)), linear-gradient(90deg, transparent, #000 14%, #000 86%, transparent);
+  -webkit-mask-composite: source-in;
+  mask-image: linear-gradient(180deg, rgba(0,0,0,.4), #000 45%, #000 75%, rgba(0,0,0,.25)), linear-gradient(90deg, transparent, #000 14%, #000 86%, transparent);
+  mask-composite: intersect;
+}
+.viz-glow {
+  left: 50%; top: 72%; width: 86%; height: 60%; border-radius: 50%; opacity: 0;
+  transform: translate(-50%, -50%); filter: blur(1.2rem);
+  background: radial-gradient(closest-side, rgba(255, 214, 120, .9), rgba(246, 196, 83, .35) 50%, transparent);
+}
 
 .timebar { width: min(100%, 30rem); height: 0.45rem; background: var(--surface-2); border-radius: var(--r-pill); overflow: hidden; }
 #timebar-fill { height: 100%; width: 100%; background: var(--accent-line); border-radius: inherit; transform-origin: left; }

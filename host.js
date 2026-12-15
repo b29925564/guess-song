@@ -603,6 +603,8 @@
     if (state.paused) { audio.pause(); return; }
     if (state.phase === 'playing') {
       applySound();
+      if (actx && actx.state === 'suspended') actx.resume(); // 音樂接在分析器上時，要靠 Web Audio 才出得了聲
+      Viz.connect();
       const p = audio.play();
       if (p) p.then(() => { $('unlock').hidden = true; }).catch((err) => {
         if (err && err.name === 'NotAllowedError' && !fromGesture) $('unlock').hidden = false;
@@ -626,6 +628,104 @@
       if (t > 9) { audio.pause(); clearInterval(fadeTimer); applySound(); }
     }, 100);
   }
+
+  // ---------- 音浪（跟著正在播的歌跳） ----------
+  // 題目音樂接到 Web Audio 的分析器上，量 40 個頻段（低音在左）。
+  // iTunes 試聽檔有開放跨網域讀取（audio 加了 crossorigin），本機檔案也可以。
+  // 讀不到聲音資料（還沒解鎖聲音、瀏覽器不支援）時改用模擬的動畫，畫面一樣會動。
+  // 減少動態效果：停在一個不動的樣子
+  const Viz = (() => {
+    const N = 40;
+    const IN = ['#3ec7c7', '#7fe07a', '#ffe14d', '#ffa23c', '#ff4d5e'];   // 內層：彩虹
+    const OUT = ['#b45be0', '#7a62d0', '#4f63a8'];                       // 外層、倒影：紫到藍灰
+    const box = $('viz'), cv = box.querySelector('canvas'), glow = box.querySelector('.viz-glow');
+    const g = cv.getContext('2d');
+    const cur = new Float32Array(N), peak = new Float32Array(N);
+    let an = null, data = null, src = null, on = false, raf = 0, silentFor = 0, last = 0, t = 0;
+    const still = () => document.documentElement.classList.contains('rm') || matchMedia('(prefers-reduced-motion: reduce)').matches;
+    function connect() {
+      if (src || !actx || actx.state !== 'running') return;
+      try {
+        src = actx.createMediaElementSource(audio);
+        an = actx.createAnalyser(); an.fftSize = 4096; an.smoothingTimeConstant = 0.6;
+        data = new Uint8Array(an.frequencyBinCount);
+        src.connect(an); an.connect(actx.destination);
+      } catch (e) { src = null; an = null; }
+    }
+    function measure(out) {
+      const ny = actx.sampleRate / 2, n = data.length;
+      an.getByteFrequencyData(data);
+      let any = 0;
+      for (let i = 0; i < N; i++) {
+        const a = Math.floor(60 * Math.pow(200, i / N) / ny * n), b = Math.max(a + 1, Math.ceil(60 * Math.pow(200, (i + 1) / N) / ny * n));
+        let s = 0;
+        for (let k = a; k < b; k++) s += data[k];
+        any += s;
+        out[i] = Math.min(1, Math.pow(s / (b - a) / 255 * (1 + i * 0.03), 1.8) * 1.05);
+      }
+      return any > 0;
+    }
+    function fake(out, time) {
+      for (let i = 0; i < N; i++) {
+        const u = i / N, beat = Math.pow(Math.max(0, Math.sin(time * 7.3)), 6);
+        out[i] = Math.max(0, 0.35 + 0.25 * Math.sin(time * 2.1 + u * 9) + 0.2 * Math.sin(time * 3.7 - u * 13) + beat * 0.4 * (1 - u) - u * 0.15);
+      }
+    }
+    const v = new Float32Array(N);
+    function grad(x0, x1, cols) { const r = g.createLinearGradient(x0, 0, x1, 0); cols.forEach((c, i) => r.addColorStop(i / (cols.length - 1), c)); return r; }
+    function frame(now) {
+      raf = 0;
+      const dt = Math.min(0.05, (now - (last || now)) / 1000); last = now;
+      const playing = on && !audio.paused && state && state.phase === 'playing' && !state.paused;
+      const rm = still();
+      if (rm) { for (let i = 0; i < N; i++) v[i] = playing ? 0.35 + 0.15 * Math.sin(i * 0.7) : 0; }
+      else if (!playing) v.fill(0);
+      else if (an && measure(v)) silentFor = 0;
+      else if ((silentFor += dt) > 1.2 || !an) { fake(v, now / 1000); }
+      let moving = false;
+      for (let i = 0; i < N; i++) {
+        cur[i] = rm ? v[i] : v[i] > cur[i] ? v[i] : cur[i] * 0.8 + v[i] * 0.2;
+        const tgt = Math.min(1, cur[i] * 1.1 + 0.1);
+        peak[i] = rm ? tgt : tgt > peak[i] ? tgt : Math.max(0, peak[i] - 0.008);
+        if (cur[i] > 0.002 || peak[i] > 0.11) moving = true;
+      }
+      const d = devicePixelRatio || 1, W = cv.clientWidth, H = cv.clientHeight;
+      if (!W || !H) { if (on) raf = requestAnimationFrame(frame); return; }
+      if (cv.width !== Math.round(W * d) || cv.height !== Math.round(H * d)) { cv.width = Math.round(W * d); cv.height = Math.round(H * d); }
+      g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, W, H);
+      const pad = 4, base = Math.round(H * 0.7), up = base - 6, dn = H - base - 4, step = (W - pad * 2) / N, bw = Math.max(3, step * 0.62);
+      const gi = grad(pad, W - pad, IN), go = grad(pad, W - pad, OUT);
+      for (let i = 0; i < N; i++) {
+        const x = pad + step * i + (step - bw) / 2, ho = up * (0.06 + 0.94 * peak[i]), hi = up * (0.04 + 0.96 * cur[i]) * 0.78, hr = dn * (0.15 + 0.85 * peak[i]);
+        g.globalAlpha = 0.55; g.fillStyle = go; g.fillRect(x, base - ho, bw, Math.max(0, ho - hi));
+        g.globalAlpha = 0.78; g.fillStyle = gi; g.fillRect(x, base - hi, bw, hi);
+        g.globalAlpha = 0.9; g.fillRect(x, base - hi, bw, 1.5); g.fillStyle = go; g.fillRect(x, base - ho, bw, 1.5);
+        g.globalAlpha = 0.28; g.fillRect(x, base + 2, bw, hr);
+      }
+      // 絲緞光澤：斜斜的反光慢慢流過整排（只畫在柱子上）
+      if (!rm) t += dt;
+      g.globalAlpha = 1; g.globalCompositeOperation = 'source-atop';
+      const sh = g.createLinearGradient(0, H, W, 0);
+      for (let k = 0; k <= 24; k++) {
+        const u = k / 24, w = Math.sin(u * Math.PI * 5 + t * 0.9) * 0.5 + Math.sin(u * Math.PI * 2.3 - t * 0.5) * 0.5;
+        sh.addColorStop(u, w > 0 ? `rgba(255,236,190,${(w * w * 0.55).toFixed(3)})` : `rgba(0,0,0,${(w * w * 0.45).toFixed(3)})`);
+      }
+      g.fillStyle = sh; g.fillRect(0, 0, W, H);
+      g.globalCompositeOperation = 'source-over';
+      // 底下的金光：低音越重越亮、越大
+      let lo = 0;
+      for (let i = 0; i < 12; i++) lo = Math.max(lo, cur[i]);
+      lo = Math.min(1, lo * 1.1);
+      glow.style.opacity = playing ? (0.15 + 0.85 * lo).toFixed(3) : '0';
+      glow.style.transform = `translate(-50%,-50%) scale(${(0.9 + 0.25 * lo).toFixed(3)})`;
+      if (on || moving) raf = requestAnimationFrame(frame);
+    }
+    function run(show) {
+      on = show;
+      if (on && !raf) { last = 0; raf = requestAnimationFrame(frame); }
+    }
+    return { connect, run };
+  })();
 
   // ---------- 畫面 ----------
   function showScreen(id) {
@@ -749,9 +849,7 @@
     $('judge-artist').innerHTML = `${icon('check')}只對歌手${s.buzzArtistOk ? '' : '（不加不扣）'}${kb('artist')}`;
     $('judge-no').innerHTML = `${icon('x')}答錯${kb('no')}`;
 
-    $('record').classList.toggle('playing', ['playing', 'answering'].includes(s.phase) && !s.paused);
-    $('record').classList.toggle('paused', s.phase === 'answering');
-    $('eq').classList.toggle('on', s.phase === 'playing' && !s.paused);
+    Viz.run(['countdown', 'playing', 'answering'].includes(s.phase));
     $('countdown').hidden = s.phase !== 'countdown' || s.paused;
     document.querySelector('.deck').style.visibility = s.phase === 'reveal' ? 'hidden' : '';
     $('scorebar').hidden = s.phase === 'reveal'; // 公布答案時看下面的排行榜，上面不先爆雷

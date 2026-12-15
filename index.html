@@ -96,8 +96,8 @@
 
       <div class="stage-main">
         <div class="deck">
-          <div id="record" class="vinyl" aria-hidden="true"><div class="vinyl-label"></div></div>
-          <div id="eq" class="eq" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+          <!-- 音浪：跟著正在播的歌跳（Web Audio 分析器），畫在 canvas 上；底下一圈金光跟著低音亮 -->
+          <div id="viz" class="viz" aria-hidden="true"><div class="viz-glow"></div><canvas class="viz-bars"></canvas></div>
           <p id="stage-msg" class="stage-msg" aria-live="polite"></p>
           <p id="stage-sub" class="stage-sub"></p>
           <p id="hint" class="hint" hidden></p>
@@ -293,8 +293,8 @@
     <button id="unlock-btn" class="btn-primary">按一下開始播放音樂</button>
   </div>
 
-  <audio id="player" preload="auto"></audio>
-  <audio id="preloader" preload="auto" muted></audio>
+  <audio id="player" preload="auto" crossorigin="anonymous"></audio>
+  <audio id="preloader" preload="auto" muted crossorigin="anonymous"></audio>
 
   <script src="vendor/peerjs.min.js"></script>
   <script src="vendor/qrcode.js"></script>
