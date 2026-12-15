@@ -275,7 +275,7 @@ html.rm .clock.beat, html.rm .aw-vert.beat { animation: none; }
   position: absolute; inset: 0; z-index: calc(var(--z-stage) + 1);
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.5rem; text-align: center;
   border-radius: var(--r-card); padding: 1rem;
-  background: var(--bg); --pc-w: 0.3rem;   /* 搶到的人的名牌放大成整塊：外框是他的玩家色流光 */
+  background: var(--bg); --pc-w: 0.3rem;   /* 搶到的人的名牌放大成整塊：外框是他的玩家色流光。有 WebGL 時整塊是液態玻璃（.glass-pill），跟公布答案同一種 */
   font-family: var(--font); letter-spacing: 0;
   animation: fadeIn 250ms ease-out;
 }
@@ -283,12 +283,17 @@ html.rm .clock.beat, html.rm .aw-vert.beat { animation: none; }
 .buzz-name { font-family: var(--display); font-size: 4.4rem; font-weight: 900; letter-spacing: 0.02em; line-height: 1.15; overflow-wrap: anywhere; }
 .buzz-sub { font-size: 1.1rem; color: var(--muted); font-weight: 700; }
 .answer-ring {
-  --p: 1;
+  --p: 1; position: relative;
   width: 4.2rem; height: 4.2rem; border-radius: 50%; display: grid; place-items: center; margin-top: 0.5rem;
-  background: conic-gradient(var(--text) calc(var(--p) * 360deg), var(--surface-2) 0);
   font-size: 1.4rem; font-weight: 700;
 }
-.answer-ring span { width: 80%; height: 80%; border-radius: 50%; background: var(--bg); display: grid; place-items: center; }
+/* 圈圈中間挖空（用遮罩，不用實心圓蓋住），放在玻璃面板上才透得出玻璃 */
+.answer-ring::before {
+  content: ""; position: absolute; inset: 0; border-radius: 50%;
+  background: conic-gradient(var(--text) calc(var(--p) * 360deg), var(--surface-2) 0);
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(80% - 0.5px), #000 80%); mask: radial-gradient(farthest-side, transparent calc(80% - 0.5px), #000 80%);
+}
+.answer-ring span { position: relative; width: 80%; height: 80%; border-radius: 50%; display: grid; place-items: center; }
 .judge-btns { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.8rem; margin-top: 1rem; }
 .judge-wait { margin-top: 1rem; font-size: 1.1rem; font-weight: 700; }
 .btn-yes, .btn-no { min-width: 9rem; min-height: var(--hit); padding: 0.3em 1.2em; border-radius: var(--r-pill); font-size: 1.1rem; font-weight: 700; color: var(--on-status); }

@@ -964,7 +964,8 @@
     HeatFire.run(!!s.heat && ['playing', 'answering'].includes(s.phase) && !s.paused);
     $('countdown').hidden = s.phase !== 'countdown' || s.paused;
     document.querySelector('.deck').classList.toggle('waiting', s.phase === 'countdown');
-    document.querySelector('.deck').style.visibility = s.phase === 'reveal' ? 'hidden' : '';
+    // 搶答、公布答案的面板是玻璃（透明），後面的音浪要藏起來，不然會透到玻璃上面
+    document.querySelector('.deck').style.visibility = s.phase === 'reveal' || (s.phase === 'answering' && s.buzzer) ? 'hidden' : '';
     // 公布答案時看面板裡的排行榜，上面的分數列不先爆雷；只藏起來不拿掉，面板才和搶答面板一樣大
     $('scorebar').style.visibility = s.phase === 'reveal' ? 'hidden' : '';
 
