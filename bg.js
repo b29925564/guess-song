@@ -17,7 +17,7 @@
   const lessMotion = mq('(prefers-reduced-motion: reduce)');
   const MAX = 24;   // 一個畫面最多幾片玻璃
   // 畫成玻璃的元素：直接放在背景上的按鈕、曲風（選中的那個有流光金邊）、最後 5 秒的「可以只猜歌手」膠囊（也有流光金邊）、搶答鈕，以及標題前的星星
-  const GLASS_SEL = '.btn-primary, .btn-ghost, .genre, .m-genres button, .star, .artist-window, .buzz, .glass-pill';  // .glass-pill：不是按鈕的玻璃（電視的曲風、讀秒、直寫提示）
+  const GLASS_SEL = '.btn-primary, .btn-ghost, .genre, .m-genres button, .star, .artist-window, .buzz, .glass-pill';  // .glass-pill：不是按鈕的玻璃（電視的曲風、讀秒、直寫提示、公布答案面板）
 
   // 分兩次畫：
   // 1. SCENE：絲緞和金粉很柔和，用低解析度畫進一張材質（省電）
@@ -526,6 +526,7 @@ void main() {
   function onBackground(el) {
     if (el.closest('dialog, .sheet, .glass, .notice')) return false;
     for (let a = el.parentElement; a && a !== document.body; a = a.parentElement) {
+      if (a.classList.contains('glass-pill')) continue;   // 玻璃面板（電視的公布答案）：裡面的按鈕直接畫在背景上，跟面板一起成玻璃
       const cs = getComputedStyle(a);
       if (!isTransparent(cs) || cs.position === 'fixed' || cs.position === 'sticky') return false;
     }

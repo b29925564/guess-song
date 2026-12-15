@@ -297,7 +297,9 @@ html.rm .clock.beat, html.rm .aw-vert.beat { animation: none; }
 .buzz-result { margin-top: 0.8rem; font-family: var(--display); font-size: 1.75rem; font-weight: 900; line-height: 1.3; color: var(--bad); }
 
 /* 公布答案 */
-/* 公布答案：和「搶答成功」同一塊面板（同位置、同圓角、底色），外框是答對的人的玩家色流光；沒人答對是一般的框。
+/* 公布答案：和「搶答成功」同一塊面板（同位置、同圓角），外框是答對的人的玩家色流光；沒人答對是一般的框。
+   有 WebGL 時整塊是液態玻璃（bg.js .glass-pill，跟大廳曲風按鈕同一種），沒人答對時不加灰框；
+   「下一題」也因此直接畫成彩繪玻璃。沒有 WebGL 時退回不透明底。
    封面和歌名一組，在左邊那一欄裡置中；排行榜在右邊 */
 .reveal { position: absolute; inset: 0; z-index: calc(var(--z-stage) + 2); display: grid; grid-template-columns: minmax(0, 1fr) minmax(13rem, 18rem); grid-template-rows: minmax(0, 1fr); align-items: center; gap: 1.5rem 2.5rem; padding: 1rem 2.5rem; background: var(--bg); border-radius: var(--r-card); animation: fadeIn 300ms ease-out; overflow: hidden; --pc-w: 0.3rem; font-family: var(--font); font-weight: 400; letter-spacing: 0; }
 .reveal:not(.pcap) { border: 2px solid var(--line); }
@@ -312,7 +314,7 @@ html.rm .clock.beat, html.rm .aw-vert.beat { animation: none; }
 .reveal-who.win .ic { color: var(--good); }
 .reveal-title { margin-top: 0.2rem; font-family: var(--display); font-size: 2.6rem; line-height: 1.25; font-weight: 900; overflow-wrap: anywhere; }
 .reveal-artist { font-size: 1.1rem; font-weight: 400; color: var(--muted); margin-bottom: 0.8rem; }
-/* 「下一題」在不透明的面板上畫不了彩繪玻璃，改用 CSS 做亮金的玻璃感（上亮下深、邊緣高光；深色字對比不變）。
+/* 沒有玻璃時（不透明的面板上）「下一題」畫不了彩繪玻璃，改用 CSS 做亮金的玻璃感（上亮下深、邊緣高光；深色字對比不變）。
    跟玻璃按鈕一樣沒有定期的流光 */
 .reveal .btn-primary:not(.lg):not(:disabled) {
   background: linear-gradient(180deg, #ffe7a6, var(--accent-tint) 48%, #e0a63a);
