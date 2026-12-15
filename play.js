@@ -383,12 +383,12 @@
           showChoices = true;
           clash = 'win';
         } else if (s.myTurn) {
-          setWait('你搶到了', s.buzzArtistOk ? '最後 5 秒搶到：說出歌名或歌手都可以' : '大聲說出歌名，連歌手也說對再加 50 分', 'good');
+          setWait('你搶到了', s.buzzArtistOk ? '最後 5 秒搶到：說出歌名或歌手都可以' : `大聲說出歌名，連歌手也說對再加 ${Math.round(50 * (s.heatScale || 1))} 分`, 'good');
           clash = 'win';
         } else if (myResult && lr.type === 'artistEarly') {
           setWait('只對歌手', '還沒到最後 5 秒，不加不扣，這題不能再搶');
         } else if (myResult && lr.type !== 'correct') {
-          setWait(icon('x') + (lr.type === 'timeout' ? '時間到' : '答錯了'), lr.points ? '扣 50 分，這題不能再搶' : '失去本題作答機會', 'bad');
+          setWait(icon('x') + (lr.type === 'timeout' ? '時間到' : '答錯了'), lr.points ? `扣 ${-lr.points} 分，這題不能再搶` : '失去本題作答機會', 'bad');
         } else if (s.buzzer) {
           setWait(`${esc(s.buzzer.name)} 搶到了`, lr ? '沒答對，音樂馬上繼續，準備再搶' : '正在作答…');
           clash = 'lose';

@@ -133,10 +133,25 @@ kbd { font-size: 0.8rem; } /* 電視上按鍵標示也不小於最小字級 */
 .loading-tip { max-width: 34rem; font-size: 1rem; color: var(--muted); padding: 1rem 1.1rem; border-radius: var(--r-card); background: var(--card); border: 2px solid var(--line); }
 
 /* ---------- 遊戲舞台 ---------- */
-.stage-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.8rem 1.2rem; }
-.round-info { display: flex; align-items: baseline; gap: 0.3rem; font-size: 0.8rem; font-weight: 700; color: var(--muted); }
+.stage-head { display: grid; grid-template-columns: minmax(max-content, 1fr) auto minmax(max-content, 1fr); align-items: center; gap: 0.8rem 1.2rem; }
+.stage-head .stage-actions { justify-self: end; }
+/* 「跳過這題」公布答案時變「下一題」：寬度固定，上面的曲風膠囊才不會跟著左右跳 */
+#skip-btn { min-width: 6.2em; }
+#skip-btn:has(kbd) { min-width: 8.4em; }
+.round-info { justify-self: start; display: flex; align-items: baseline; gap: 0.3rem; font-size: 0.8rem; font-weight: 700; color: var(--muted); }
 .round-info b { font-size: 2rem; color: var(--text); }
-.genre-chip { font-weight: 700; font-size: 0.8rem; padding: 0.3em 0.9em; border-radius: var(--r-pill); background: var(--card); border: 2px solid var(--line); }
+/* 曲風：上方正中央的液態玻璃膠囊（bg.js 畫，和大廳曲風按鈕同一種玻璃），字和曲風名稱一樣用 Black 字重。
+   沒有玻璃時（增加對比、降低透明度、不支援 WebGL）是卡片底加框 */
+.genre-chip {
+  display: inline-flex; align-items: center; min-height: 2.3em; padding: 0 1.1em; border-radius: var(--r-pill);
+  font-family: var(--display); font-weight: 900; font-size: 1.25rem; letter-spacing: 0.04em; white-space: nowrap;
+  background: var(--card); border: 2px solid var(--line);
+}
+/* 窄的畫面三樣排不進一列：回到換行的排法 */
+@media (max-width: 64rem) {
+  .stage-head { display: flex; flex-wrap: wrap; justify-content: space-between; }
+  .genre-chip { font-size: 1rem; }
+}
 /* Liquid Glass 工具列：外圓角 = 按鈕圓角 + 內距（同心） */
 .stage-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; padding: 0.45rem; border-radius: var(--r-pill); }
 .stage-actions .btn-ghost { border-color: transparent; }
@@ -182,8 +197,42 @@ kbd { font-size: 0.8rem; } /* 電視上按鍵標示也不小於最小字級 */
 }
 
 .timebar { width: min(100%, 30rem); height: 0.45rem; background: var(--surface-2); border-radius: var(--r-pill); overflow: hidden; }
-#timebar-fill { height: 100%; width: 100%; background: var(--accent-line); border-radius: inherit; transform-origin: left; }
-[dir="rtl"] #timebar-fill { transform-origin: right; }
+
+/* 左上（題數下面）：剩幾秒的圓形液態玻璃，最後 5 秒數字變紅、每秒彈一下；
+   口頭模式最後 5 秒，直寫的「可以只猜歌手」玻璃膠囊接在圓形下面，一起靠左 */
+.stage-side { position: absolute; inset-inline-start: 0; top: 0; z-index: var(--z-stage); display: flex; flex-direction: column; align-items: center; gap: 1rem; pointer-events: none; }
+.stage-side[hidden], .stage-side [hidden] { display: none; }
+.clock { width: 4.6rem; height: 4.6rem; border-radius: 50%; display: grid; place-items: center; background: var(--card); border: 2px solid var(--line); }
+.clock b { font-family: var(--display); font-weight: 900; font-size: 2rem; line-height: 1; font-variant-numeric: tabular-nums; translate: 0 -0.07em; /* 數字字身偏下，往上一點才看起來置中 */ }
+.clock.hot b { color: var(--bad); }
+.aw-vert {
+  writing-mode: vertical-rl; text-orientation: upright;
+  display: flex; align-items: center; justify-content: center;
+  width: 2.1em; padding: 1.02em 0 0.9em; border-radius: 1.05em;   /* 上面多 0.12em：補最後一個字後面的字距，字才在正中間 */
+  font-family: var(--display); font-weight: 900; font-size: 1.3rem; letter-spacing: 0.12em;
+  background: var(--card); border: 2px solid var(--line);
+}
+/* 沒有玻璃時用 CSS 彈一下（有玻璃時 host.js 用 GlassFX.pulse 讓玻璃一起彈） */
+.clock.beat, .aw-vert.beat { animation: side-beat 600ms cubic-bezier(0.2, 0.9, 0.3, 1.3); }
+html.lg-on .lg.beat { animation: none; }
+@keyframes side-beat { from { scale: 1.14; } to { scale: 1; } }
+@media (prefers-reduced-motion: reduce) { .clock.beat, .aw-vert.beat { animation: none; } }
+html.rm .clock.beat, html.rm .aw-vert.beat { animation: none; }
+/* 不寬的畫面：音浪佔滿寬度，圓形和提示改排在音浪上面一列（提示橫寫） */
+@media (max-width: 64rem) {
+  .stage-main { grid-template-rows: auto minmax(0, 1fr); align-content: center; }
+  .stage-side { position: static; flex-direction: row; gap: 0.6rem; }
+  .clock { width: 3.4rem; height: 3.4rem; }
+  .clock b { font-size: 1.5rem; }
+  .aw-vert { writing-mode: horizontal-tb; width: auto; min-height: 2.3em; padding: 0 1.1em; border-radius: var(--r-pill); font-size: 1rem; letter-spacing: 0.04em; }
+}
+/* 矮的畫面（手機橫拿）：縮小一點，直寫提示才放得下 */
+@media (min-width: 64.01rem) and (max-height: 34rem) {
+  .stage-side { gap: 0.6rem; }
+  .clock { width: 3.6rem; height: 3.6rem; }
+  .clock b { font-size: 1.6rem; }
+  .aw-vert { font-size: 1rem; }
+}
 
 /* 倒數 3、2、1：整個畫面蓋一層微透明黑（連玻璃按鈕一起壓暗，所以要高過 #fx-canvas），只留數字；
    底下的播放畫面先藏起來，數完黑幕退掉、音浪和提示依序往上彈出。黑幕不擋點擊，倒數中還是能按暫停 */
@@ -195,6 +244,22 @@ kbd { font-size: 0.8rem; } /* 電視上按鍵標示也不小於最小字級 */
 }
 .countdown span { animation: cdIn 420ms cubic-bezier(0.2, 0.9, 0.3, 1.3); }
 @keyframes cdIn { from { opacity: 0; transform: scale(0.7); } to { opacity: 1; transform: none; } }
+/* 白熱化階段的開場：同一層黑幕再加深，三行依序出現（標題 → 最高分數 → 3、2、1）。
+   字級沿用遊戲現有三級：倒數數字 7.5rem、標題 4.4rem（＝搶答的名字）、說明 2.6rem（＝公布的歌名）；300 只用金色，不另外放大 */
+.countdown.heat { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.25rem; background: rgba(0, 0, 0, 0.7); text-align: center; padding-inline: max(1.5rem, env(safe-area-inset-left)) max(1.5rem, env(safe-area-inset-right)); }
+.countdown.heat p { margin: 0; }
+.countdown .cd-t { font-size: 4.4rem; line-height: 1.2; letter-spacing: 0.06em; animation: heatIn 600ms cubic-bezier(0.2, 0.9, 0.3, 1.3) both; }
+.countdown .cd-s { margin-top: 0.4rem !important; font-size: 2.6rem; line-height: 1.2; letter-spacing: 0.04em; opacity: 0; }
+.countdown .cd-s b { color: var(--accent); font-variant-numeric: tabular-nums; }
+.countdown.s-on .cd-s { animation: heatSub 450ms cubic-bezier(0.2, 0.9, 0.3, 1.3) both; }
+.countdown .cd-n { margin-top: 0.6rem !important; }
+.countdown .cd-n .ph { visibility: hidden; animation: none; }
+@keyframes heatIn { from { opacity: 0; transform: scale(1.35); } 60% { opacity: 1; } to { opacity: 1; transform: none; } }
+@keyframes heatSub { from { opacity: 0; transform: translateY(0.4em) scale(0.92); } to { opacity: 1; transform: none; } }
+@media (max-height: 34rem) { .countdown .cd-t { font-size: 3rem; } .countdown .cd-s { font-size: 1.75rem; } .countdown.heat { font-size: 5rem; } }
+/* 白熱化階段的火焰邊框（host.js 的 HeatFire）：只在音樂播放時，蓋在內容上方、玻璃與倒數下方，用濾色疊加、不擋點擊 */
+.heat-fire { position: fixed; inset: 0; width: 100%; height: 100%; z-index: calc(var(--z-overlay) - 2); pointer-events: none; mix-blend-mode: screen; opacity: 0; transition: opacity 800ms ease-out; }
+.heat-fire.on { opacity: 1; }
 .deck > * { transition: opacity 420ms ease-out, transform 520ms cubic-bezier(0.2, 0.9, 0.3, 1.25); }
 .deck > :nth-child(2) { transition-delay: 90ms; }
 .deck > :nth-child(n+3) { transition-delay: 180ms; }
@@ -238,8 +303,12 @@ kbd { font-size: 0.8rem; } /* 電視上按鍵標示也不小於最小字級 */
 .buzz-result { margin-top: 0.8rem; font-family: var(--display); font-size: 1.75rem; font-weight: 900; line-height: 1.3; color: var(--bad); }
 
 /* 公布答案 */
-.reveal { position: absolute; inset: 0; z-index: calc(var(--z-stage) + 2); display: grid; grid-template-columns: auto minmax(0, 26rem) minmax(13rem, 18rem); grid-template-rows: minmax(0, 1fr); align-items: center; justify-content: center; gap: 1.5rem 2.5rem; padding: 1rem 1.5rem; background: var(--bg); border-radius: var(--r-card); animation: fadeIn 300ms ease-out; overflow: hidden; }
-.reveal-art { position: relative; width: min(32vh, 12rem); aspect-ratio: 1; flex: none; border-radius: var(--r-card); overflow: hidden; background: var(--surface); box-shadow: var(--shadow); }
+/* 公布答案：和「搶答成功」同一塊面板（同位置、同圓角、底色），外框是答對的人的玩家色流光；沒人答對是一般的框。
+   封面和歌名一組，在左邊那一欄裡置中；排行榜在右邊 */
+.reveal { position: absolute; inset: 0; z-index: calc(var(--z-stage) + 2); display: grid; grid-template-columns: minmax(0, 1fr) minmax(13rem, 18rem); grid-template-rows: minmax(0, 1fr); align-items: center; gap: 1.5rem 2.5rem; padding: 1rem 2.5rem; background: var(--bg); border-radius: var(--r-card); animation: fadeIn 300ms ease-out; overflow: hidden; --pc-w: 0.3rem; font-family: var(--font); font-weight: 400; letter-spacing: 0; }
+.reveal:not(.pcap) { border: 2px solid var(--line); }
+.reveal-song { display: flex; align-items: center; justify-content: center; gap: 2rem; min-width: 0; }
+.reveal-art { position: relative; width: min(40vh, 15rem); aspect-ratio: 1; flex: none; border-radius: var(--r-card); overflow: hidden; background: var(--surface); box-shadow: var(--shadow); }
 .reveal-art img { width: 100%; height: 100%; object-fit: cover; display: block; }
 :root:not([data-theme="light"]) .reveal-art img { filter: brightness(0.92); } /* 白底封面在深色模式不刺眼 */
 .art-ph { position: absolute; inset: 0; display: grid; place-items: center; font-size: 5rem; color: var(--muted); }
@@ -249,6 +318,21 @@ kbd { font-size: 0.8rem; } /* 電視上按鍵標示也不小於最小字級 */
 .reveal-who.win .ic { color: var(--good); }
 .reveal-title { margin-top: 0.2rem; font-family: var(--display); font-size: 2.6rem; line-height: 1.25; font-weight: 900; overflow-wrap: anywhere; }
 .reveal-artist { font-size: 1.1rem; font-weight: 400; color: var(--muted); margin-bottom: 0.8rem; }
+/* 「下一題」在不透明的面板上畫不了金色玻璃，改用 CSS 做會流光的金屬金（深色字對比不變） */
+.reveal .btn-primary:not(.lg):not(:disabled) {
+  position: relative; overflow: hidden; isolation: isolate;
+  background: linear-gradient(180deg, #ffe7a6, var(--accent) 48%, #c98a1c);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.75), inset 0 -2px 0 rgba(120, 70, 0, 0.45), 0 0.4rem 1rem rgba(246, 196, 83, 0.28);
+}
+.reveal .btn-primary:not(.lg):not(:disabled)::after {
+  content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; mix-blend-mode: soft-light;
+  background: linear-gradient(105deg, transparent 35%, rgba(255, 252, 235, 0.85) 50%, transparent 65%); background-size: 300% 100%;
+  animation: gold-sheen 2.8s ease-in-out infinite;
+}
+@keyframes gold-sheen { 0%, 30% { background-position: 120% 0; } 100% { background-position: -60% 0; } }
+@media (prefers-reduced-motion: reduce) { .reveal .btn-primary::after { animation: none; } }
+html.rm .reveal .btn-primary::after { animation: none; }
+@media (prefers-contrast: more) { .reveal .btn-primary:not(.lg):not(:disabled) { background: var(--accent); } .reveal .btn-primary::after { display: none; } }
 
 /* 結算 */
 .over-head { width: min(100%, 34rem); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem; text-align: start; }
@@ -439,7 +523,7 @@ body.has-pad .screen { padding-bottom: 4rem; }
 }
 /* 不夠寬放三欄（小筆電、平板）或很矮（手機橫拿）：封面收起來，歌名｜排行榜兩欄 */
 @media (min-width: 44.01rem) and (max-width: 64rem), (min-width: 44.01rem) and (max-height: 30rem) {
-  .reveal { grid-template-columns: minmax(0, 24rem) minmax(13rem, 20rem); }
+  .reveal { grid-template-columns: minmax(0, 24rem) minmax(13rem, 20rem); justify-content: center; padding-inline: 1.5rem; }
   .reveal-art { display: none; }
 }
 @media (max-height: 30rem) {

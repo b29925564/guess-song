@@ -652,6 +652,76 @@
     }, 100);
   }
 
+  // ---------- 白熱化階段的火焰邊框 ----------
+  // 最後一題進白熱化時，音樂播放（含搶答作答）期間電視四邊燒起火焰：WebGL 擾動噪聲從畫面邊緣往內燒，
+  // 外焰紅橘、只有最靠焰心的一小段帶彩色（沿邊緣慢慢流動），焰尖切得鋒利；整體每 2.8 秒慢慢漲落一次。
+  // 只燒在最外圈（約畫面高 7%），用濾色疊上去不擋字；為了省電視效能用 0.6 倍解析度畫、中間直接跳過。
+  // 減少動態效果：停在一個不動的樣子
+  const HeatFire = (() => {
+    const cv = $('heat-fire');
+    const g = cv.getContext('webgl', { premultipliedAlpha: true, alpha: true, antialias: false });
+    let on = false, raf = 0, uR, uT, uB;
+    const still = () => document.documentElement.classList.contains('rm') || matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const FS = `precision highp float;uniform vec2 R;uniform float T,B;
+    float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+    float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
+    float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<5;i++){v+=a*n(p);p=p*2.03+vec2(1.7,9.2);a*=.5;}return v;}
+    float fl(float u,float d,float s){vec2 p=vec2(u*11.+s,d*16.-T*2.6);
+      vec2 q=vec2(fbm(p+vec2(0.,T*.4)),fbm(p+vec2(5.2,1.3-T*.3)));float k=fbm(p+2.2*q);
+      return 1.-d/(.07*B)+(k-.5)*1.9;}
+    vec3 hsv(float h){return clamp(abs(mod(h*6.+vec3(0.,4.,2.),6.)-3.)-1.,0.,1.);}
+    void main(){vec2 uv=gl_FragCoord.xy/R.y;float w=R.x/R.y;
+      if(min(min(uv.y,1.-uv.y),min(uv.x,w-uv.x))>.16){gl_FragColor=vec4(0.);return;}
+      float P=2.*w+2.,v=fl(uv.x,uv.y,0.),pp=uv.x,t;
+      t=fl(uv.x,1.-uv.y,31.);if(t>v){v=t;pp=w+1.+(w-uv.x);}
+      t=fl(uv.y,uv.x,57.);if(t>v){v=t;pp=2.*w+1.+(1.-uv.y);}
+      t=fl(uv.y,w-uv.x,83.);if(t>v){v=t;pp=w+uv.y;}
+      float hu=fract(pp/P*1.5-T*.06);vec3 hc=hsv(hu),hc2=hsv(fract(hu+.08));
+      hc=mix(hc,vec3(dot(hc,vec3(.33))),.15);hc2=mix(hc2,vec3(dot(hc2,vec3(.33))),.15);
+      float a=smoothstep(.0,.05,v);
+      vec3 c=mix(vec3(.42,.02,.0),vec3(.9,.12,.03),smoothstep(.0,.3,v));
+      c=mix(c,vec3(1.,.28,.06),smoothstep(.3,.6,v));c=mix(c,vec3(1.,.5,.14),smoothstep(.6,.8,v));
+      c=mix(c,mix(hc,vec3(1.),.2),smoothstep(.8,1.05,v));c=mix(c,mix(hc2,vec3(1.),.45),smoothstep(1.1,1.5,v));
+      a*=smoothstep(-.05,.25,v)*.95;gl_FragColor=vec4(c*a,a);}`;
+    if (g) {
+      const sh = (type, src) => { const o = g.createShader(type); g.shaderSource(o, src); g.compileShader(o); return o; };
+      const prog = g.createProgram();
+      g.attachShader(prog, sh(g.VERTEX_SHADER, 'attribute vec2 p;void main(){gl_Position=vec4(p,0,1);}'));
+      g.attachShader(prog, sh(g.FRAGMENT_SHADER, FS));
+      g.linkProgram(prog); g.useProgram(prog);
+      g.bindBuffer(g.ARRAY_BUFFER, g.createBuffer());
+      g.bufferData(g.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), g.STATIC_DRAW);
+      const loc = g.getAttribLocation(prog, 'p');
+      g.enableVertexAttribArray(loc); g.vertexAttribPointer(loc, 2, g.FLOAT, false, 0, 0);
+      uR = g.getUniformLocation(prog, 'R'); uT = g.getUniformLocation(prog, 'T'); uB = g.getUniformLocation(prog, 'B');
+    }
+    function draw(ms) {
+      const W = Math.round(cv.clientWidth * 0.6), H = Math.round(cv.clientHeight * 0.6);
+      if (!W || !H) return;
+      if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
+      const t = still() ? 4 : ms / 1000;
+      g.viewport(0, 0, W, H);
+      g.uniform2f(uR, W, H); g.uniform1f(uT, t);
+      g.uniform1f(uB, 0.72 + 0.28 * (0.5 - 0.5 * Math.cos(t * Math.PI * 2 / 2.8)));
+      g.drawArrays(g.TRIANGLE_STRIP, 0, 4);
+    }
+    function loop(ms) {
+      draw(ms);
+      if (on && !still()) raf = requestAnimationFrame(loop);
+    }
+    return {
+      run(want) {
+        if (!g) return;
+        cv.classList.toggle('on', want);
+        if (want === on) return;
+        on = want;
+        cancelAnimationFrame(raf);
+        if (on) { cv.hidden = false; raf = requestAnimationFrame(loop); }
+        else setTimeout(() => { if (!on) cv.hidden = true; }, 900); // 淡出後才藏起來
+      },
+    };
+  })();
+
   // ---------- 音浪（跟著正在播的歌跳） ----------
   // 題目音樂接到 Web Audio 的分析器上，量 40 個頻段（低音在左）。
   // iTunes 試聽檔有開放跨網域讀取（audio 加了 crossorigin），本機檔案也可以。
@@ -875,16 +945,18 @@
     $('judge-lock').disabled = !!s.answerLocked;
 
     Viz.run(['countdown', 'playing', 'answering'].includes(s.phase));
+    HeatFire.run(!!s.heat && ['playing', 'answering'].includes(s.phase) && !s.paused);
     $('countdown').hidden = s.phase !== 'countdown' || s.paused;
     document.querySelector('.deck').classList.toggle('waiting', s.phase === 'countdown');
     document.querySelector('.deck').style.visibility = s.phase === 'reveal' ? 'hidden' : '';
-    $('scorebar').hidden = s.phase === 'reveal'; // 公布答案時看下面的排行榜，上面不先爆雷
+    // 公布答案時看面板裡的排行榜，上面的分數列不先爆雷；只藏起來不拿掉，面板才和搶答面板一樣大
+    $('scorebar').style.visibility = s.phase === 'reveal' ? 'hidden' : '';
 
     const msg = $('stage-msg');
     const sub = $('stage-sub');
     if (s.phase === 'countdown') { msg.textContent = '準備…'; sub.textContent = ''; }
     else if (s.phase === 'playing') {
-      msg.textContent = '知道歌名就按手機上的「搶答」';
+      msg.textContent = ''; // 怎麼搶答玩家手機上就看得到，電視不用再講
       sub.textContent = s.lockedOut.length ? `已有 ${s.lockedOut.length} 人答錯，這題不能再搶` : '';
     } else { msg.textContent = ''; sub.textContent = ''; }
 
@@ -897,9 +969,10 @@
       $('buzz-name').textContent = s.buzzer.name;
       const judge = s.settings.mode === 'judge';
       const res = s.lastResult;
+      const k = s.heatScale || 1;
       $('buzz-sub').textContent = !judge ? '正在手機上作答…'
         : s.answerLocked ? '已鎖定倒數，等主持人判定'
-        : s.buzzArtistOk ? '最後 5 秒搶到：說出歌名或歌手都可以' : '請大聲說出歌名，連歌手也說對再加 50 分';
+        : s.buzzArtistOk ? '最後 5 秒搶到：說出歌名或歌手都可以' : `請大聲說出歌名，連歌手也說對再加 ${fmt(50 * k)} 分`;
       $('answer-ring').hidden = !!res;
       $('answer-ring').classList.toggle('locked', !!s.answerLocked);
       if (s.answerLocked) {
@@ -916,7 +989,7 @@
       if (res) {
         r.classList.toggle('neutral', res.type === 'artistEarly');
         r.innerHTML = res.type === 'artistEarly' ? '只對歌手，還沒到最後 5 秒，不加不扣'
-          : icon('x') + (res.type === 'timeout' ? (judge ? '時間到，失去本題作答機會' : '時間到，扣 50 分') : '答錯了，扣 50 分');
+          : icon('x') + (res.type === 'timeout' ? (judge ? '時間到，失去本題作答機會' : `時間到，扣 ${fmt(-res.points)} 分`) : `答錯了，扣 ${fmt(-res.points)} 分`);
         $('buzz-sub').textContent = '音樂馬上繼續，其他人可以搶答';
       }
     }
@@ -937,6 +1010,9 @@
       $('reveal-title').textContent = r.title;
       $('reveal-artist').textContent = r.artist || '';
       const who = $('reveal-who');
+      // 面板外框：答對的人的玩家色流光（和搶答面板一樣）；沒人答對是一般的框
+      rv.classList.toggle('pcap', !!r.winner);
+      if (r.winner) rv.style.setProperty('--c', r.winner.color);
       if (r.winner) {
         who.className = 'reveal-who win pcap';
         who.style.setProperty('--c', r.winner.color);
@@ -994,7 +1070,15 @@
       r[key] += r[vkey] * dt;
     }
     function tick(t) {
-      const dt = Math.min(0.033, (t - (last || t)) / 1000); last = t;
+      const frame = Math.min(0.1, (t - (last || t)) / 1000); last = t;
+      // 固定小步長積分：重壓落地的彈簧很硬，一幀 33ms 直接算會發散（名牌飛出畫面消失），
+      // 電視、慢的電腦掉幀時最明顯。切成 1/240 秒一步，幀率多少都穩定
+      const n = Math.max(1, Math.ceil(frame * 240));
+      for (let i = 0; i < n; i++) step(frame / n);
+      paint();
+      if (live) raf = requestAnimationFrame(tick);
+    }
+    function step(dt) {
       for (const r of rows) {
         spring(r, 'y', 'vy', r.ty, r.soft ? 200 : 170, r.soft ? 15 : 17, dt);
         // 落地後（heavy）：臨界阻尼，像石頭壓下去，不回彈
@@ -1003,8 +1087,6 @@
         spring(r, 'x', 'vx', r.tx, 200, 18, dt);
         r.sh *= Math.pow(r.heavy ? 0.00002 : 0.0009, dt);
       }
-      paint();
-      if (live) raf = requestAnimationFrame(tick);
     }
     function setRank(r, i) {
       const pos = r.el.querySelector('.rank');
@@ -1210,23 +1292,58 @@
   // ---------- 計時（只在需要時更新） ----------
   let lastCount = -1;
   let lastHintShown = false;
+  let lastAwSec = '';
+  // 彈一下：有玻璃時讓玻璃一起彈（CSS 的縮放移不動玻璃），沒有玻璃時用 CSS
+  function beat(el) {
+    if (window.GlassFX && el.classList.contains('lg')) GlassFX.pulse(el);
+    else { el.classList.remove('beat'); void el.offsetWidth; el.classList.add('beat'); }
+  }
   function startTicker() {
     cancelAnimationFrame(rafId);
     const loop = () => {
       if (!state) return;
       const s = state;
       const t = now();
+      const cd = $('countdown');
       if (s.phase === 'countdown' && !s.paused) {
-        const n = Math.max(1, Math.ceil((s.phaseEndsAt - t) / 1000));
-        if (n !== lastCount) { lastCount = n; $('countdown').innerHTML = `<span>${n}</span>`; sfx.tick(); }
-      } else lastCount = -1;
+        const left = s.phaseEndsAt - t;
+        if (s.heat) {
+          // 白熱化階段：先出「白熱化階段」，0.9 秒後「最後一題最高 300 分」，再 0.9 秒才數 3、2、1。
+          // 數字的位置一開始就留好（看不見的 3），字不會跟著往上跳
+          if (!cd.classList.contains('heat')) {
+            cd.classList.add('heat');
+            cd.innerHTML = `<p class="cd-t">白熱化階段</p><p class="cd-s">最後一題最高 <b>${fmt(s.heatMax)}</b> 分</p><p class="cd-n"><span class="ph" aria-hidden="true">3</span></p>`;
+            lastCount = -1;
+          }
+          cd.classList.toggle('s-on', s.heatIntroMs + 3000 - left >= 900);
+          if (left <= 3000) {
+            const n = Math.max(1, Math.ceil(left / 1000));
+            if (n !== lastCount) { lastCount = n; cd.querySelector('.cd-n').innerHTML = `<span>${n}</span>`; sfx.tick(); }
+          }
+        } else {
+          if (cd.classList.contains('heat')) { cd.classList.remove('heat', 's-on'); lastCount = -1; }
+          const n = Math.max(1, Math.ceil(left / 1000));
+          if (n !== lastCount) { lastCount = n; cd.innerHTML = `<span>${n}</span>`; sfx.tick(); }
+        }
+      } else {
+        lastCount = -1;
+        if (cd.classList.contains('heat')) { cd.classList.remove('heat', 's-on'); cd.innerHTML = ''; }
+      }
 
       let played = s.playedMs;
       if (s.phase === 'playing' && !s.paused) played += t - s.serverNow;
-      const frac = s.phase === 'countdown' ? 1 : Math.max(0, 1 - played / s.clipMs);
-      const shownFrac = s.phase === 'reveal' ? 0 : frac;
-      $('timebar-fill').style.transform = `scaleX(${shownFrac})`;
-      $('timebar').setAttribute('aria-valuenow', String(Math.round(shownFrac * 100)));
+      // 左上的讀秒圓形：只在播放中出現，最後 5 秒數字變紅、每秒彈一下
+      const side = $('stage-side');
+      const showSide = s.phase === 'playing';
+      if (side.hidden === showSide) side.hidden = !showSide;
+      const clipLeft = Math.max(0, s.clipMs - played);
+      const sec = String(Math.ceil(clipLeft / 1000));
+      const clock = $('clock');
+      if ($('clock-sec').textContent !== sec) {
+        $('clock-sec').textContent = sec;
+        if (showSide && !s.paused && clipLeft > 0 && clipLeft <= 5000) beat(clock);
+      }
+      clock.classList.toggle('hot', clipLeft <= 5000);
 
       // 提示：播放超過一半時顯示歌手
       const showHint = !!s.hintArtist && ['playing', 'answering'].includes(s.phase) && played >= s.clipMs / 2;
@@ -1240,16 +1357,9 @@
       const awLeft = s.clipMs - played;
       const showAw = !!s.artistWindowMs && s.phase === 'playing' && !s.paused && awLeft <= s.artistWindowMs && awLeft > 0;
       const aw = $('artist-window');
-      if (aw.hidden === showAw) aw.hidden = !showAw;
-      if (showAw) {
-        const n = String(Math.max(1, Math.ceil(awLeft / 1000)));
-        if ($('aw-sec').textContent !== n) {
-          $('aw-sec').textContent = n;
-          aw.classList.remove('beat'); void aw.offsetWidth; aw.classList.add('beat'); // 每秒彈一下
-          if (window.GlassFX) GlassFX.pulse(aw);
-        }
-        aw.style.setProperty('--p', (awLeft / s.artistWindowMs).toFixed(3));
-      }
+      if (aw.hidden === showAw) { aw.hidden = !showAw; if (showAw) beat(aw); }
+      else if (showAw && $('clock-sec').textContent !== lastAwSec) beat(aw); // 和圓形同一拍
+      lastAwSec = $('clock-sec').textContent;
 
       if (s.phase === 'answering' && s.answerDeadline && !s.answerLocked && !s.paused) {
         const left = Math.max(0, s.answerDeadline - t);

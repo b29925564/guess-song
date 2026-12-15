@@ -295,7 +295,7 @@
       sub = s.lockedOut.length ? `已有 ${s.lockedOut.length} 人答錯，這題不能再搶` : '等玩家搶答';
     } else if (phase === 'answering' && s.buzzer) {
       if (r && r.type === 'artistEarly') { title = `${s.buzzer.name} 只對歌手`; sub = '還沒到最後 5 秒，不加不扣，音樂馬上繼續'; }
-      else if (r && r.type !== 'correct') { title = `${s.buzzer.name} ${r.type === 'timeout' ? '時間到' : '答錯了'}`; tone = 'bad'; sub = r.points ? '扣 50 分，音樂馬上繼續' : '失去本題作答機會，音樂馬上繼續'; }
+      else if (r && r.type !== 'correct') { title = `${s.buzzer.name} ${r.type === 'timeout' ? '時間到' : '答錯了'}`; tone = 'bad'; sub = r.points ? `扣 ${-r.points} 分，音樂馬上繼續` : '失去本題作答機會，音樂馬上繼續'; }
       else if (s.settings.mode === 'judge') {
         title = s.answerLocked ? `${s.buzzer.name} 搶到了，已鎖定` : `${s.buzzer.name} 搶到了，剩 ${answerLeft(s)} 秒`;
         sub = s.answerLocked ? '倒數停住了，慢慢判定' : s.buzzArtistOk ? '最後 5 秒搶到，說對歌手也算分' : '對方說完就按「鎖定倒數」，再判定';
@@ -318,9 +318,11 @@
     if (judging) {
       const b = bonusNow(s);
       $('j-q').textContent = `${s.buzzer.name} 的答案是`;
-      $('j-title-pts').textContent = `+${100 + b} 分`;
-      $('j-both-pts').textContent = `+${150 + b} 分`;
-      $('j-artist-pts').textContent = s.buzzArtistOk ? '+50 分' : '不加不扣';
+      const k = s.heatScale || 1; // 白熱化階段：這題分數放大
+      $('j-title-pts').textContent = `+${Math.round((100 + b) * k)} 分`;
+      $('j-both-pts').textContent = `+${Math.round((150 + b) * k)} 分`;
+      $('j-artist-pts').textContent = s.buzzArtistOk ? `+${Math.round(50 * k)} 分` : '不加不扣';
+      $('j-wrong-pts').textContent = `-${Math.round(50 * k)} 分`;
     }
     // 鎖定倒數：玩家說完了，先停住時間再慢慢判定
     $('lock-btn').hidden = !judging || !!s.answerLocked;
