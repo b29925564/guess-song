@@ -182,6 +182,18 @@
   $('music-vol').addEventListener('input', (e) => { musicVol = Number(e.target.value); store.set('gsp-volume', String(musicVol)); applySound(); });
   $('sfx-vol').addEventListener('input', (e) => { sfxVol = Number(e.target.value); store.set('gsp-sfx-vol', String(sfxVol)); applySound(); });
   $('sfx-vol').addEventListener('change', () => { ensureCtx(); sfx.correct(); }); // 放開時播一聲，聽得出大小
+  // 滑條不分格（step="any"），拖起來是連續的；方向鍵仍一次調 5%，方便用鍵盤或遙控器
+  for (const id of ['music-vol', 'sfx-vol']) {
+    const el = $(id);
+    el.addEventListener('keydown', (e) => {
+      const d = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1 }[e.key];
+      if (!d) return;
+      e.preventDefault();
+      el.value = String(Math.max(0, Math.min(1, Math.round((Number(el.value) + d * 0.05) * 20) / 20)));
+      el.dispatchEvent(new Event('input', { bubbles: true }));
+      el.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+  }
   applySound();
 
   // 遊戲音樂是題目本身，不是背景音樂：iPad 當主機時，靜音開關打開也要能播（Safari 16.4+）
