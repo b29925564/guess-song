@@ -52,8 +52,9 @@
   --z-overlay: 30;          /* 暫停選單、手把提示 */
   --z-notice: 50;           /* 狀態通知 */
   --z-unlock: 60;           /* 點一下開始播放音樂 */
-  /* 字型：標題、曲風、大字用思源宋體（襯紅金絲緞的奢華感），內文和按鈕用思源黑體（電視上遠看清楚） */
-  --display: "Noto Serif TC", "Songti TC", "PMingLiU", serif;
+  /* 字型：標題、曲風、答案等大字用 M PLUS 2 Black（幾何感的粗黑體，電視上遠看清楚又有份量），
+     內文和按鈕用思源黑體。M PLUS 2 是日文字型，繁體字都有，少數字是日本寫法；載不到時用思源黑體 */
+  --display: "M PLUS 2", "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
   --font: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", "Heiti TC", system-ui, -apple-system, "Segoe UI", sans-serif;
   --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
@@ -326,6 +327,6 @@ html.lg-on .artist-window.lg { background: transparent; border-color: transparen
   background: radial-gradient(circle at 50% 30%, #3a1d10, #140a08 75%); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18);
 }
 .artist-window .aw-sec b { position: relative; z-index: 2; font-weight: 700; color: #fff3cf; text-shadow: 0 0 0.35em rgba(246, 196, 83, 0.9); }
-.artist-window .aw-text { font-family: var(--display); font-weight: 900; letter-spacing: 0.08em; color: var(--text); text-shadow: 0 1px 2px rgba(0, 0, 0, 0.55); }
+.artist-window .aw-text { font-family: var(--display); font-weight: 900; letter-spacing: 0.04em; color: var(--text); text-shadow: 0 1px 2px rgba(0, 0, 0, 0.55); }
 html:not(.lg-on) .artist-window.beat { animation: aw-beat 900ms var(--ease-out); }
 @keyframes aw-beat { 0% { scale: 1.12; } 30% { scale: 0.98; } 55% { scale: 1.02; } 100% { scale: 1; } }

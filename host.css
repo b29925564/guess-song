@@ -17,6 +17,7 @@ body { --hit: 2.3rem; min-height: 100dvh; }
 .star { color: var(--text); margin-inline-end: 0.3em; }   /* 星星不帶色調：有玻璃時是透明玻璃星星，沒有時是白色圖示 */
 #start-btn { font-size: 1rem; padding-inline: 1.8em; }
 .head-tools, .head-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; }
+.head-actions { margin-inline-start: auto; }   /* 沒有顯示名稱：設定那組靠左，「全螢幕、開始遊戲」靠右 */
 
 /* 大廳剛好一個畫面高，不用捲動。兩欄：上面一列是兩欄的標題（對齊在同一條線），下面是內容 */
 #lobby.active { height: 100dvh; }
@@ -47,13 +48,12 @@ body { --hit: 2.3rem; min-height: 100dvh; }
 .genre:hover { background: var(--card-hi); }
 /* 曲風都是液態玻璃（bg.js 畫），選中的那個有一圈會流光的金邊。沒有玻璃時（增加對比、降低透明度、不支援 WebGL）是半透明卡片，選中的用金色外框 */
 .genre[aria-pressed="true"] { border-color: var(--accent-line); }
-/* 曲風名稱：名稱是方塊唯一的內容，而方塊是一顆按鈕，所以像按鈕標籤一樣置中（主持人手機的曲風也是置中），
-   四周空間夠，字放大到方塊寬度的 16%（1080p 約 60px）。字級跟著方塊寬度走。
-   宋體大標字距稍微放開，西文（K-POP）不放；字距會加在最後一個字後面，置中時左邊補一樣的空間，字才不會偏左。
-   字重 700 讓細的宋體橫筆在玻璃上不會糊 */
+/* 曲風名稱：名稱是方塊唯一的內容，而方塊是一顆按鈕，所以像按鈕標籤一樣置中（主持人手機的曲風也是置中）。
+   字放大到方塊寬度的 19%（1080p 約 70px）：四個字約佔方塊寬度八成，左右至少留方塊的內距，不碰到金色選取框；
+   方塊太窄時自動換行，不會被切掉。字距 0.02em 加在最後一個字後面，置中時左邊補一樣的空間，字才不會偏左 */
 .genre-name {
-  font-family: var(--display); font-weight: 700; line-height: 1.15;
-  font-size: clamp(1rem, 16cqi, 3.2rem); letter-spacing: 0.06em; padding-inline-start: 0.06em;
+  font-family: var(--display); font-weight: 900; line-height: 1.1;
+  font-size: clamp(1rem, 19cqi, 3.2rem); letter-spacing: 0.02em; padding-inline-start: 0.02em;
   text-wrap: balance; font-kerning: normal;
 }
 .genre-name:lang(en), .genre-name.latin { letter-spacing: 0.01em; padding-inline-start: 0.01em; }
@@ -61,7 +61,7 @@ body { --hit: 2.3rem; min-height: 100dvh; }
 /* 遊戲設定、偏好設定的對話框 */
 .panel { width: min(92vw, 52rem); max-height: 92dvh; }
 .panel[open] { display: flex; flex-direction: column; gap: 1rem; }
-.panel-title, .panel .prefs-title { font-family: var(--display); font-size: 1.2rem; font-weight: 600; }
+.panel-title, .panel .prefs-title { font-family: var(--display); font-size: 1.2rem; font-weight: 900; }
 .panel .prefs { margin-top: 0; }
 .panel .dlg-actions { display: flex; justify-content: flex-end; }
 .setup-body { display: flex; flex-direction: column; gap: 1rem; }
@@ -126,7 +126,7 @@ kbd { font-size: 0.8rem; } /* 電視上按鍵標示也不小於最小字級 */
 .vinyl-label::after { content: ""; width: 10%; height: 10%; border-radius: 50%; background: #0b0b0f; }
 .spin { animation: spin 2.4s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
-.big-msg { font-family: var(--display); font-size: 1.3rem; font-weight: 600; }
+.big-msg { font-family: var(--display); font-size: 1.3rem; font-weight: 900; }
 #loading { gap: 1rem; }
 #loading-fill { height: 100%; width: 100%; background: var(--accent-line); border-radius: inherit; transform-origin: left; transform: scaleX(0); transition: transform 200ms ease-out; }
 [dir="rtl"] #loading-fill { transform-origin: right; }
