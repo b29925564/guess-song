@@ -87,7 +87,7 @@
     <section id="stage" class="screen" aria-label="遊戲進行中">
       <header class="stage-head">
         <p class="round-info">第 <b id="round-no">1</b> / <span id="round-total">10</span> 題</p>
-        <p id="genre-chip" class="genre-chip"></p>
+        <p id="genre-chip" class="genre-chip glass-pill"></p>
         <!-- 工具列：同一類的控制放在同一塊玻璃上 -->
         <div class="stage-actions glass" role="toolbar" aria-label="遊戲控制">
           <button id="pause-btn" class="btn-ghost">暫停</button>
@@ -100,14 +100,17 @@
       <ol id="scorebar" class="scorebar" aria-label="分數"></ol>
 
       <div class="stage-main">
+        <!-- 左上：剩幾秒（圓形液態玻璃），最後 5 秒變紅、每秒彈一下；口頭模式的最後 5 秒，直寫的「可以只猜歌手」接在下面 -->
+        <div id="stage-side" class="stage-side" hidden>
+          <div id="clock" class="clock glass-pill" role="timer" aria-label="剩餘秒數"><b id="clock-sec">30</b></div>
+          <p id="artist-window" class="aw-vert glass-pill" role="status" hidden>可以只猜歌手</p>
+        </div>
         <div class="deck">
           <!-- 音浪：跟著正在播的歌跳（Web Audio 分析器），畫在 canvas 上；底下一圈金光跟著低音亮 -->
           <div id="viz" class="viz" aria-hidden="true"><div class="viz-glow"></div><canvas class="viz-bars"></canvas></div>
           <p id="stage-msg" class="stage-msg" aria-live="polite"></p>
           <p id="stage-sub" class="stage-sub"></p>
           <p id="hint" class="hint" hidden></p>
-          <p id="artist-window" class="artist-window" role="status" hidden><span class="aw-sec" aria-hidden="true"><b id="aw-sec">5</b></span><span class="aw-text">可以只猜歌手</span></p>
-          <div class="timebar" role="progressbar" aria-label="剩餘播放時間" id="timebar"><div id="timebar-fill"></div></div>
         </div>
 
         <div id="countdown" class="countdown" hidden aria-live="assertive"></div>
@@ -148,12 +151,14 @@
 
         <!-- 公布答案 -->
         <div id="reveal" class="reveal" hidden aria-live="polite">
+          <div class="reveal-song">
           <div class="reveal-art"><img id="reveal-art" alt=""><div id="reveal-art-ph" class="art-ph" aria-hidden="true"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-music"/></svg></div></div>
           <div class="reveal-text">
             <p id="reveal-who" class="reveal-who"></p>
             <h2 id="reveal-title" class="reveal-title"></h2>
             <p id="reveal-artist" class="reveal-artist"></p>
             <button id="next-btn" class="btn-primary"><span id="next-label">下一題</span><span id="next-sec"></span><span id="next-key"></span></button>
+          </div>
           </div>
           <div class="reveal-board">
             <p id="lb-label" class="label">目前排名</p>

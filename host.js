@@ -878,7 +878,8 @@
     $('countdown').hidden = s.phase !== 'countdown' || s.paused;
     document.querySelector('.deck').classList.toggle('waiting', s.phase === 'countdown');
     document.querySelector('.deck').style.visibility = s.phase === 'reveal' ? 'hidden' : '';
-    $('scorebar').hidden = s.phase === 'reveal'; // 公布答案時看下面的排行榜，上面不先爆雷
+    // 公布答案時看面板裡的排行榜，上面的分數列不先爆雷；只藏起來不拿掉，面板才和搶答面板一樣大
+    $('scorebar').style.visibility = s.phase === 'reveal' ? 'hidden' : '';
 
     const msg = $('stage-msg');
     const sub = $('stage-sub');
@@ -937,6 +938,9 @@
       $('reveal-title').textContent = r.title;
       $('reveal-artist').textContent = r.artist || '';
       const who = $('reveal-who');
+      // 面板外框：答對的人的玩家色流光（和搶答面板一樣）；沒人答對是一般的框
+      rv.classList.toggle('pcap', !!r.winner);
+      if (r.winner) rv.style.setProperty('--c', r.winner.color);
       if (r.winner) {
         who.className = 'reveal-who win pcap';
         who.style.setProperty('--c', r.winner.color);
@@ -1216,6 +1220,12 @@
   // ---------- 計時（只在需要時更新） ----------
   let lastCount = -1;
   let lastHintShown = false;
+  let lastAwSec = '';
+  // 彈一下：有玻璃時讓玻璃一起彈（CSS 的縮放移不動玻璃），沒有玻璃時用 CSS
+  function beat(el) {
+    if (window.GlassFX && el.classList.contains('lg')) GlassFX.pulse(el);
+    else { el.classList.remove('beat'); void el.offsetWidth; el.classList.add('beat'); }
+  }
   function startTicker() {
     cancelAnimationFrame(rafId);
     const loop = () => {
@@ -1229,10 +1239,18 @@
 
       let played = s.playedMs;
       if (s.phase === 'playing' && !s.paused) played += t - s.serverNow;
-      const frac = s.phase === 'countdown' ? 1 : Math.max(0, 1 - played / s.clipMs);
-      const shownFrac = s.phase === 'reveal' ? 0 : frac;
-      $('timebar-fill').style.transform = `scaleX(${shownFrac})`;
-      $('timebar').setAttribute('aria-valuenow', String(Math.round(shownFrac * 100)));
+      // 左上的讀秒圓形：只在播放中出現，最後 5 秒數字變紅、每秒彈一下
+      const side = $('stage-side');
+      const showSide = s.phase === 'playing';
+      if (side.hidden === showSide) side.hidden = !showSide;
+      const clipLeft = Math.max(0, s.clipMs - played);
+      const sec = String(Math.ceil(clipLeft / 1000));
+      const clock = $('clock');
+      if ($('clock-sec').textContent !== sec) {
+        $('clock-sec').textContent = sec;
+        if (showSide && !s.paused && clipLeft > 0 && clipLeft <= 5000) beat(clock);
+      }
+      clock.classList.toggle('hot', clipLeft <= 5000);
 
       // 提示：播放超過一半時顯示歌手
       const showHint = !!s.hintArtist && ['playing', 'answering'].includes(s.phase) && played >= s.clipMs / 2;
@@ -1246,16 +1264,9 @@
       const awLeft = s.clipMs - played;
       const showAw = !!s.artistWindowMs && s.phase === 'playing' && !s.paused && awLeft <= s.artistWindowMs && awLeft > 0;
       const aw = $('artist-window');
-      if (aw.hidden === showAw) aw.hidden = !showAw;
-      if (showAw) {
-        const n = String(Math.max(1, Math.ceil(awLeft / 1000)));
-        if ($('aw-sec').textContent !== n) {
-          $('aw-sec').textContent = n;
-          aw.classList.remove('beat'); void aw.offsetWidth; aw.classList.add('beat'); // 每秒彈一下
-          if (window.GlassFX) GlassFX.pulse(aw);
-        }
-        aw.style.setProperty('--p', (awLeft / s.artistWindowMs).toFixed(3));
-      }
+      if (aw.hidden === showAw) { aw.hidden = !showAw; if (showAw) beat(aw); }
+      else if (showAw && $('clock-sec').textContent !== lastAwSec) beat(aw); // 和圓形同一拍
+      lastAwSec = $('clock-sec').textContent;
 
       if (s.phase === 'answering' && s.answerDeadline && !s.answerLocked && !s.paused) {
         const left = Math.max(0, s.answerDeadline - t);
