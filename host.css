@@ -440,3 +440,14 @@ body.has-pad .screen { padding-bottom: 4rem; }
   .reveal-title { font-size: 1.8rem; }
   .reveal-artist { margin-bottom: 0.3rem; }
 }
+
+/* 主持人按鈕隱藏時（偏好設定，主持人連線會自動切換）：只收起主持人手機也能做的操作 */
+.no-host-ctrl #pause-btn, .no-host-ctrl #skip-btn, .no-host-ctrl #end-btn, .no-host-ctrl #next-btn { display: none; }
+#host-ctrl { align-self: flex-start; }
+/* 矮的畫面（手機橫放）：暫停選單多了一列設定也要一頁放得下 */
+@media (max-height: 30rem) {
+  .paused-overlay { padding-block: 0.8rem; }
+  #hc-note { display: none; }
+}
+/* 偏好設定和暫停選單一樣寬，五個設定排得進一列，不會把對話框撐到要捲動 */
+#prefs-dialog { width: min(92vw, 60rem); }

@@ -152,6 +152,23 @@
   });
   applyMotion();
 
+  // 主持人按鈕（暫停、跳過、結束、判定、下一題）：預設顯示；主持人手機一連上就自動隱藏，
+  // 之後在這裡切回顯示也照辦；主持人離線時自動顯示回來，電視上才有按鈕能操作。快捷鍵和手把不受影響
+  let hostCtrl = 'show'; // 每次打開都從顯示開始，不沿用上次（不然沒有主持人時按鈕也可能是藏著的）
+  let ctrlModSeen = false;
+  function applyHostCtrl() {
+    document.documentElement.classList.toggle('no-host-ctrl', hostCtrl === 'hide');
+    pressSeg($('host-ctrl'), hostCtrl);
+  }
+  $('host-ctrl').addEventListener('click', (e) => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    hostCtrl = b.dataset.v;
+    applyHostCtrl();
+    if (state) render(state);
+  });
+  applyHostCtrl();
+
   const pct = (v) => `${Math.round(v * 100)}%`;
   function applySound() {
     audio.volume = Math.max(0, Math.min(1, musicVol));
@@ -876,9 +893,10 @@
       $('buzz-sub').textContent = !judge ? '正在手機上作答…'
         : s.buzzArtistOk ? '最後 5 秒搶到：說出歌名或歌手都可以' : '請大聲說出歌名，連歌手也說對再加 50 分';
       $('answer-ring').hidden = judge || !!res;
-      // 有主持人手機時由主持人判定；沒有的話，這台電腦上也能判定
-      $('judge-btns').hidden = !judge || !!res || s.hasMod;
-      $('judge-wait').hidden = !judge || !!res || !s.hasMod;
+      // 判定按鈕跟著「主持人按鈕」偏好走：主持人連線時預設收起，在電視上切回顯示也能判定
+      const showCtrl = hostCtrl === 'show';
+      $('judge-btns').hidden = !judge || !!res || !showCtrl;
+      $('judge-wait').hidden = !judge || !!res || !s.hasMod || showCtrl;
       const r = $('buzz-result');
       r.hidden = !res;
       if (res) {
@@ -1119,6 +1137,12 @@
   function render(old) {
     const s = state;
     const phase = s.phase;
+    // 主持人連上就收起電視上的主持人按鈕，離線就放回來（只在連線狀態改變時動，中間可以手動切換）
+    if (!!s.hasMod !== ctrlModSeen) {
+      ctrlModSeen = !!s.hasMod;
+      hostCtrl = ctrlModSeen ? 'hide' : 'show';
+      applyHostCtrl();
+    }
     // 偏好設定只有一份：暫停時搬進暫停選單，其他時候放在大廳的「更多設定」
     const prefsHome = s.paused && phase !== 'lobby' ? $('prefs-pause') : $('prefs-home');
     if ($('prefs').parentElement !== prefsHome) prefsHome.appendChild($('prefs'));
@@ -1152,8 +1176,8 @@
     // 焦點跟著畫面走，鍵盤和手把不會迷路
     const was = old || {};
     if (s.paused && !was.paused) $('resume-btn').focus({ preventScroll: true });
-    else if (!s.paused && was.paused && phase !== 'lobby') $('pause-btn').focus({ preventScroll: true });
-    else if (phase === 'reveal' && was.phase !== 'reveal') $('next-btn').focus({ preventScroll: true });
+    else if (!s.paused && was.paused && phase !== 'lobby' && hostCtrl === 'show') $('pause-btn').focus({ preventScroll: true });
+    else if (phase === 'reveal' && was.phase !== 'reveal' && hostCtrl === 'show') $('next-btn').focus({ preventScroll: true });
     else if (phase === 'gameover' && was.phase !== 'gameover') $('again-btn').focus({ preventScroll: true });
 
     // 存檔：重新整理或關掉再開，可以從同一題接著玩
