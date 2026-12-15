@@ -110,20 +110,6 @@ kbd { font-size: 0.8rem; } /* 電視上按鍵標示也不小於最小字級 */
 .lobby-players li button:hover { background: var(--surface-2); color: var(--text); }
 .lobby-players .slot { border-radius: var(--r-tile); border: 2px dashed color-mix(in srgb, var(--line) 45%, transparent); }
 
-/* ---------- 黑膠（內容層的插圖，可以帶品牌色） ---------- */
-.vinyl {
-  --size: min(34vh, 13rem);
-  width: var(--size); height: var(--size); border-radius: 50%; flex: none;
-  background:
-    radial-gradient(circle, transparent 0 32%, rgba(255,255,255,0.06) 32.5% 33%, transparent 33.5% 41%, rgba(255,255,255,0.05) 41.5% 42%, transparent 42.5% 51%, rgba(255,255,255,0.06) 51.5% 52%, transparent 52.5% 61%, rgba(255,255,255,0.05) 61.5% 62%, transparent 62.5%),
-    conic-gradient(from 30deg, #0b0b0f, #26242e 12%, #0b0b0f 25%, #26242e 37%, #0b0b0f 50%, #26242e 62%, #0b0b0f 75%, #26242e 87%, #0b0b0f);
-  box-shadow: var(--shadow);
-  display: grid; place-items: center;
-}
-.vinyl-label { width: 34%; height: 34%; border-radius: 50%; background: var(--accent); position: relative; display: grid; place-items: center; }
-.vinyl-label::after { content: ""; width: 10%; height: 10%; border-radius: 50%; background: #0b0b0f; }
-.spin { animation: spin 2.4s linear infinite; }
-@keyframes spin { to { transform: rotate(360deg); } }
 .big-msg { font-family: var(--display); font-size: 1.75rem; font-weight: 900; line-height: 1.3; }
 #loading { gap: 1rem; }
 #loading-fill { height: 100%; width: 100%; background: var(--accent-line); border-radius: inherit; transform-origin: left; transform: scaleX(0); transition: transform 200ms ease-out; }
@@ -294,9 +280,10 @@ html.rm .clock.beat, html.rm .aw-vert.beat { animation: none; }
   -webkit-mask: radial-gradient(farthest-side, transparent calc(80% - 0.5px), #000 80%); mask: radial-gradient(farthest-side, transparent calc(80% - 0.5px), #000 80%);
 }
 .answer-ring span { position: relative; width: 80%; height: 80%; border-radius: 50%; display: grid; place-items: center; }
-.judge-btns { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.8rem; margin-top: 1rem; }
+.judge-btns { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.6rem; margin-top: 1rem; }
+.judge-btns > button { min-width: 6.5rem; } /* 五顆要排得進一行：寬度跟著字，不用固定最小寬 */
 .judge-wait { margin-top: 1rem; font-size: 1.1rem; font-weight: 700; }
-.btn-yes, .btn-no { min-width: 9rem; min-height: var(--hit); padding: 0.3em 1.2em; border-radius: var(--r-pill); font-size: 1.1rem; font-weight: 700; color: var(--on-status); }
+.btn-yes, .btn-no { min-width: 9rem; min-height: var(--hit); padding: 0.3em 1em; white-space: nowrap; border-radius: var(--r-pill); font-size: 1.1rem; font-weight: 700; color: var(--on-status); }
 .btn-yes { background: var(--good); }
 .btn-no { background: var(--bad); }
 .buzz-result { margin-top: 0.8rem; font-family: var(--display); font-size: 1.75rem; font-weight: 900; line-height: 1.3; color: var(--bad); }
@@ -306,17 +293,18 @@ html.rm .clock.beat, html.rm .aw-vert.beat { animation: none; }
    有 WebGL 時整塊是液態玻璃（bg.js .glass-pill，跟大廳曲風按鈕同一種），沒人答對時不加灰框；
    「下一題」也因此直接畫成彩繪玻璃。沒有 WebGL 時退回不透明底。
    封面和歌名一組，在左邊那一欄裡置中；排行榜在右邊 */
-.reveal { position: absolute; inset: 0; z-index: calc(var(--z-stage) + 2); display: grid; grid-template-columns: minmax(0, 1fr) minmax(13rem, 18rem); grid-template-rows: minmax(0, 1fr); align-items: center; gap: 1.5rem 2.5rem; padding: 1rem 2.5rem; background: var(--bg); border-radius: var(--r-card); animation: fadeIn 300ms ease-out; overflow: hidden; --pc-w: 0.3rem; font-family: var(--font); font-weight: 400; letter-spacing: 0; }
+.reveal { position: absolute; inset: 0; z-index: calc(var(--z-stage) + 2); display: grid; grid-template-columns: minmax(0, 1fr) minmax(13rem, 15rem); grid-template-rows: minmax(0, 1fr); align-items: center; gap: 1.5rem 2.5rem; padding: 1rem 2.5rem; background: var(--bg); border-radius: var(--r-card); animation: fadeIn 300ms ease-out; overflow: hidden; --pc-w: 0.3rem; font-family: var(--font); font-weight: 400; letter-spacing: 0; }
 .reveal:not(.pcap) { border: 2px solid var(--line); }
 .reveal-song { display: flex; align-items: center; justify-content: center; gap: 2rem; min-width: 0; }
-.reveal-art { position: relative; width: min(40vh, 15rem); aspect-ratio: 1; flex: none; border-radius: var(--r-card); overflow: hidden; background: var(--surface); box-shadow: var(--shadow); }
+.reveal-art { position: relative; width: min(40vh, 14rem); aspect-ratio: 1; flex: none; border-radius: var(--r-card); overflow: hidden; background: var(--surface); box-shadow: var(--shadow); }
 .reveal-art img { width: 100%; height: 100%; object-fit: cover; display: block; }
 :root:not([data-theme="light"]) .reveal-art img { filter: brightness(0.92); } /* 白底封面在深色模式不刺眼 */
 .art-ph { position: absolute; inset: 0; display: grid; place-items: center; font-size: 5rem; color: var(--muted); }
-.reveal-text { flex: 0 1 26rem; display: flex; flex-direction: column; align-items: flex-start; gap: 0.5rem; min-width: 0; }
+.reveal-text { flex: 0 1 auto; max-width: 36rem; display: flex; flex-direction: column; align-items: flex-start; gap: 0.5rem; min-width: 0; }
 .reveal-who { font-size: 1.1rem; font-weight: 700; padding: 0.2em 0.8em; border-radius: var(--r-pill); background: var(--card); border: 2px solid var(--line); }
 .reveal-who.win { --pc-w: 0.12rem; display: inline-flex; align-items: center; gap: 0.4rem; border: 0; border-radius: var(--r-tile); padding: 0.4em 1em; background: var(--card); }
-.reveal-who.win .ic { color: var(--good); }
+.reveal-who.win .ic { color: var(--good); flex: none; }
+.reveal-who .nw { white-space: nowrap; } /* 「加 188 分」不拆開 */
 .reveal-title { margin-top: 0.2rem; font-family: var(--display); font-size: 2.6rem; line-height: 1.25; font-weight: 900; overflow-wrap: anywhere; }
 .reveal-artist { font-size: 1.1rem; font-weight: 400; color: var(--muted); margin-bottom: 0.8rem; }
 /* 沒有玻璃時（不透明的面板上）「下一題」畫不了彩繪玻璃，改用 CSS 做亮金的玻璃感（上亮下深、邊緣高光；深色字對比不變）。
@@ -478,7 +466,7 @@ body.has-pad .screen { padding-bottom: 4rem; }
 /* 只對歌手：綠框（部分答對），和實心綠的「答對」分開，一樣有打勾和文字 */
 .btn-part { background: var(--card); border: 2px solid var(--good); color: var(--text); }
 /* 鎖定作答倒數：玩家說完後先停住時間，主持人再判定 */
-.btn-lock { min-width: 9rem; min-height: var(--hit); padding: 0.3em 1.2em; border-radius: var(--r-pill); font-size: 1.1rem; font-weight: 700; background: var(--card); border: 2px solid var(--accent-line); color: var(--text); }
+.btn-lock { min-width: 9rem; min-height: var(--hit); padding: 0.3em 1em; white-space: nowrap; border-radius: var(--r-pill); font-size: 1.1rem; font-weight: 700; background: var(--card); border: 2px solid var(--accent-line); color: var(--text); }
 .btn-lock .ic { color: var(--accent); }
 .btn-lock:disabled { border-color: var(--line); color: var(--muted); cursor: default; }
 .answer-ring.locked { background: conic-gradient(var(--accent) calc(var(--p) * 360deg), var(--surface-2) 0); }

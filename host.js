@@ -755,11 +755,12 @@
   // iTunes 試聽檔有開放跨網域讀取（audio 加了 crossorigin），本機檔案也可以。
   // 讀不到聲音資料（還沒解鎖聲音、瀏覽器不支援）時改用模擬的動畫，畫面一樣會動。
   // 減少動態效果：停在一個不動的樣子
-  const Viz = (() => {
+  // live＝跟著播放的歌；準備歌曲畫面用同一套音浪，沒有聲音，一直用模擬的動畫
+  const mkViz = (box, live) => {
     const N = 40;
     const IN = ['#3ec7c7', '#7fe07a', '#ffe14d', '#ffa23c', '#ff4d5e'];   // 內層：彩虹
     const OUT = ['#b45be0', '#7a62d0', '#4f63a8'];                       // 外層、倒影：紫到藍灰
-    const box = $('viz'), cv = box.querySelector('canvas'), glow = box.querySelector('.viz-glow');
+    const cv = box.querySelector('canvas'), glow = box.querySelector('.viz-glow');
     const g = cv.getContext('2d');
     const cur = new Float32Array(N), peak = new Float32Array(N);
     let an = null, data = null, src = null, on = false, raf = 0, silentFor = 0, last = 0, t = 0;
@@ -797,11 +798,11 @@
     function frame(now) {
       raf = 0;
       const dt = Math.min(0.05, (now - (last || now)) / 1000); last = now;
-      const playing = on && !audio.paused && state && state.phase === 'playing' && !state.paused;
+      const playing = live ? on && !audio.paused && state && state.phase === 'playing' && !state.paused : on;
       const rm = still();
       if (rm) { for (let i = 0; i < N; i++) v[i] = playing ? 0.35 + 0.15 * Math.sin(i * 0.7) : 0; }
       else if (!playing) v.fill(0);
-      else if (an && measure(v)) silentFor = 0;
+      else if (live && an && measure(v)) silentFor = 0;
       else if ((silentFor += dt) > 1.2 || !an) { fake(v, now / 1000); }
       let moving = false;
       for (let i = 0; i < N; i++) {
@@ -846,7 +847,9 @@
       if (on && !raf) { last = 0; raf = requestAnimationFrame(frame); }
     }
     return { connect, run };
-  })();
+  };
+  const Viz = mkViz($('viz'), true);
+  const LoadViz = mkViz($('loading-viz'), false);
 
   // ---------- 畫面 ----------
   function showScreen(id) {
@@ -920,7 +923,7 @@
   function renderLoading(entering) {
     const L = state.loading;
     const known = !!(L && L.total);
-    $('loading-bar').hidden = !known; // 不知道要多久時只轉黑膠（不確定進度），知道時才顯示進度條
+    $('loading-bar').hidden = !known; // 不知道要多久時只有音浪（不確定進度），知道時才顯示進度條
     if (known) {
       const f = L.done / L.total;
       $('loading-fill').style.transform = `scaleX(${f})`;
@@ -1034,7 +1037,7 @@
         who.className = 'reveal-who win pcap';
         who.style.setProperty('--c', r.winner.color);
         const what = r.kind === 'both' ? '歌名和歌手都答對' : r.kind === 'title' ? '答對歌名' : r.kind === 'artist' ? '答對歌手' : '答對了';
-        who.innerHTML = `${icon('check')}${esc(r.winner.name)} ${what}，加 ${fmt(r.points)} 分`;
+        who.innerHTML = `${icon('check')}<span>${esc(r.winner.name)} ${what}，<span class="nw">加 ${fmt(r.points)} 分</span></span>`;
       } else {
         who.className = 'reveal-who';
         who.textContent = '無人答對';
@@ -1261,6 +1264,7 @@
     const prefsHome = s.paused && phase !== 'lobby' ? $('prefs-pause') : $('prefs-home');
     if ($('prefs').parentElement !== prefsHome) prefsHome.appendChild($('prefs'));
 
+    LoadViz.run(phase === 'loading');
     if (phase === 'lobby') { showScreen('lobby'); renderLobby(); }
     else if (phase === 'loading') { showScreen('loading'); renderLoading(prevPhase !== 'loading'); }
     else if (phase === 'gameover') { showScreen('gameover'); renderGameover(); }
