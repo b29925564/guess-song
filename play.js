@@ -15,6 +15,7 @@
   let prevPhase = '';
   let prevResultKey = '';
   let artistEarlyRound = 0; // 這一題我只對歌手、但還沒到最後 5 秒
+  let miss = null; // 這一題我答錯或時間到：{ round, type, points }，同一題剩下的時間都留著這個畫面
 
   UI.bindAppearance(); // 外觀：跟隨系統、淺色、深色
 
@@ -293,7 +294,7 @@
     if (top) $('clash').style.setProperty('--bar-b', `${Math.round(top.getBoundingClientRect().bottom)}px`);
   }
   addEventListener('resize', () => { if (!$('clash').hidden) placeClash(); });
-  function setClash(kind, color = '', key = '', say = '', brief = false) {
+  function setClash(kind, color = '', key = '', say = '', brief = false, extra = '') {
     const el = $('clash');
     // 搶答結果蓋住背景時，側欄按鈕的玻璃（畫在背景上）會被蓋掉：這段時間改用毛玻璃底
     const solidToggle = (on) => $('menu-btn').classList.toggle('glass', on);
@@ -307,7 +308,7 @@
     clashKey = key; clearTimeout(clashTimer);
     el.style.setProperty('--cc', color);
     placeClash();
-    el.className = 'clash ' + kind;
+    el.className = 'clash ' + kind + (extra ? ' ' + extra : '');
     el.hidden = false;
     solidToggle(true);
     void el.offsetWidth;
@@ -338,6 +339,7 @@
 
     let showBuzz = false;
     let showChoices = false;
+    let showArt = '';
     const lr = s.lastResult;
     const myResult = lr && lr.playerId === me.id;
     const judgeMode = s.settings.mode === 'judge';
@@ -346,6 +348,8 @@
     const rk = lr ? `${s.round}-${lr.playerId}-${lr.type}` : '';
     if (rk && rk !== prevResultKey && myResult && lr.type !== 'artistEarly') feedback(lr.type === 'correct' ? 'correct' : 'wrong');
     if (myResult && lr.type === 'artistEarly') artistEarlyRound = s.round;
+    if (myResult && (lr.type === 'wrong' || lr.type === 'timeout') && (!miss || miss.round !== s.round)) miss = { round: s.round, type: lr.type, points: lr.points || 0 };
+    if (miss && (miss.round !== s.round || ['reveal', 'lobby', 'gameover', 'loading', 'countdown'].includes(s.phase))) miss = null;
     prevResultKey = rk;
     if (s.phase !== 'answering' || !s.myTurn) picked = null;
     // 暫停時主機不收答案：恢復後重新列出選項，剛好在暫停瞬間按下的人不會卡住
@@ -372,7 +376,7 @@
         break;
       case 'playing':
         if (s.locked && artistEarlyRound === s.round) setWait('這題你已經搶過', '只對歌手要在最後 5 秒才算分');
-        else if (s.locked) setWait(icon('x') + '這題你已經答錯', '', 'bad');
+        else if (s.locked) { setWait(icon('x') + '這題你已經答錯', '', 'bad'); if (miss) clash = 'miss'; }
         else { showBuzz = true; buzzBtn.removeAttribute('aria-disabled'); face.textContent = '搶答'; }
         break;
       case 'answering':
@@ -386,6 +390,7 @@
           setWait('只對歌手', '還沒到最後 5 秒，不加不扣');
         } else if (myResult && lr.type !== 'correct') {
           setWait(icon('x') + (lr.type === 'timeout' ? '時間到' : '答錯了'), lr.points ? `扣 ${-lr.points} 分` : '失去本題作答機會', 'bad');
+          if (miss) clash = 'miss';
         } else if (s.buzzer) {
           setWait(`${esc(s.buzzer.name)} 搶到了`, lr ? '沒答對' : '正在作答…');
           clash = 'lose';
@@ -393,6 +398,7 @@
         break;
       case 'reveal': {
         const r = s.reveal || {};
+        showArt = r.artwork || '';
         const ans = `<span class="answer">${esc(r.title || '')}</span>${r.artist ? `<span class="answer-artist">${esc(r.artist)}</span>` : ''}`;
         const what = r.kind === 'both' ? '歌名和歌手都答對' : r.kind === 'title' ? '答對歌名' : r.kind === 'artist' ? '答對歌手' : '答對了';
         if (r.winner && r.winner.id === me.id) setWait(`${icon('check')}${what}，加 ${fmt(r.points)} 分`, ans, 'good');
@@ -407,11 +413,25 @@
         setWait('');
     }
 
-    if (clash && s.buzzer) {
+    if (clash === 'miss') {
+      const timeout = miss.type === 'timeout';
+      const w = $('ms-word');
+      const chars = timeout ? ['時', '間', '到'] : ['錯', '誤'];
+      w.className = 'ms-word' + (timeout ? ' t3' : '');
+      if (w.dataset.k !== miss.type) { w.dataset.k = miss.type; w.innerHTML = chars.map((c) => `<span>${c}</span>`).join(''); }
+      $('ms-pts').textContent = miss.points < 0 ? `−${fmt(-miss.points)}` : '';
+      setClash('miss', '#ff5c6c', `${miss.round}-miss`,
+        (timeout ? '時間到' : '答錯了') + (miss.points < 0 ? `，扣 ${fmt(-miss.points)} 分` : '，失去本題作答機會'));
+    } else if (clash && s.buzzer) {
       const key = `${s.round}-${s.buzzer.id}-${clash}`;
       setClash(clash, s.buzzer.color, key,
-        clash === 'win' ? '你搶到了，請回答' : `${s.buzzer.name} 搶到了`, clash === 'win' && !judgeMode);
+        clash === 'win' ? '你搶到了，請回答' : `${s.buzzer.name} 搶到了`, clash === 'win' && !judgeMode, clash === 'win' && judgeMode ? 'oral' : '');
     } else setClash('');
+
+    // 公布答案時，歌名上面放專輯封面；圖片載不到就收起來
+    const art = $('rv-art');
+    if (!showArt) { art.hidden = true; art.dataset.src = ''; }
+    else if (art.dataset.src !== showArt) { art.dataset.src = showArt; art.hidden = true; art.src = showArt; }
 
     $('buzz-wrap').hidden = !showBuzz;
     // 語音控制要能說出畫面上的字，所以名稱以畫面上的字開頭
@@ -478,6 +498,11 @@
     const on = !!(s && s.myTurn && s.settings.mode === 'judge' && s.answerDeadline && !$('clash').hidden);
     $('clash').classList.toggle('locked', on && !!s.answerLocked);
     if (el.hidden === on) el.hidden = !on;
+    // 鎖定鍵：作答中、還沒判定才出現；鎖定後淡出（封鎖線拉過來）
+    const lb = $('lock-btn');
+    const lockOn = on && !s.lastResult && (!s.paused || s.answerLocked);
+    if (lb.hidden === lockOn) lb.hidden = !lockOn;
+    lb.disabled = !!(s && s.answerLocked);
     if (!on) { cwLast = ''; return; }
     if (s.paused && !s.answerLocked) return; // 暫停時作答時間停住
     const ms = s.answerLocked ? s.answerLeftMs : s.answerDeadline - (Date.now() + clockOffset);
@@ -489,6 +514,16 @@
     if (!s.answerLocked) { el.classList.remove('hit'); void el.offsetWidth; el.classList.add('hit'); }
   }
   setInterval(updateAnswerSec, 100);
+  $('lock-btn').addEventListener('click', () => {
+    const b = $('lock-btn');
+    if (b.disabled || !state || state.answerLocked) return;
+    b.disabled = true;
+    feedback('press');
+    net.send({ t: 'lock' });
+    setTimeout(() => { if (state && !state.answerLocked) b.disabled = false; }, 1500); // 主機沒收到就讓玩家再按一次
+  });
+  $('rv-art').addEventListener('load', (e) => { if (state && state.phase === 'reveal') e.target.hidden = false; });
+  $('rv-art').addEventListener('error', (e) => { e.target.hidden = true; });
 
   // 選擇題倒數
   function updateChoiceSec() {

@@ -583,6 +583,12 @@ window.GameEngine = (() => {
           send(conn, { t: 'buzzResult', ok });
           break;
         }
+        case 'lock': {
+          // 搶到的人自己按「鎖定」（口頭回答）：效果和主持人鎖定一樣
+          if (!p || p.conn !== conn || !game.buzz || game.buzz.playerId !== pid) return;
+          lockAnswer();
+          break;
+        }
         case 'answer': {
           const song = current();
           if (!p || p.conn !== conn || !song || game.settings.mode !== 'choice') return;
