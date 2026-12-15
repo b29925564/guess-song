@@ -79,7 +79,6 @@
           <p id="ans-artist" class="ans-artist"></p>
           <ol id="ans-choices" class="ans-choices" aria-label="手機上的選項"></ol>
         </div>
-        <p id="ans-hidden" class="ans-hidden" hidden>答案已遮住，旁邊的人看不到</p>
       </div>
 
       <div class="status">
@@ -144,14 +143,12 @@
       <div class="seg" data-key="clipFrom" role="group" aria-labelledby="o-from">
         <button data-v="hook">精華段落</button><button data-v="start">從頭</button><button data-v="random">隨機</button>
       </div>
-      <p class="opt-note from-note">線上曲風只有 30 秒試聽片段，「從頭」是片段的開頭</p>
     </div>
     <div class="opt">
       <h3 class="label" id="o-mode">作答方式</h3>
       <div class="seg" data-key="mode" role="group" aria-labelledby="o-mode">
         <button data-v="judge">口頭回答，你來判定</button><button data-v="choice">手機四選一</button>
       </div>
-      <p id="mode-note" class="opt-note"></p>
     </div>
     <div class="opt" id="opt-answer">
       <h3 class="label" id="o-answer">搶到後的作答時間</h3>
@@ -186,7 +183,6 @@
     <form method="dialog" class="panel-actions top-act"><button class="btn-ghost">取消</button></form>
     <p id="rj-q" class="opt-note"></p>
     <div id="rj-list" class="judge rj-list"></div>
-    <p class="opt-note">分數會自動補正，大螢幕也會跟著改</p>
   </dialog>
 
   <!-- 手動調整分數：點分數列表的玩家 -->
@@ -203,7 +199,6 @@
       <button class="btn-ghost" type="button" data-d="50" aria-label="加 50 分">+50</button>
     </div>
     <button id="adj-reset" class="btn-ghost adj-reset" type="button">還原成原本的分數</button>
-    <p class="opt-note adj-note">大螢幕的排行榜會跟著更新</p>
   </dialog>
 
   <!-- 邀請玩家：和大螢幕一樣的 QR Code；打開時答案自動遮住 -->
@@ -211,8 +206,6 @@
     <h2 id="inv-title" class="panel-title">邀請更多人加入</h2>
     <form method="dialog" class="panel-actions top-act"><button class="btn-primary">完成</button></form>
     <img id="inv-qr" class="inv-qr" alt="玩家加入遊戲的 QR Code">
-    <p>用手機相機掃描就能加入</p>
-    <p class="opt-note">遊戲進行中也可以加入，從 0 分開始</p>
     <div class="inv-btns">
       <button id="inv-share" class="btn-ghost" type="button">分享連結</button>
       <button id="inv-tv" class="btn-ghost" type="button">顯示在大螢幕</button>

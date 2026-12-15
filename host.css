@@ -73,7 +73,6 @@ body { --hit: 2.3rem; min-height: 100dvh; }
 .more summary::before { content: ""; margin-inline-end: 0.4em; } /* 箭頭圖示和轉動在 common.css */
 .more .options { margin-top: 0; }
 .opt { display: flex; flex-direction: column; gap: 0.35rem; }
-.from-note { width: 0; min-width: 100%; }   /* 說明跟著按鈕的寬度換行，不把這一欄撐寬 */
 .opt-note { font-size: 0.8rem; color: var(--muted); }
 
 /* 偏好設定（大廳「更多設定」與暫停選單共用同一份） */
@@ -464,7 +463,6 @@ body.has-pad .screen { padding-bottom: 4rem; }
   .panel { --pad: 0.9rem; }
   .panel[open], .panel .setup-body { gap: 0.6rem; }
   .panel .options { gap: 0.6rem 1rem; }
-  .from-note { display: none; }
   /* 「完成」放到標題列右邊（像 iOS 表單的「完成」），省一整列的高度 */
   .panel .dlg-actions { position: absolute; top: calc(var(--pad) - 0.4rem); inset-inline-end: var(--pad); }
   .panel .dlg-actions .btn-primary { min-height: 2.4rem; padding-block: 0.2em; }
@@ -538,7 +536,6 @@ body.has-pad .screen { padding-bottom: 4rem; }
 /* 矮的畫面（手機橫放）：暫停選單多了一列設定也要一頁放得下 */
 @media (max-height: 30rem) {
   .paused-overlay { padding-block: 0.8rem; }
-  #hc-note { display: none; }
 }
 /* 偏好設定和暫停選單一樣寬，五個設定排得進一列，不會把對話框撐到要捲動 */
 #prefs-dialog { width: min(92vw, 60rem); }

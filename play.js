@@ -243,7 +243,6 @@
     feedback('early');
     // 整顆按鈕一起搖：有玻璃時用 bg.js 的彈簧，沒有時用 CSS
     if (!(window.lgNope && window.lgNope(buzzBtn))) restart(buzzBtn, 'nope');
-    $('buzz-tip').hidden = true;
     $('buzz-warn').hidden = false;
     restart($('buzz-warn'), 'pop');
   }
@@ -254,8 +253,6 @@
     buzzBtn.classList.add('pressed');
     restart(buzzBtn, 'ring');
     feedback('press');
-    store.set('gsp-buzzed', '1');
-    $('buzz-tip').hidden = true;
     net.send({ t: 'buzz' });
     setTimeout(() => buzzBtn.classList.remove('pressed'), 400);
   }
@@ -422,7 +419,6 @@
     // 「還在準備階段」留到可以搶的時候才收起來
     if (!showBuzz || !notReady()) { $('buzz-warn').hidden = true; buzzBtn.classList.remove('ring', 'nope'); }
     // 情境提示：第一次能搶答時，在按鈕旁邊說明一次
-    $('buzz-tip').hidden = !(showBuzz && !notReady() && $('buzz-warn').hidden && store.get('gsp-buzzed', '0') !== '1');
     $('wait').hidden = showBuzz || showChoices;
     $('choices').hidden = !showChoices;
     const inLobby = s.phase === 'lobby' && !s.paused;

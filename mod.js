@@ -97,7 +97,6 @@
     $('ans-toggle').setAttribute('aria-pressed', String(concealed));
     $('ans-toggle').textContent = concealed ? '顯示答案' : '遮住答案';
     $('ans-body').hidden = concealed;
-    $('ans-hidden').hidden = !concealed;
   }
   $('ans-toggle').addEventListener('click', () => {
     concealed = !concealed;
@@ -241,9 +240,6 @@
       const val = String(st[seg.dataset.key]);
       seg.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.v === val)));
     });
-    $('mode-note').textContent = st.mode === 'judge'
-      ? '搶到的人大聲說出答案，你在這支手機上判定。歌名和歌手都對多加 50 分，最後 5 秒只對歌手也有 50 分'
-      : '搶到的人在自己的手機上選出歌名';
     const ps = s.players;
     $('p-count').textContent = `${ps.length} 人`;
     $('p-names').textContent = ps.length ? ps.map((p) => p.name).join('、') : '還沒有人加入';
