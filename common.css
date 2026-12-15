@@ -238,7 +238,8 @@ html.lg-on .star.lg .ic { visibility: hidden; }
 
 /* 狀態通知：不會自己消失，要按關閉鈕（HIG：避免計時自動消失的畫面） */
 .notice {
-  position: fixed; inset-inline: 0; margin-inline: auto; bottom: 1.5rem; width: max-content; max-width: calc(100% - 2rem);
+  position: fixed; inset-inline: 0; margin-inline: auto; bottom: max(1.5rem, calc(env(safe-area-inset-bottom) + 0.5rem)); width: max-content;
+  max-width: calc(100% - max(1rem, env(safe-area-inset-left)) - max(1rem, env(safe-area-inset-right)));
   display: flex; align-items: center; gap: 0.75rem;
   color: var(--text);
   padding: 0.4rem 0.4rem 0.4rem 1.1rem; border-radius: var(--r-pill); font-size: 0.85rem; font-weight: 700; z-index: var(--z-notice);
