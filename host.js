@@ -1009,7 +1009,7 @@
       if (res) {
         r.classList.toggle('neutral', res.type === 'artistEarly');
         r.innerHTML = res.type === 'artistEarly' ? '只對歌手，還沒到最後 5 秒，不加不扣'
-          : icon('x') + (res.type === 'timeout' ? (judge ? '時間到，失去本題作答機會' : `時間到，扣 ${fmt(-res.points)} 分`) : `答錯了，扣 ${fmt(-res.points)} 分`);
+          : icon('x') + (res.type === 'timeout' ? (judge ? '超過時間，失去本題作答機會' : `超過時間，扣 ${fmt(-res.points)} 分`) : `答錯了，扣 ${fmt(-res.points)} 分`);
         $('buzz-sub').textContent = '';
       }
     }
@@ -1036,7 +1036,7 @@
       if (r.winner) {
         who.className = 'reveal-who win pcap';
         who.style.setProperty('--c', r.winner.color);
-        const what = r.kind === 'both' ? '歌名和歌手都答對' : r.kind === 'title' ? '答對歌名' : r.kind === 'artist' ? '答對歌手' : '答對了';
+        const what = r.kind === 'both' ? '歌名和歌手都答對' : r.kind === 'title' ? '答對歌名' : r.kind === 'artist' ? '答對歌手' : '回答正確';
         who.innerHTML = `${icon('check')}<span>${esc(r.winner.name)} ${what}，<span class="nw">加 ${fmt(r.points)} 分</span></span>`;
       } else {
         who.className = 'reveal-who';

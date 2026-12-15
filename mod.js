@@ -310,7 +310,7 @@
       sub = s.lockedOut.length ? `已有 ${s.lockedOut.length} 組答錯` : '等玩家搶答';
     } else if (phase === 'answering' && s.buzzer) {
       if (r && r.type === 'artistEarly') { title = `${s.buzzer.name} 只對歌手`; sub = '還沒到最後 5 秒，不加不扣'; }
-      else if (r && r.type !== 'correct') { title = `${s.buzzer.name} ${r.type === 'timeout' ? '時間到' : '答錯了'}`; tone = 'bad'; sub = r.points ? `扣 ${-r.points} 分` : '失去本題作答機會'; }
+      else if (r && r.type !== 'correct') { title = `${s.buzzer.name} ${r.type === 'timeout' ? '超過時間' : '答錯了'}`; tone = 'bad'; sub = r.points ? `扣 ${-r.points} 分` : '失去本題作答機會'; }
       else if (s.settings.mode === 'judge') {
         title = s.answerLocked ? `${s.buzzer.name} 搶到了，已鎖定` : `${s.buzzer.name} 搶到了，剩 ${answerLeft(s)} 秒`;
         sub = s.answerLocked ? '倒數停住了，慢慢判定' : s.buzzArtistOk ? '最後 5 秒搶到，說對歌手也算分' : '';
@@ -319,7 +319,7 @@
     } else if (phase === 'reveal') {
       const rv = s.reveal || {};
       if (rv.winner) {
-        const what = rv.kind === 'both' ? '歌名和歌手都答對' : rv.kind === 'title' ? '答對歌名' : rv.kind === 'artist' ? '答對歌手' : '答對了';
+        const what = rv.kind === 'both' ? '歌名和歌手都答對' : rv.kind === 'title' ? '答對歌名' : rv.kind === 'artist' ? '答對歌手' : '回答正確';
         title = `${rv.winner.name} ${what}`; tone = 'good';
         sub = `加 ${fmt(rv.points)} 分`;
       } else { title = '這題沒有人答對'; sub = ''; }

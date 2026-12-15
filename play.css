@@ -64,7 +64,7 @@ html.rm dialog.sb[open], html.rm dialog.sb[open]::backdrop { animation: none; }
 .sb-stats dd { margin: 0; font-size: 1.3rem; font-weight: 700; line-height: 1.2; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .sb-stats small { font-size: 0.8rem; color: var(--muted); font-weight: 700; margin-inline-start: 0.15em; }
 .sb .menu-rows { gap: 0.4rem; }
-.sb .leave { margin-top: auto; min-height: 2.75rem; }
+.sb .leave { margin-top: auto; min-height: 2.75rem; align-self: center; padding: 0 1rem; background: none; border: 0; font-size: 1rem; font-weight: 700; }
 
 /* 內容讓出左上角側欄按鈕的位置 */
 #game .panel { padding-top: 3.75rem; }
@@ -120,7 +120,8 @@ html.rm dialog.sb[open], html.rm dialog.sb[open]::backdrop { animation: none; }
   color: var(--on-color); font-size: min(2.6rem, 11vw, 7vh); font-weight: 700; letter-spacing: 0.08em; line-height: 1.2;
   transform: translateY(-0.75rem); transition: transform 70ms ease-out;
 }
-.buzz-face .ic { width: 1.6em; height: 1.6em; transform-origin: 50% 100%; }   /* 服務鈴（Phosphor call-bell bold）：約按鈕寬度的三分之一 */
+#buzz-face { margin-inline-end: -0.08em; }   /* 字距加在最後一個字後面，扣回來才會和鈴鐺置中對齊 */
+.buzz-face .ic { width: 1.6em; height: 1.6em; margin: 0; transform-origin: 50% 100%; }   /* 服務鈴（Phosphor call-bell bold）：約按鈕寬度的三分之一 */
 .buzz:active:not([aria-disabled="true"]) .buzz-face, .buzz.pressed .buzz-face { transform: translateY(0); }
 .buzz:active:not([aria-disabled="true"]), .buzz.pressed { transform: none; filter: none; }
 .buzz[aria-disabled="true"] { background: var(--surface-2); }
@@ -224,10 +225,9 @@ html.lg-on .buzz.lg .buzz-face { background: transparent; border: 0; transform: 
   .buzz-face { box-shadow: inset 0 0 0 3px var(--on-color); }
 }
 
-/* 最後 5 秒「可以只猜歌手」：浮在搶答鈕上方（樣式在 common.css）。
-   用絕對定位，出現時搶答鈕不會移動，手指不會按空 */
+/* 最後 5 秒「可以只猜歌手」：放在搶答鈕下方固定的那一格（樣式在 common.css），出現時搶答鈕不會移動 */
 .panel { position: relative; }
-.artist-window { position: absolute; top: 0.5rem; left: 50%; translate: -50% 0; font-size: 1.15rem; }
+.artist-window { font-size: 1.1rem; }
 
 /* ---------- 搶答結果（不用文字也看得懂）----------
    搶到：自己的顏色填滿＋聚光燈＋集中線，「請回答」三個字大小錯落砸下來
@@ -303,7 +303,7 @@ html.lg-on .buzz.lg .buzz-face { background: transparent; border: 0; transform: 
 .clash.win.locked .cw-tape { display: grid; animation: cl-pull .3s var(--d) cubic-bezier(.2,1.2,.4,1) both; }
 
 /* 答錯／時間到：暗紅底、裂痕、一體的紅叉（光從上面來：上緣亮、下面一層黑色厚度）砸下來，整個畫面震一下，
-   接著「錯誤」或「時間到」漫畫字一個個砸下，扣分從上面掉下來 */
+   接著「錯誤」或「超過時間」漫畫字一個個砸下，扣分從上面掉下來 */
 .clash.miss .clash-flood { background: radial-gradient(circle, #5a1119 0 32%, #22070b 100%); }
 .ms-crack { position: absolute; left: 50%; top: 30%; width: 260%; aspect-ratio: 1; translate: -50% -50%; opacity: .3;
   background: repeating-conic-gradient(from 7deg, rgba(255,150,150,.7) 0deg 1deg, transparent 1deg 23deg, rgba(255,150,150,.5) 23deg 23.6deg, transparent 23.6deg 41deg);
@@ -316,9 +316,10 @@ html.lg-on .buzz.lg .buzz-face { background: transparent; border: 0; transform: 
     .06em .05em 0 #ff5c6c, calc(.06em + 5px) calc(.05em + 5px) 0 var(--ink); }
 .ms-word span:nth-child(1) { --s: 40cqw; --x: 27%; --y: 65%; --r: -10deg; }
 .ms-word span:nth-child(2) { --s: 44cqw; --x: 73%; --y: 69%; --r: 8deg; }
-.ms-word.t3 span:nth-child(1) { --s: 29cqw; --x: 17%; --y: 64%; --r: -10deg; }
-.ms-word.t3 span:nth-child(2) { --s: 31cqw; --x: 50%; --y: 69%; --r: 5deg; }
-.ms-word.t3 span:nth-child(3) { --s: 33cqw; --x: 83%; --y: 65%; --r: 12deg; }
+.ms-word.t4 span:nth-child(1) { --s: 23cqw; --x: 15%; --y: 64%; --r: -10deg; }
+.ms-word.t4 span:nth-child(2) { --s: 24cqw; --x: 38%; --y: 69%; --r: 4deg; }
+.ms-word.t4 span:nth-child(3) { --s: 24cqw; --x: 62%; --y: 65%; --r: -5deg; }
+.ms-word.t4 span:nth-child(4) { --s: 26cqw; --x: 85%; --y: 69%; --r: 11deg; }
 .ms-pts { position: absolute; left: 50%; top: 88%; translate: -50% -50%; rotate: -4deg; margin: 0; font: 900 24cqw/1 var(--display); color: #ff9696; white-space: nowrap; font-variant-numeric: tabular-nums;
   text-shadow: 4px 0 0 var(--ink), -4px 0 0 var(--ink), 0 4px 0 var(--ink), 0 -4px 0 var(--ink), 3px 3px 0 var(--ink), -3px 3px 0 var(--ink), 3px -3px 0 var(--ink), -3px -3px 0 var(--ink), .06em .06em 0 #5a1119, calc(.06em + 4px) calc(.06em + 4px) 0 var(--ink); }
 .ms-pts:empty { display: none; }
@@ -369,7 +370,7 @@ html.lg-on .buzz.lg .buzz-face { background: transparent; border: 0; transform: 
 .clash.miss.go .ms-crack { animation: ms-crack .7s .4s ease-out both; }
 @keyframes ms-crack { 0% { opacity: 0; scale: .5; } 25% { opacity: .8; scale: 1; } 100% { opacity: .3; } }
 .clash.miss.go .ms-word span { animation: cl-pop .45s .62s cubic-bezier(.2,1.6,.4,1) both; }
-.clash.miss.go .ms-word span:nth-child(2) { animation-delay: .74s; } .clash.miss.go .ms-word span:nth-child(3) { animation-delay: .86s; }
+.clash.miss.go .ms-word span:nth-child(2) { animation-delay: .74s; } .clash.miss.go .ms-word span:nth-child(3) { animation-delay: .86s; } .clash.miss.go .ms-word span:nth-child(4) { animation-delay: .98s; }
 .clash.miss.go .ms-pts { animation: ms-drop .55s 1.1s cubic-bezier(.3,1.5,.5,1) both; }
 @keyframes ms-drop { 0% { opacity: 0; translate: -50% -140%; rotate: -18deg; } 60% { opacity: 1; } 100% { translate: -50% -50%; rotate: -4deg; } }
 /* 選擇題模式：搶到的畫面播完就淡出，換成選項 */

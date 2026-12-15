@@ -190,6 +190,11 @@
     const r = menu.getBoundingClientRect();
     if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) menu.close();
   });
+  // 側欄收起來時焦點回到側欄按鈕：用手點的就不要留下金色焦點框（用鍵盤操作才留著）
+  let byKey = false;
+  addEventListener('keydown', () => { byKey = true; }, true);
+  addEventListener('pointerdown', () => { byKey = false; }, true);
+  menu.addEventListener('close', () => { if (!byKey) requestAnimationFrame(() => $('menu-btn').blur()); });
   function renderSwitches() {
     $('haptic-sw').hidden = !canVibrate && !canSwitchHaptic; // 完全不能震動的裝置不顯示這個開關
     $('haptic-sw').setAttribute('aria-checked', String(hapticsOn));
@@ -238,7 +243,7 @@
     }).join('');
   }
 
-  // 「怎麼玩」：第一次展開；玩過一次之後收起來，但一直找得到（這裡和選單裡都有）
+  // 「遊戲規則」：第一次展開；玩過一次之後收起來，但一直找得到（這裡和選單裡都有）
   $('rules').open = store.get('gsp-rules-seen', '0') !== '1';
 
   // ---------- 搶答 ----------
@@ -381,7 +386,7 @@
         face.textContent = '準備';
         break;
       case 'playing':
-        if (s.locked && artistEarlyRound === s.round) setWait('這題你已經搶過', '只對歌手要在最後 5 秒才算分');
+        if (s.locked && artistEarlyRound === s.round) setWait('已無作答機會');
         else if (s.locked) { setWait(icon('x') + '這題你已經答錯', '', 'bad'); if (miss) clash = 'miss'; }
         else { showBuzz = true; buzzBtn.removeAttribute('aria-disabled'); face.textContent = '搶答'; }
         break;
@@ -395,7 +400,7 @@
         } else if (myResult && lr.type === 'artistEarly') {
           setWait('只對歌手', '還沒到最後 5 秒，不加不扣');
         } else if (myResult && lr.type !== 'correct') {
-          setWait(icon('x') + (lr.type === 'timeout' ? '時間到' : '答錯了'), lr.points ? `扣 ${-lr.points} 分` : '失去本題作答機會', 'bad');
+          setWait(icon('x') + (lr.type === 'timeout' ? '超過時間' : '答錯了'), lr.points ? `扣 ${-lr.points} 分` : '失去本題作答機會', 'bad');
           if (miss) clash = 'miss';
         } else if (s.buzzer) {
           setWait(`${esc(s.buzzer.name)} 搶到了`, lr ? '沒答對' : '正在作答…');
@@ -406,7 +411,7 @@
         const r = s.reveal || {};
         showArt = r.artwork || '';
         const ans = `<span class="answer">${esc(r.title || '')}</span>${r.artist ? `<span class="answer-artist">${esc(r.artist)}</span>` : ''}`;
-        const what = r.kind === 'both' ? '歌名和歌手都答對' : r.kind === 'title' ? '答對歌名' : r.kind === 'artist' ? '答對歌手' : '答對了';
+        const what = r.kind === 'both' ? '歌名和歌手都答對' : r.kind === 'title' ? '答對歌名' : r.kind === 'artist' ? '答對歌手' : '回答正確';
         if (r.winner && r.winner.id === me.id) setWait(`${icon('check')}${what}，<span class="nw">加 ${fmt(r.points)} 分</span>`, ans, 'good');
         else if (r.winner) setWait(`${esc(r.winner.name)} ${what}`, ans);
         else setWait('無人答對', ans);
@@ -422,12 +427,12 @@
     if (clash === 'miss') {
       const timeout = miss.type === 'timeout';
       const w = $('ms-word');
-      const chars = timeout ? ['時', '間', '到'] : ['錯', '誤'];
-      w.className = 'ms-word' + (timeout ? ' t3' : '');
+      const chars = timeout ? ['超', '過', '時', '間'] : ['錯', '誤'];
+      w.className = 'ms-word' + (timeout ? ' t4' : '');
       if (w.dataset.k !== miss.type) { w.dataset.k = miss.type; w.innerHTML = chars.map((c) => `<span>${c}</span>`).join(''); }
       $('ms-pts').textContent = miss.points < 0 ? `−${fmt(-miss.points)}` : '';
       setClash('miss', '#ff5c6c', `${miss.round}-miss`,
-        (timeout ? '時間到' : '答錯了') + (miss.points < 0 ? `，扣 ${fmt(-miss.points)} 分` : '，失去本題作答機會'));
+        (timeout ? '超過時間' : '答錯了') + (miss.points < 0 ? `，扣 ${fmt(-miss.points)} 分` : '，失去本題作答機會'));
     } else if (clash && s.buzzer) {
       const key = `${s.round}-${s.buzzer.id}-${clash}`;
       setClash(clash, s.buzzer.color, key,
@@ -473,7 +478,7 @@
     prevPhase = s.phase;
   }
 
-  // 最後 5 秒開放只猜歌手（口頭回答）：在搶答鈕上方顯示提示和倒數小圈
+  // 最後 5 秒開放只猜歌手（口頭回答）：在搶答鈕下方顯示提示和倒數小圈
   function updateArtistWindow() {
     const s = state;
     const aw = $('artist-window');
@@ -489,7 +494,6 @@
         if ($('aw-sec').textContent !== n) {
         $('aw-sec').textContent = n;
         aw.classList.remove('beat'); void aw.offsetWidth; aw.classList.add('beat'); // 每秒彈一下
-        if (window.GlassFX) GlassFX.pulse(aw);
       }
       aw.style.setProperty('--p', (left / s.artistWindowMs).toFixed(3));
     }

@@ -53,7 +53,7 @@
           <div id="color-list" class="color-list"></div>
         </fieldset>
         <details id="rules" class="rules-box">
-          <summary>怎麼玩</summary>
+          <summary>遊戲規則</summary>
           <ul class="rules">
             <li>音樂播出後，知道歌名就按「搶答」</li>
             <li>最快按的人作答，答對加 100 分，越早搶到加越多</li>
@@ -64,14 +64,13 @@
         </details>
       </div>
 
-      <p id="artist-window" class="artist-window" role="status" hidden><span class="aw-sec" aria-hidden="true"><b id="aw-sec">5</b></span><span class="aw-text">可以只猜歌手</span></p>
-
       <div id="buzz-wrap" class="buzz-wrap" hidden>
         <button id="buzz" class="buzz">
           <span class="wave" aria-hidden="true"></span><span class="wave" aria-hidden="true"></span>
           <span class="buzz-face"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-bell"/></svg><span id="buzz-face">搶答</span></span>
         </button>
         <div class="buzz-msg" role="status">
+          <p id="artist-window" class="artist-window" hidden><span class="aw-sec" aria-hidden="true"><b id="aw-sec">5</b></span><span class="aw-text">可以只猜歌手</span></p>
           <p id="buzz-warn" class="buzz-warn glass" hidden><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-warn"/></svg>還在準備階段</p>
         </div>
         <!-- iPhone 的網頁不能直接震動：按搶答時由程式點一下這個看不到的系統開關，借用它的觸覺回饋（iOS 18 以上） -->
@@ -126,7 +125,7 @@
       <form method="dialog"><button class="sb-close" aria-label="收起側欄"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-x"/></svg></button></form>
     </div>
     <dl class="sb-stats">
-      <div id="me-rank-box"><dt>名次</dt><dd><span id="me-rank"></span><small>名</small></dd></div>
+      <div id="me-rank-box"><dt>名次</dt><dd><span id="me-rank"></span></dd></div>
       <div><dt>分數</dt><dd id="me-score">0</dd></div>
       <div id="round-box"><dt>題目</dt><dd><span id="round-now"></span><small id="round-total"></small></dd></div>
     </dl>
@@ -140,7 +139,7 @@
       <button id="haptic-sw" class="switch" role="switch" aria-checked="true"><span>震動回饋</span><span class="sw" aria-hidden="true"></span></button>
       <button id="sound-sw" class="switch" role="switch" aria-checked="true"><span>手機音效</span><span class="sw" aria-hidden="true"></span></button>
       <details class="rules-box">
-        <summary>怎麼玩</summary>
+        <summary>遊戲規則</summary>
         <ul class="rules">
           <li>音樂播出後，知道歌名就按「搶答」</li>
           <li>最快按的人作答，答對加 100 分，越早搶到加越多</li>
@@ -150,7 +149,7 @@
         </ul>
       </details>
     </div>
-    <button id="leave-btn" class="btn-ghost leave">離開遊戲</button>
+    <button id="leave-btn" class="leave">離開遊戲</button>
   </dialog>
 
   <dialog id="look" class="menu sheet" aria-labelledby="look-title">
