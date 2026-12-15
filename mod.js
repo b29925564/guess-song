@@ -96,12 +96,22 @@
   function renderConceal() {
     $('ans-toggle').setAttribute('aria-pressed', String(concealed));
     $('ans-toggle').textContent = concealed ? '顯示答案' : '遮住答案';
-    $('ans-body').hidden = concealed;
+    // 遮住時答案變模糊、卡片高度不變；點模糊的地方就顯示
+    const body = $('ans-body');
+    body.classList.toggle('is-hidden', concealed);
+    if (concealed) { body.setAttribute('role', 'button'); body.tabIndex = 0; body.setAttribute('aria-label', '顯示答案'); }
+    else { body.removeAttribute('role'); body.removeAttribute('tabindex'); body.removeAttribute('aria-label'); }
+    [...body.children].forEach((c) => c.toggleAttribute('aria-hidden', concealed));
   }
-  $('ans-toggle').addEventListener('click', () => {
-    concealed = !concealed;
+  function setConceal(v) {
+    concealed = v;
     store.set('gsp-mod-hide', concealed ? '1' : '0');
     renderConceal();
+  }
+  $('ans-toggle').addEventListener('click', () => setConceal(!concealed));
+  $('ans-body').addEventListener('click', () => { if (concealed) setConceal(false); });
+  $('ans-body').addEventListener('keydown', (e) => {
+    if (concealed && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); setConceal(false); }
   });
   renderConceal();
 

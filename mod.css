@@ -86,6 +86,13 @@ body { min-height: 100dvh; display: flex; flex-direction: column; }
 .ans-head { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; }
 .ans-title { font-family: var(--display); font-size: 1.9rem; font-weight: 900; line-height: 1.25; overflow-wrap: anywhere; }
 .ans-artist { font-size: 1.1rem; color: var(--muted); font-weight: 400; }
+/* 遮住答案：模糊但保留高度，點一下顯示 */
+.ans-body > * { transition: filter 0.35s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.35s; }
+.ans-body.is-hidden { cursor: pointer; border-radius: var(--r-tile); -webkit-tap-highlight-color: transparent; }
+.ans-body.is-hidden > * { filter: blur(0.55em); opacity: 0.7; user-select: none; -webkit-user-select: none; pointer-events: none; }
+.ans-body.is-hidden:focus-visible { outline: 2px solid var(--accent-line); outline-offset: 4px; }
+html.rm .ans-body > * { transition: none; }
+@media (prefers-reduced-motion: reduce) { .ans-body > * { transition: none; } }
 .ans-choices { list-style: none; margin: 0.4rem 0 0; padding: 0; display: flex; flex-direction: column; gap: 0.4rem; }
 .ans-choices li { display: flex; align-items: center; flex-wrap: wrap; gap: 0.2rem 0.6rem; padding: 0.4rem 0.6rem; border-radius: var(--r-tile); background: var(--bg-2); }
 .ans-choices li.right { outline: 2px solid var(--good); }
