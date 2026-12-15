@@ -72,25 +72,52 @@ body { --c: var(--accent); user-select: none; -webkit-user-select: none; touch-a
 .rules-box summary::after { content: ""; margin-inline-start: auto; color: var(--muted); } /* 箭頭圖示和轉動在 common.css */
 .rules-box summary::-webkit-details-marker { display: none; }
 
-/* 搶答按鈕：唯一保留按壓位移的地方（遊戲的核心回饋） */
+/* 搶答鈕：圓形，中間是鈴鐺圖示和「搶答」。
+   - 有液態玻璃時（html.lg-on）：bg.js 把它畫成一顆透明的圓形玻璃，外圈一道玩家色的細邊；按下去壓扁再彈回、亮一下、噴金粉
+   - 準備中用 aria-disabled（不是 disabled）：還按得到，按了會整顆搖頭、跳出「還在準備階段」，但不會送出搶答
+   - 沒有玻璃時（增加對比、降低透明度、不支援 WebGL）：維持玩家色的實心按鈕，按下去往下壓 */
 .buzz {
+  position: relative;
   width: min(78vw, 52vh, 22rem); aspect-ratio: 1; border-radius: 50%;
   background: color-mix(in srgb, var(--c) 50%, #000);
   padding: 0 0 0.75rem; display: block;
 }
 .buzz-face {
-  display: grid; place-items: center; width: 100%; height: 100%; border-radius: 50%;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.15em;
+  width: 100%; height: 100%; border-radius: 50%;
   background: var(--c);
-  color: var(--on-color); font-size: min(3.2rem, 14vw); font-weight: 700;
+  color: var(--on-color); font-size: min(2.6rem, 11vw, 7vh); font-weight: 700; letter-spacing: 0.08em; line-height: 1.2;
   transform: translateY(-0.75rem); transition: transform 70ms ease-out;
 }
-.buzz:active:not(:disabled) .buzz-face, .buzz.pressed .buzz-face { transform: translateY(0); }
-/* 按下時外圈發光：手指蓋住按鈕也看得到（再加上震動和聲音） */
-.buzz:active:not(:disabled), .buzz.pressed { transform: none; filter: none; box-shadow: 0 0 0 0.5rem color-mix(in srgb, var(--c) 45%, transparent); } /* 按下去：實心外圈，不用模糊發光 */
+.buzz-face .ic { width: 1.6em; height: 1.6em; transform-origin: 50% 8%; }   /* 鈴鐺：約按鈕寬度的三分之一 */
+.buzz:active:not([aria-disabled="true"]) .buzz-face, .buzz.pressed .buzz-face { transform: translateY(0); }
+.buzz:active:not([aria-disabled="true"]), .buzz.pressed { transform: none; filter: none; }
+.buzz[aria-disabled="true"] { background: var(--surface-2); }
+.buzz[aria-disabled="true"] .buzz-face { background: var(--surface); color: var(--text); border: 2px solid var(--line); }
+.buzz[aria-disabled="true"] .buzz-face .ic { opacity: 0.7; }
+/* 搶到的那一下：鈴鐺搖一下、往外擴散兩圈玩家色的光 */
+.buzz .wave { position: absolute; inset: 0; border-radius: 50%; border: 3px solid var(--c); opacity: 0; pointer-events: none; }
+.buzz.ring .wave { animation: buzz-wave 0.8s ease-out; }
+.buzz.ring .wave + .wave { animation-delay: 0.15s; }
+.buzz.ring .buzz-face .ic { animation: buzz-swing 0.7s cubic-bezier(0.3, 0.7, 0.4, 1); }
+@keyframes buzz-wave { 0% { opacity: 0.9; transform: scale(1); } 100% { opacity: 0; transform: scale(1.35); } }
+@keyframes buzz-swing { 0%, 100% { transform: none; } 15% { transform: rotate(18deg); } 35% { transform: rotate(-14deg); } 55% { transform: rotate(9deg); } 75% { transform: rotate(-4deg); } }
+/* 沒有玻璃時的搖頭（有玻璃時由 bg.js 的彈簧搖整顆按鈕） */
+.buzz.nope { animation: buzz-nope 0.42s cubic-bezier(0.36, 0.07, 0.19, 0.97); }
+@keyframes buzz-nope { 0%, 100% { transform: none; } 20% { transform: translateX(-10px); } 40% { transform: translateX(9px); } 60% { transform: translateX(-6px); } 80% { transform: translateX(3px); } }
 .buzz-wrap { display: flex; flex-direction: column; align-items: center; gap: 1rem; }
+/* 按鈕下方固定一格：平常是第一次的說明，準備中偷按時換成玻璃膠囊提示（不會自己消失，可以搶的時候才收起來） */
+.buzz-msg { min-height: 3.3rem; display: flex; align-items: center; justify-content: center; }
 .buzz-tip { color: var(--muted); font-size: 1rem; font-weight: 700; text-align: center; }
-.buzz:disabled { background: var(--surface-2); }
-.buzz:disabled .buzz-face { background: var(--surface); color: var(--muted); border: 2px solid var(--line); font-size: min(2rem, 9vw); }
+.buzz-warn { display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.55rem 1.1rem; border-radius: var(--r-pill); font-weight: 700; font-size: 1rem; color: var(--text); }
+.buzz-warn .ic { width: 1.15em; height: 1.15em; flex: none; color: var(--accent); }
+.buzz-warn.pop { animation: buzz-pop 0.3s cubic-bezier(0.3, 1.5, 0.5, 1); }
+@keyframes buzz-pop { 0% { transform: scale(0.85); opacity: 0; } 100% { transform: none; opacity: 1; } }
+/* 讓 iPhone 震動用的系統開關：看不到、點不到，只在按搶答時由程式點一下 */
+.haptic-sw { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); opacity: 0; pointer-events: none; }
+html.lg-on .buzz.lg { padding: 0; }
+html.lg-on .buzz.lg .buzz-face { background: transparent; border: 0; transform: none; transition: none; color: var(--text); }
+@media (prefers-reduced-motion: reduce) { .buzz *, .buzz, .buzz-warn { animation: none !important; } }
 
 /* 選擇題 */
 .choices { width: 100%; max-width: 30rem; display: flex; flex-direction: column; gap: 0.75rem; }
@@ -137,6 +164,7 @@ body { --c: var(--accent); user-select: none; -webkit-user-select: none; touch-a
   .me-score { order: 1; } .round-label { order: 2; } .menu-btn { order: 3; }
   .panel { padding: 0.5rem 0; gap: 0.8rem; }
   .buzz { width: min(52vh, 18rem); }
+  .buzz-msg { min-height: 2.8rem; }
   .choices { max-width: 46rem; }
   .choice-list { display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem; }
   .choice { min-height: 2.9rem; }

@@ -20,6 +20,9 @@
 
   // ---------- 回饋：震動和聲音一組，一種模式只代表一件事；兩者都可以在選單裡關掉 ----------
   const canVibrate = typeof navigator.vibrate === 'function';
+  // iPhone 不支援 navigator.vibrate，但 iOS 18 以上點一下「開關」樣式的 checkbox 會有系統觸覺回饋；
+  // 只能在使用者自己點的那一下借用，所以只用在按搶答鈕
+  const canSwitchHaptic = !canVibrate && 'switch' in document.createElement('input');
   let hapticsOn = store.get('gsp-haptics', '1') === '1';
   let soundOn = store.get('gsp-psfx', '1') === '1';
   // 手機音效是背景性質：跟著靜音開關，也不打斷玩家自己在聽的音樂
@@ -42,11 +45,23 @@
       t += dur * 0.9;
     }
   }
+  // 鈴聲：幾個泛音一起響、慢慢消失（像櫃檯的服務鈴）；悶聲：兩下低沉的短音
+  function chime(parts) {
+    if (!soundOn || !actx) return;
+    const t0 = actx.currentTime;
+    for (const [f, vol, dur, type = 'sine', at = 0] of parts) {
+      const o = actx.createOscillator(); const g = actx.createGain(); const t = t0 + at;
+      o.type = type; o.frequency.value = f;
+      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + 0.004); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      o.connect(g).connect(actx.destination); o.start(t); o.stop(t + dur);
+    }
+  }
   // 強度一致：輕的動作（倒數、按下）短而輕；結果（答對、答錯）長而明顯
   const FEEDBACK = {
     countdown: { v: 15, s: () => tone([700], 0.05, 0.05) },
     go: { v: 40, s: () => tone([990], 0.07, 0.08) },
-    press: { v: 25, s: () => tone([1200], 0.04, 0.08) },
+    press: { v: 30, s: () => chime([[2093, 0.3, 1.3], [5340, 0.1, 0.45], [3136, 0.08, 0.8]]) },
+    early: { v: [20, 60, 20], s: () => chime([[180, 0.25, 0.12, 'triangle'], [150, 0.2, 0.12, 'triangle', 0.11]]) },
     won: { v: [40, 30, 40], s: () => tone([880, 1320], 0.08, 0.1) },
     denied: { v: [20, 40, 20], s: () => tone([300], 0.08, 0.06) },
     correct: { v: [50, 50, 120], s: () => tone([660, 880, 1320], 0.12, 0.14) },
@@ -57,6 +72,10 @@
     if (!f) return;
     if (hapticsOn && canVibrate) { try { navigator.vibrate(f.v); } catch (e) { /* */ } }
     f.s();
+  }
+  function hapticTap() {
+    if (!hapticsOn || !canSwitchHaptic) return;
+    try { $('haptic-tap').click(); } catch (e) { /* */ }
   }
 
   function show(view) {
@@ -159,7 +178,7 @@
   const menu = $('menu');
   $('menu-btn').addEventListener('click', () => { ensureCtx(); menu.showModal(); });
   function renderSwitches() {
-    $('haptic-sw').hidden = !canVibrate; // iPhone 的網頁不能震動，就不顯示這個開關
+    $('haptic-sw').hidden = !canVibrate && !canSwitchHaptic; // 完全不能震動的裝置不顯示這個開關
     $('haptic-sw').setAttribute('aria-checked', String(hapticsOn));
     $('sound-sw').setAttribute('aria-checked', String(soundOn));
   }
@@ -211,11 +230,23 @@
 
   // ---------- 搶答 ----------
   const buzzBtn = $('buzz');
+  // 準備中用 aria-disabled 而不是 disabled：按鈕還按得到，才能告訴玩家「還在準備階段」
+  const notReady = () => buzzBtn.getAttribute('aria-disabled') === 'true';
+  function restart(el, cls) { el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); }
+  function early() {
+    feedback('early');
+    // 整顆按鈕一起搖：有玻璃時用 bg.js 的彈簧，沒有時用 CSS
+    if (!(window.lgNope && window.lgNope(buzzBtn))) restart(buzzBtn, 'nope');
+    $('buzz-tip').hidden = true;
+    $('buzz-warn').hidden = false;
+    restart($('buzz-warn'), 'pop');
+  }
   function doBuzz(e) {
     e.preventDefault();
-    if (buzzBtn.disabled) return;
     ensureCtx();
+    if (notReady()) { early(); return; }
     buzzBtn.classList.add('pressed');
+    restart(buzzBtn, 'ring');
     feedback('press');
     store.set('gsp-buzzed', '1');
     $('buzz-tip').hidden = true;
@@ -231,6 +262,7 @@
   }
   buzzBtn.addEventListener('pointerdown', buzzOnce);
   buzzBtn.addEventListener('click', buzzOnce);
+  buzzBtn.addEventListener('click', hapticTap);   // iPhone 的觸覺回饋只能在 click 裡觸發
 
   $('choice-list').addEventListener('click', (e) => {
     const b = e.target.closest('.choice');
@@ -289,13 +321,13 @@
       }
       case 'countdown':
         showBuzz = true;
-        buzzBtn.disabled = true;
+        buzzBtn.setAttribute('aria-disabled', 'true');
         face.textContent = '準備';
         break;
       case 'playing':
         if (s.locked && artistEarlyRound === s.round) setWait('這題你已經搶過', '只對歌手要在最後 5 秒才算分，下一題再搶');
         else if (s.locked) setWait(icon('x') + '這題你已經答錯', '下一題再搶', 'bad');
-        else { showBuzz = true; buzzBtn.disabled = false; face.textContent = '搶答'; }
+        else { showBuzz = true; buzzBtn.removeAttribute('aria-disabled'); face.textContent = '搶答'; }
         break;
       case 'answering':
         if (s.myTurn && !judgeMode) {
@@ -328,9 +360,11 @@
 
     $('buzz-wrap').hidden = !showBuzz;
     // 語音控制要能說出畫面上的字，所以名稱以畫面上的字開頭
-    if (buzzBtn.disabled) buzzBtn.setAttribute('aria-label', '準備，還不能搶答'); else buzzBtn.removeAttribute('aria-label');
+    if (notReady()) buzzBtn.setAttribute('aria-label', '準備，還不能搶答'); else buzzBtn.removeAttribute('aria-label');
+    // 「還在準備階段」留到可以搶的時候才收起來
+    if (!showBuzz || !notReady()) { $('buzz-warn').hidden = true; buzzBtn.classList.remove('ring', 'nope'); }
     // 情境提示：第一次能搶答時，在按鈕旁邊說明一次
-    $('buzz-tip').hidden = !(showBuzz && !buzzBtn.disabled && store.get('gsp-buzzed', '0') !== '1');
+    $('buzz-tip').hidden = !(showBuzz && !notReady() && $('buzz-warn').hidden && store.get('gsp-buzzed', '0') !== '1');
     $('wait').hidden = showBuzz || showChoices;
     $('choices').hidden = !showChoices;
     const inLobby = s.phase === 'lobby' && !s.paused;
