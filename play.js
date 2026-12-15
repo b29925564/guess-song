@@ -177,6 +177,12 @@
   // ---------- 選單 ----------
   const menu = $('menu');
   $('menu-btn').addEventListener('click', () => { ensureCtx(); menu.showModal(); });
+  // 點側欄旁邊的暗處也會收起來（點到的是 dialog 本身，不是裡面的內容）
+  menu.addEventListener('click', (e) => {
+    if (e.target !== menu) return;
+    const r = menu.getBoundingClientRect();
+    if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) menu.close();
+  });
   function renderSwitches() {
     $('haptic-sw').hidden = !canVibrate && !canSwitchHaptic; // 完全不能震動的裝置不顯示這個開關
     $('haptic-sw').setAttribute('aria-checked', String(hapticsOn));
@@ -286,9 +292,12 @@
   let clashTimer = 0;
   function setClash(kind, color = '', key = '', say = '', brief = false) {
     const el = $('clash');
+    // 搶答結果蓋住背景時，側欄按鈕的玻璃（畫在背景上）會被蓋掉：這段時間改用毛玻璃底
+    const solidToggle = (on) => $('menu-btn').classList.toggle('glass', on);
     if (!kind) {
       clashKey = ''; clearTimeout(clashTimer);
       el.hidden = true; el.className = 'clash';
+      solidToggle(false);
       return;
     }
     if (key === clashKey) return;
@@ -296,6 +305,7 @@
     el.style.setProperty('--cc', color);
     el.className = 'clash ' + kind;
     el.hidden = false;
+    solidToggle(true);
     void el.offsetWidth;
     el.classList.add('go');
     $('clash-say').textContent = say;
@@ -303,7 +313,7 @@
     if (brief) {
       clashTimer = setTimeout(() => {
         el.classList.add('out');
-        clashTimer = setTimeout(() => { el.hidden = true; }, 250);
+        clashTimer = setTimeout(() => { el.hidden = true; solidToggle(false); }, 250);
       }, 1300);
     }
   }
@@ -314,9 +324,13 @@
     document.body.style.setProperty('--c', me.color);
     $('me-name').textContent = me.name;
     $('me-score').textContent = fmt(me.score);
-    $('me-rank').textContent = s.players.length > 1 ? `第 ${me.rank} 名` : '';
-    $('me-rank').hidden = s.players.length <= 1;
-    $('round-label').textContent = s.totalRounds && !['lobby', 'gameover'].includes(s.phase) ? `第 ${s.round} / ${s.totalRounds} 題` : '';
+    // 側欄的三格：只有一個人時不顯示名次；大廳和結算不顯示題號
+    $('me-rank').textContent = me.rank;
+    $('me-rank-box').hidden = s.players.length <= 1;
+    const inRound = s.totalRounds && !['lobby', 'gameover'].includes(s.phase);
+    $('round-box').hidden = !inRound;
+    $('round-now').textContent = inRound ? s.round : '';
+    $('round-total').textContent = inRound ? `/ ${s.totalRounds}` : '';
 
     let showBuzz = false;
     let showChoices = false;

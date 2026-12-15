@@ -36,13 +36,8 @@
 
   <!-- 遊戲中 -->
   <main id="game" class="view">
-    <!-- 導覽列（Liquid Glass）：名字、分數和選單在上方，拇指常按的搶答鈕在中間 -->
-    <header class="top glass">
-      <p class="me pcap"><b id="me-name"></b></p>
-      <button id="menu-btn" class="btn-ghost menu-btn" aria-haspopup="dialog">選單</button>
-      <p class="me-score"><span id="me-rank" class="rank"></span><b id="me-score">0</b> 分</p>
-      <p id="round-label" class="round-label"></p>
-    </header>
+    <!-- 側欄按鈕：左上角一顆玻璃圓鈕，名字、分數、題號和設定都收在側欄裡，畫面中間只留搶答 -->
+    <button id="menu-btn" class="btn-ghost sb-toggle" type="button" aria-haspopup="dialog" aria-controls="menu" aria-label="打開側欄（分數和設定）"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-sidebar"/></svg></button>
 
     <section class="panel" id="panel">
       <div id="wait" class="wait" role="status">
@@ -105,13 +100,21 @@
         <div class="cl-tape" data-o="r" style="--y:84.5%;--r:7deg;--d:.4s;--l:170cqw"></div>
         <div class="cl-tape" data-o="l" style="--y:51.5%;--r:52deg;--d:.45s;--l:230cqw"></div>
         <p class="cl-sh">Sh<span>.</span><span>.</span><span>.</span><span>.</span><span>.</span></p>
-        <div class="clash-orb"><svg class="ic cw-ic" focusable="false"><use href="#i-speak"/></svg><svg class="ic cl-ic" focusable="false"><use href="#i-hand"/></svg></div>
       </div>
     </div>
   </main>
 
-  <dialog id="menu" class="menu sheet" aria-labelledby="menu-title">
-    <h2 id="menu-title">選單</h2>
+  <!-- 側欄：從左邊滑出來的玻璃面板。點 ✕、旁邊暗處或按 Esc 收起來 -->
+  <dialog id="menu" class="sb sheet" aria-label="我的分數和設定">
+    <div class="sb-head">
+      <p class="me pcap"><b id="me-name"></b></p>
+      <form method="dialog"><button class="sb-close" aria-label="收起側欄"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-x"/></svg></button></form>
+    </div>
+    <dl class="sb-stats">
+      <div id="me-rank-box"><dt>名次</dt><dd><span id="me-rank"></span><small>名</small></dd></div>
+      <div><dt>分數</dt><dd id="me-score">0</dd></div>
+      <div id="round-box"><dt>題目</dt><dd><span id="round-now"></span><small id="round-total"></small></dd></div>
+    </dl>
     <div class="menu-rows">
       <div class="menu-row" data-light-only>
         <h3 class="label" id="m-look">外觀</h3>
@@ -133,10 +136,7 @@
         </ul>
       </details>
     </div>
-    <div class="menu-actions">
-      <button id="leave-btn" class="btn-ghost leave">離開遊戲</button>
-      <form method="dialog"><button class="btn-primary">回到遊戲</button></form>
-    </div>
+    <button id="leave-btn" class="btn-ghost leave">離開遊戲</button>
   </dialog>
 
   <dialog id="look" class="menu sheet" aria-labelledby="look-title">
