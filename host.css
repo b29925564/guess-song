@@ -38,23 +38,25 @@ body { --hit: 2.3rem; min-height: 100dvh; }
 /* 曲風：九種剛好 3×3，撐滿剩下的高度（下緣和右邊的加入區對齊），方塊大、好按。間距一致，看起來是一個格線 */
 .genres { flex: 1 1 auto; min-height: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-rows: minmax(3.6rem, 1fr); gap: 0.7rem; }
 .genre {
-  position: relative; text-align: start;
+  position: relative; text-align: center;
   min-height: 3.6rem; padding: 0.9rem 1.1rem;
   border-radius: var(--r-card); background: var(--card); border: 2px solid transparent;
-  display: flex; flex-direction: column; justify-content: flex-end; gap: 0.15rem;
+  display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 0.15rem;
   container-type: inline-size;
 }
 .genre:hover { background: var(--card-hi); }
 /* 曲風都是液態玻璃（bg.js 畫），選中的那個有一圈會流光的金邊。沒有玻璃時（增加對比、降低透明度、不支援 WebGL）是半透明卡片，選中的用金色外框 */
 .genre[aria-pressed="true"] { border-color: var(--accent-line); }
-/* 曲風名稱：沒有打勾後，名稱就是方塊唯一的內容，所以放大、靠左下（像專輯卡片的標題），字級跟著方塊寬度走。
-   宋體大標字距稍微放開，西文（K-POP）不放；字重 700 讓細的宋體橫筆在玻璃上不會糊 */
+/* 曲風名稱：名稱是方塊唯一的內容，而方塊是一顆按鈕，所以像按鈕標籤一樣置中（主持人手機的曲風也是置中），
+   四周空間夠，字放大到方塊寬度的 16%（1080p 約 60px）。字級跟著方塊寬度走。
+   宋體大標字距稍微放開，西文（K-POP）不放；字距會加在最後一個字後面，置中時左邊補一樣的空間，字才不會偏左。
+   字重 700 讓細的宋體橫筆在玻璃上不會糊 */
 .genre-name {
   font-family: var(--display); font-weight: 700; line-height: 1.15;
-  font-size: clamp(1rem, 10.5cqi, 2.6rem); letter-spacing: 0.06em;
+  font-size: clamp(1rem, 16cqi, 3.2rem); letter-spacing: 0.06em; padding-inline-start: 0.06em;
   text-wrap: balance; font-kerning: normal;
 }
-.genre-name:lang(en), .genre-name.latin { letter-spacing: 0.01em; }
+.genre-name:lang(en), .genre-name.latin { letter-spacing: 0.01em; padding-inline-start: 0.01em; }
 
 /* 遊戲設定、偏好設定的對話框 */
 .panel { width: min(92vw, 52rem); max-height: 92dvh; }
