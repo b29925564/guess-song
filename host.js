@@ -885,17 +885,7 @@
   let prepKey = '';
   let prepTimer = 0;
 
-  // ---------- 準備中：看得到進度，順便給提示 ----------
-  const TIPS = [
-    () => '越早搶答，答對時加的分越多',
-    () => '答錯會扣 50 分，而且這題不能再搶，沒把握可以先等一下',
-    () => `按 ${keyName(keymap.pause)} 可以暫停，暫停選單裡可以調音量、文字大小${document.documentElement.classList.contains('light-ok') ? '和外觀' : ''}`,
-    () => '遊戲進行中也能加入，按上方的「加入代碼」就會顯示 QR Code',
-    () => '口頭回答時，歌名和歌手都說對會多加 50 分',
-    () => '口頭回答時，歌曲剩最後 5 秒只猜出歌手也能得 50 分',
-    () => '主持人可以用手機設定遊戲，音樂一播就看得到答案',
-  ];
-  let tipShown = '';
+  // ---------- 準備中：看得到進度 ----------
   function renderLoading(entering) {
     const L = state.loading;
     const known = !!(L && L.total);
@@ -906,10 +896,6 @@
       $('loading-bar').setAttribute('aria-valuenow', String(Math.round(f * 100)));
       $('loading-count').textContent = `準備進度 ${L.done} / ${L.total}`;
     } else $('loading-count').textContent = '';
-    if (entering || !tipShown) {
-      tipShown = TIPS[Math.floor(Math.random() * TIPS.length)]();
-      $('loading-tip').textContent = `小提示：${tipShown}`;
-    }
   }
 
   function renderScorebar() {
@@ -935,7 +921,6 @@
     $('paused-overlay').hidden = !s.paused;
     // 暫停選單蓋住整個畫面：後面的東西暫時不能被點到或用 Tab、手把移過去
     for (const el of [document.querySelector('.stage-head'), $('scorebar'), document.querySelector('.deck'), $('reveal'), $('buzz-overlay'), $('countdown')]) el.inert = !!s.paused;
-    $('paused-why').textContent = autoPaused ? '切換到別的視窗時，遊戲自動暫停了' : '';
     $('invite-key').textContent = keyName(keymap.invite);
     $('judge-yes').innerHTML = `${icon('check')}歌名對${kb('yes')}`;
     $('judge-both').innerHTML = `${icon('check')}歌名和歌手都對${kb('both')}`;
@@ -957,7 +942,7 @@
     if (s.phase === 'countdown') { msg.textContent = '準備…'; sub.textContent = ''; }
     else if (s.phase === 'playing') {
       msg.textContent = ''; // 怎麼搶答玩家手機上就看得到，電視不用再講
-      sub.textContent = s.lockedOut.length ? `已有 ${s.lockedOut.length} 人答錯，這題不能再搶` : '';
+      sub.textContent = s.lockedOut.length ? `已有 ${s.lockedOut.length} 人答錯` : '';
     } else { msg.textContent = ''; sub.textContent = ''; }
 
     // 搶答
@@ -990,7 +975,7 @@
         r.classList.toggle('neutral', res.type === 'artistEarly');
         r.innerHTML = res.type === 'artistEarly' ? '只對歌手，還沒到最後 5 秒，不加不扣'
           : icon('x') + (res.type === 'timeout' ? (judge ? '時間到，失去本題作答機會' : `時間到，扣 ${fmt(-res.points)} 分`) : `答錯了，扣 ${fmt(-res.points)} 分`);
-        $('buzz-sub').textContent = '音樂馬上繼續，其他人可以搶答';
+        $('buzz-sub').textContent = '';
       }
     }
 

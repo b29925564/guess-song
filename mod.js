@@ -288,10 +288,10 @@
     else if (phase === 'countdown') { title = '準備播放…'; sub = '先看一下答案'; }
     else if (phase === 'playing') {
       title = '播放中';
-      sub = s.lockedOut.length ? `已有 ${s.lockedOut.length} 人答錯，這題不能再搶` : '等玩家搶答';
+      sub = s.lockedOut.length ? `已有 ${s.lockedOut.length} 人答錯` : '等玩家搶答';
     } else if (phase === 'answering' && s.buzzer) {
-      if (r && r.type === 'artistEarly') { title = `${s.buzzer.name} 只對歌手`; sub = '還沒到最後 5 秒，不加不扣，音樂馬上繼續'; }
-      else if (r && r.type !== 'correct') { title = `${s.buzzer.name} ${r.type === 'timeout' ? '時間到' : '答錯了'}`; tone = 'bad'; sub = r.points ? `扣 ${-r.points} 分，音樂馬上繼續` : '失去本題作答機會，音樂馬上繼續'; }
+      if (r && r.type === 'artistEarly') { title = `${s.buzzer.name} 只對歌手`; sub = '還沒到最後 5 秒，不加不扣'; }
+      else if (r && r.type !== 'correct') { title = `${s.buzzer.name} ${r.type === 'timeout' ? '時間到' : '答錯了'}`; tone = 'bad'; sub = r.points ? `扣 ${-r.points} 分` : '失去本題作答機會'; }
       else if (s.settings.mode === 'judge') {
         title = s.answerLocked ? `${s.buzzer.name} 搶到了，已鎖定` : `${s.buzzer.name} 搶到了，剩 ${answerLeft(s)} 秒`;
         sub = s.answerLocked ? '倒數停住了，慢慢判定' : s.buzzArtistOk ? '最後 5 秒搶到，說對歌手也算分' : '對方說完就按「鎖定倒數」，再判定';
