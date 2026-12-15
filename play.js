@@ -299,6 +299,7 @@
   // 搶答結果畫面：kind = 'win' | 'lose' | ''；同一次搶答只播一次動畫
   let clashKey = '';
   let clashTimer = 0;
+  let clashAt = 0; // 「請回答」出現的時間：鎖定鍵彈出來之前不接受按壓
   // 搶答結果的舞台放在左上角側欄按鈕的下方
   function placeClash() {
     const top = $('menu-btn');
@@ -324,6 +325,7 @@
     solidToggle(true);
     void el.offsetWidth;
     el.classList.add('go');
+    clashAt = Date.now();
     $('clash-say').textContent = say;
     // 選擇題模式：播完「請回答」就淡出，讓出選項
     if (brief) {
@@ -524,9 +526,13 @@
     if (!s.answerLocked) { el.classList.remove('hit'); void el.offsetWidth; el.classList.add('hit'); }
   }
   setInterval(updateAnswerSec, 100);
+  const LOCK_ARM_MS = 1100;
   $('lock-btn').addEventListener('click', () => {
     const b = $('lock-btn');
     if (b.disabled || !state || state.answerLocked) return;
+    // 鎖定鍵 0.62 秒後才開始彈出（彈出前是透明、放大的），搶答那一下放開手指的 click 會落在它上面：
+    // 彈完（約 1.1 秒）之前一律不算
+    if (Date.now() - clashAt < LOCK_ARM_MS) return;
     b.disabled = true;
     feedback('press');
     net.send({ t: 'lock' });
