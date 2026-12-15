@@ -95,7 +95,13 @@
     room: () => room,
     onOpen: () => { setStatus(''); if (myName) net.send({ t: 'join', id: myId, name: myName }); },
     onData,
-    onOffline: (off) => { $('offline').hidden = !off || !(joined || everJoined); },
+    onOffline: (off) => {
+      const show = off && (joined || everJoined);
+      $('offline').hidden = !show;
+      // 斷線橫幅蓋在最上面：左上角側欄按鈕和搶答舞台跟著往下讓開
+      document.documentElement.style.setProperty('--off-h', show ? `${$('offline').offsetHeight}px` : '0px');
+      if (!$('clash').hidden) placeClash();
+    },
     onUnavailable: () => {
       if (everJoined) return false; // 玩過了：主機可能只是重新整理，繼續重連
       // 主機沒開或已經換了一場：不要一直重試
@@ -366,7 +372,7 @@
         break;
       case 'loading': {
         const L = s.loading;
-        setWait('準備歌曲中…', L && L.total ? `搜尋進度 ${L.done} / ${L.total}` : '馬上開始');
+        setWait('正在挑選歌曲…', L && L.total ? `準備進度 ${L.done} / ${L.total}` : '馬上開始');
         break;
       }
       case 'countdown':
@@ -401,9 +407,9 @@
         showArt = r.artwork || '';
         const ans = `<span class="answer">${esc(r.title || '')}</span>${r.artist ? `<span class="answer-artist">${esc(r.artist)}</span>` : ''}`;
         const what = r.kind === 'both' ? '歌名和歌手都答對' : r.kind === 'title' ? '答對歌名' : r.kind === 'artist' ? '答對歌手' : '答對了';
-        if (r.winner && r.winner.id === me.id) setWait(`${icon('check')}${what}，加 ${fmt(r.points)} 分`, ans, 'good');
+        if (r.winner && r.winner.id === me.id) setWait(`${icon('check')}${what}，<span class="nw">加 ${fmt(r.points)} 分</span>`, ans, 'good');
         else if (r.winner) setWait(`${esc(r.winner.name)} ${what}`, ans);
-        else setWait('這題沒有人答對', ans);
+        else setWait('無人答對', ans);
         break;
       }
       case 'gameover':
