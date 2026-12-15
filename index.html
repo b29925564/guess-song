@@ -136,6 +136,7 @@
           <p id="buzz-sub" class="buzz-sub"></p>
           <div id="answer-ring" class="answer-ring" aria-hidden="true"><span id="answer-sec">10</span></div>
           <div id="judge-btns" class="judge-btns" hidden>
+            <button id="judge-lock" class="btn-lock"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-lock"/></svg>鎖定倒數</button>
             <button id="judge-yes" class="btn-yes"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-check"/></svg>歌名對</button>
             <button id="judge-both" class="btn-yes"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-check"/></svg>歌名和歌手都對</button>
             <button id="judge-artist" class="btn-yes btn-part"><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-check"/></svg>只對歌手</button>
@@ -210,9 +211,9 @@
           </div>
         </div>
         <div class="opt">
-          <h3 class="label" id="o-answer">四選一的作答時間</h3>
+          <h3 class="label" id="o-answer">搶到後的作答時間</h3>
           <div class="seg" data-key="answerSeconds" role="group" aria-labelledby="o-answer">
-            <button data-v="10">10 秒</button><button data-v="20">20 秒</button><button data-v="30">30 秒</button>
+            <button data-v="5">5 秒</button><button data-v="10">10 秒</button><button data-v="20">20 秒</button><button data-v="30">30 秒</button>
           </div>
         </div>
         <div class="opt">

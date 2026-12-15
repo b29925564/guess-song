@@ -87,6 +87,7 @@
             <p id="r-sub" class="r-sub"></p>
           </div>
           <button id="rejudge-btn" class="btn-ghost" type="button" aria-haspopup="dialog" hidden>改判</button>
+          <button id="lock-btn" class="btn-ghost btn-lock" type="button" hidden><svg class="ic" aria-hidden="true" focusable="false"><use href="#i-lock"/></svg>鎖定倒數</button>
         </div>
         <div id="r-bar" class="timebar" role="progressbar" aria-label="剩餘播放時間" aria-valuemin="0" aria-valuemax="100"><div id="r-fill" class="fill"></div></div>
       </div>
@@ -151,9 +152,9 @@
       <p id="mode-note" class="opt-note"></p>
     </div>
     <div class="opt" id="opt-answer">
-      <h3 class="label" id="o-answer">四選一的作答時間</h3>
+      <h3 class="label" id="o-answer">搶到後的作答時間</h3>
       <div class="seg" data-key="answerSeconds" role="group" aria-labelledby="o-answer">
-        <button data-v="10">10 秒</button><button data-v="20">20 秒</button><button data-v="30">30 秒</button>
+        <button data-v="5">5 秒</button><button data-v="10">10 秒</button><button data-v="20">20 秒</button><button data-v="30">30 秒</button>
       </div>
     </div>
     <div class="opt">

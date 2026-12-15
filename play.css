@@ -201,7 +201,9 @@ html.lg-on .buzz.lg .buzz-face { background: transparent; border: 0; transform: 
 .clash-flood { position: absolute; left: 50%; top: 56%; width: 60vmax; aspect-ratio: 1; translate: -50% -50%; border-radius: 50%; scale: 4.2; }
 .clash.win .clash-flood { background: radial-gradient(circle, color-mix(in srgb, var(--cc) 55%, #000) 0 30%, color-mix(in srgb, var(--cc) 22%, #000) 100%); }
 .clash.lose .clash-flood { background: radial-gradient(circle, color-mix(in srgb, var(--cc) 70%, #000) 0 35%, color-mix(in srgb, var(--cc) 40%, #000) 100%); }
-.clash-stage { position: relative; width: min(100vw - max(1.1rem, env(safe-area-inset-left)) - max(1.1rem, env(safe-area-inset-right)), (100dvh - max(1rem, env(safe-area-inset-top)) - max(1rem, env(safe-area-inset-bottom))) * 9 / 17); aspect-ratio: 9 / 17; container-type: inline-size; }
+/* 舞台排在上面玻璃列的下方（--bar-b＝玻璃列底部，由 play.js 量），右上角的倒數數字和字都不會被玻璃列蓋住 */
+.clash { --top: max(max(1rem, env(safe-area-inset-top)), var(--bar-b, 0px) + 0.5rem); padding-top: var(--top); padding-bottom: max(1rem, env(safe-area-inset-bottom)); }
+.clash-stage { position: relative; width: min(100vw - max(1.1rem, env(safe-area-inset-left)) - max(1.1rem, env(safe-area-inset-right)), (100dvh - var(--top) - max(1rem, env(safe-area-inset-bottom))) * 9 / 17); aspect-ratio: 9 / 17; container-type: inline-size; }
 .clash.win .cl-dim, .clash.win .cl-tape, .clash.win .cl-sh, .clash.win .cl-ic,
 .clash.lose [class^="cw-"], .clash.lose .cw-ic { display: none; }
 
@@ -215,9 +217,26 @@ html.lg-on .buzz.lg .buzz-face { background: transparent; border: 0; transform: 
 .cw-shout span { position: absolute; left: var(--x); top: var(--y); font-size: var(--s); rotate: var(--r); translate: -50% -50%; line-height: 1;
   text-shadow: 5px 0 0 var(--ink), -5px 0 0 var(--ink), 0 5px 0 var(--ink), 0 -5px 0 var(--ink), 4px 4px 0 var(--ink), -4px 4px 0 var(--ink), 4px -4px 0 var(--ink), -4px -4px 0 var(--ink),
     .06em .05em 0 var(--cc), calc(.06em + 5px) calc(.05em + 5px) 0 var(--ink); }
-.cw-shout span:nth-child(1) { --s: 44cqw; --x: 32%; --y: 22%; --r: -14deg; }
-.cw-shout span:nth-child(2) { --s: 50cqw; --x: 66%; --y: 37%; --r: 8deg; }
-.cw-shout span:nth-child(3) { --s: 66cqw; --x: 50%; --y: 79%; --r: -10deg; }
+.cw-shout span:nth-child(1) { --s: 56cqw; --x: 34%; --y: 19%; --r: -12deg; }
+.cw-shout span:nth-child(2) { --s: 60cqw; --x: 62%; --y: 47%; --r: 7deg; }
+.cw-shout span:nth-child(3) { --s: 66cqw; --x: 50%; --y: 78%; --r: -9deg; }
+/* 拿掉中間的圓形圖示，「請回答」三個字放大排滿 */
+.clash.win .clash-orb { display: none; }
+
+/* 口頭回答的作答倒數：右上角每秒砸下一個數字（和「請回答」同一種字），最後 3 秒變紅；
+   主持人鎖定後數字停住變金色，下面出現鎖頭 */
+.cw-sec { position: absolute; right: 5%; top: 3%; font: 900 28cqw/1 var(--display); color: #fff; rotate: 8deg; z-index: 2; font-variant-numeric: tabular-nums;
+  text-shadow: 5px 0 0 var(--ink), -5px 0 0 var(--ink), 0 5px 0 var(--ink), 0 -5px 0 var(--ink), 4px 4px 0 var(--ink), -4px 4px 0 var(--ink), 4px -4px 0 var(--ink), -4px -4px 0 var(--ink),
+    .06em .05em 0 var(--cc), calc(.06em + 5px) calc(.05em + 5px) 0 var(--ink); }
+.cw-sec[hidden] { display: none; }
+.cw-sec.hit { animation: cw-slam .35s cubic-bezier(.2,1.6,.4,1); }
+@keyframes cw-slam { from { scale: 2.4; opacity: 0; } }
+.cw-sec.urgent { color: var(--bad); }
+.clash.locked .cw-sec { color: var(--accent); }
+.cw-lock { position: absolute; right: 4%; top: 21%; width: 13cqw; height: 13cqw; border-radius: 50%; background: var(--accent); color: var(--accent-ink); display: none; place-items: center; z-index: 2; box-shadow: 0 0 0 3px var(--ink); }
+.cw-lock .ic { width: 60%; height: 60%; margin: 0; }
+.clash.win.locked .cw-lock { display: grid; animation: cw-lock .3s cubic-bezier(.2,1.6,.4,1); }
+@keyframes cw-lock { from { scale: 1.3; } }
 .cw-dust { position: absolute; width: 5px; height: 5px; border-radius: 50%; background: #fff1c8; box-shadow: 0 0 8px #ffd37a; opacity: 0; }
 .cw-dust:nth-of-type(1) { left: 28%; top: 78%; } .cw-dust:nth-of-type(2) { left: 64%; top: 82%; animation-delay: .6s !important; }
 .cw-dust:nth-of-type(3) { left: 46%; top: 88%; animation-delay: 1.1s !important; } .cw-dust:nth-of-type(4) { left: 74%; top: 72%; animation-delay: 1.5s !important; }
