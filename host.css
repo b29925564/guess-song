@@ -224,8 +224,8 @@ kbd { font-size: 0.8rem; } /* 電視上按鍵標示也不小於最小字級 */
 .buzz-result { margin-top: 0.8rem; font-size: 2rem; font-weight: 700; color: var(--bad); }
 
 /* 公布答案 */
-.reveal { position: absolute; inset: 0; z-index: calc(var(--z-stage) + 2); display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 1.5rem 3rem; padding: 0.5rem; background: var(--bg); border-radius: var(--r-card); animation: fadeIn 300ms ease-out; overflow: auto; }
-.reveal-art { position: relative; width: min(40vh, 15rem); aspect-ratio: 1; flex: none; border-radius: var(--r-card); overflow: hidden; background: var(--surface); box-shadow: var(--shadow); }
+.reveal { position: absolute; inset: 0; z-index: calc(var(--z-stage) + 2); display: grid; grid-template-columns: auto minmax(0, 26rem) minmax(13rem, 18rem); grid-template-rows: minmax(0, 1fr); align-items: center; justify-content: center; gap: 1.5rem 2.5rem; padding: 1rem 1.5rem; background: var(--bg); border-radius: var(--r-card); animation: fadeIn 300ms ease-out; overflow: hidden; }
+.reveal-art { position: relative; width: min(32vh, 12rem); aspect-ratio: 1; flex: none; border-radius: var(--r-card); overflow: hidden; background: var(--surface); box-shadow: var(--shadow); }
 .reveal-art img { width: 100%; height: 100%; object-fit: cover; display: block; }
 :root:not([data-theme="light"]) .reveal-art img { filter: brightness(0.92); } /* 白底封面在深色模式不刺眼 */
 .art-ph { position: absolute; inset: 0; display: grid; place-items: center; font-size: 5rem; color: var(--muted); }
@@ -373,3 +373,63 @@ body.has-pad .screen { padding-bottom: 4rem; }
 .btn-part { background: var(--card); border: 2px solid var(--good); color: var(--text); }
 .btn-part .ic { color: var(--good); }
 .buzz-result.neutral { color: var(--text); }
+
+/* ---------- 公布答案的排行榜：樣式照分數列（實心卡片、玩家色），玩家色改成流光邊框，字和曲風方塊一樣用 M PLUS 2 Black ---------- */
+.reveal-board { align-self: stretch; min-width: 0; min-height: 0; display: flex; flex-direction: column; justify-content: center; gap: 0.5rem; }
+/* --k：排行榜整體縮放，人多或畫面矮時由 host.js 算出來，保證不捲動 */
+.lb { --k: 1; position: relative; list-style: none; margin: 0; padding: 0; width: 100%; font-size: calc(var(--k) * 1rem); }
+.lb li {
+  position: absolute; inset-inline: 0; top: 0; height: 3.1em; box-sizing: border-box;
+  display: flex; align-items: center; gap: 0.5em; padding: 0 0.8em;
+  border-radius: var(--r-tile); background: var(--card); transform-origin: 50% 50%; will-change: transform;
+  font-family: var(--display); font-weight: 900; letter-spacing: 0.02em;
+}
+@property --lb-a { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
+.lb li::before {
+  content: ''; position: absolute; inset: 0; border-radius: inherit; padding: 3px; pointer-events: none;
+  filter: drop-shadow(0 0 3px color-mix(in oklab, var(--c), white 40%));
+  --dim: color-mix(in oklab, var(--c), black 35%);
+  background: conic-gradient(from var(--lb-a),
+    #fff 0deg, color-mix(in oklab, var(--c), white 55%) 22deg, var(--c) 48deg, var(--dim) 78deg,
+    var(--dim) 102deg, var(--c) 132deg, color-mix(in oklab, var(--c), white 40%) 160deg,
+    color-mix(in oklab, var(--c), white 70%) 180deg, color-mix(in oklab, var(--c), white 40%) 200deg,
+    var(--c) 228deg, var(--dim) 258deg, var(--dim) 282deg, var(--c) 312deg,
+    color-mix(in oklab, var(--c), white 55%) 338deg, #fff 360deg);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor; mask-composite: exclude;
+  animation: lb-flow 7s linear infinite; animation-delay: var(--d, 0s);
+}
+@keyframes lb-flow { to { --lb-a: 360deg; } }
+html.rm .lb li::before { animation: none; }
+@media (prefers-reduced-motion: reduce) { .lb li::before { animation: none; } }
+.lb li.up { z-index: 2; background: var(--surface); box-shadow: var(--shadow); transition: box-shadow 300ms; }
+.lb li.high { box-shadow: 0 1.8rem 3.2rem rgba(8, 3, 3, 0.65), 0 0.6rem 1.2rem rgba(8, 3, 3, 0.4); }
+.lb .rank { color: var(--muted); font-size: 1em; min-width: 1.2em; text-align: center; display: inline-block; font-variant-numeric: tabular-nums; }
+.lb .name { flex: 1 1 auto; font-size: 0.9em; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.lb .score { font-size: 1.1em; font-variant-numeric: tabular-nums; }
+.lb .gain, .lb .moved { font-size: 0.8em; display: inline-flex; align-items: center; opacity: 0; transition: opacity 250ms; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.lb .gain { color: var(--good); }
+.lb .moved.rise { color: var(--good); }
+.lb .moved.fall { color: var(--bad); }
+.lb .gain .ic, .lb .moved .ic { margin-inline-end: 0.1em; }
+.lb .gain.on, .lb .moved.on { opacity: 1; }
+.lb li.offline { opacity: 0.6; }
+
+/* 窄而高（手機直拿）：一欄，歌名在上、排行榜在下，封面收起來 */
+@media (max-width: 44rem) {
+  .reveal { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); align-content: stretch; gap: 1rem; padding: 1rem; }
+  .reveal-art { display: none; }
+  .reveal-text { gap: 0.35rem; }
+  .reveal-title { font-size: 2rem; }
+  .reveal-artist { margin-bottom: 0.4rem; }
+}
+/* 不夠寬放三欄（小筆電、平板）或很矮（手機橫拿）：封面收起來，歌名｜排行榜兩欄 */
+@media (min-width: 44.01rem) and (max-width: 64rem), (min-width: 44.01rem) and (max-height: 30rem) {
+  .reveal { grid-template-columns: minmax(0, 24rem) minmax(13rem, 20rem); }
+  .reveal-art { display: none; }
+}
+@media (max-height: 30rem) {
+  .reveal { padding: 0.6rem 1rem; gap: 1rem 2rem; }
+  .reveal-title { font-size: 1.8rem; }
+  .reveal-artist { margin-bottom: 0.3rem; }
+}

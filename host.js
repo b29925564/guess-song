@@ -754,6 +754,7 @@
     $('eq').classList.toggle('on', s.phase === 'playing' && !s.paused);
     $('countdown').hidden = s.phase !== 'countdown' || s.paused;
     document.querySelector('.deck').style.visibility = s.phase === 'reveal' ? 'hidden' : '';
+    $('scorebar').hidden = s.phase === 'reveal'; // 公布答案時看下面的排行榜，上面不先爆雷
 
     const msg = $('stage-msg');
     const sub = $('stage-sub');
@@ -822,6 +823,185 @@
     renderScorebar();
   }
 
+  // ---------- 公布答案的排行榜：答對的人分數往上數，超過別人時有跨越的動態 ----------
+  // 超過 0～1 人：衝刺（越爬越快，跨過時被超的人壓扁、閃一下、兩人一起震）
+  // 超過 2 人以上：蓄力浮起 → 一跳到位，被超的人一整塊滑下去 → 像石頭一樣重重落下，所有人一起震
+  const LB = (() => {
+    const box = $('lb');
+    const ROW = 3.1, GAP = 0.5; // 以 em 計，乘上 --k
+    let rows = [], me = null, raf = 0, timers = [], passes = 0, start = {}, finalIdx = {}, k = 1, live = false, last = 0;
+    const reduce = () => document.documentElement.classList.contains('rm') || (motionPref === 'system' && matchMedia('(prefers-reduced-motion: reduce)').matches);
+    const later = (ms, f) => timers.push(setTimeout(f, ms));
+    const remPx = () => parseFloat(getComputedStyle(document.documentElement).fontSize);
+    const unit = () => (ROW + GAP) * k * remPx();
+    function stop() {
+      timers.forEach(clearTimeout); timers = [];
+      cancelAnimationFrame(raf); raf = 0; live = false; last = 0;
+    }
+    // 人多或畫面矮：整個排行榜等比縮小到放得下（不捲動）
+    function fit() {
+      const board = box.parentElement;
+      const avail = board.clientHeight - $('lb-label').offsetHeight - parseFloat(getComputedStyle(board).rowGap || 0);
+      const n = Math.max(1, rows.length);
+      const need = (n * ROW + (n - 1) * GAP) * remPx();
+      k = Math.max(0.45, Math.min(1, avail / need));
+      box.style.setProperty('--k', k.toFixed(3));
+      box.style.height = `${n * ROW + (n - 1) * GAP}em`;
+      paint();
+    }
+    function paint() {
+      const u = unit();
+      for (const r of rows) {
+        const jx = r.sh > 0.15 ? (Math.random() * 2 - 1) * r.sh : 0;
+        const jy = r.sh > 0.15 ? (Math.random() * 2 - 1) * r.sh * 0.5 : 0;
+        r.el.style.transform = `translate(${r.x + jx}px, ${r.y * u + jy}px) rotate(${jx * 0.15}deg) scale(${r.s * (2 - r.sq)}, ${r.s * r.sq})`;
+      }
+    }
+    function spring(r, key, vkey, target, stiff, damp, dt) {
+      r[vkey] += (-stiff * (r[key] - target) - damp * r[vkey]) * dt;
+      r[key] += r[vkey] * dt;
+    }
+    function tick(t) {
+      const dt = Math.min(0.033, (t - (last || t)) / 1000); last = t;
+      for (const r of rows) {
+        spring(r, 'y', 'vy', r.ty, r.soft ? 200 : 170, r.soft ? 15 : 17, dt);
+        // 落地後（heavy）：臨界阻尼，像石頭壓下去，不回彈
+        if (r.heavy) { spring(r, 's', 'vs', r.ts, 1600, 80, dt); spring(r, 'sq', 'vsq', 1, 400, 40, dt); if (!r.soft) spring(r, 'y', 'vy', r.ty, 1600, 80, dt); }
+        else { spring(r, 's', 'vs', r.ts, 260, 14, dt); spring(r, 'sq', 'vsq', 1, 420, 9, dt); }
+        spring(r, 'x', 'vx', r.tx, 200, 18, dt);
+        r.sh *= Math.pow(r.heavy ? 0.00002 : 0.0009, dt);
+      }
+      paint();
+      if (live) raf = requestAnimationFrame(tick);
+    }
+    function setRank(r, i) {
+      const pos = r.el.querySelector('.rank');
+      pos.textContent = i + 1;
+      if (!reduce()) pos.animate([{ transform: 'rotateX(90deg)' }, { transform: 'none' }], { duration: 300, easing: 'cubic-bezier(0.22,1,0.36,1)' });
+      r.rank = i; r.ty = i;
+    }
+    const order = () => [...rows].sort((p, q) => q.shown - p.shown || finalIdx[p.id] - finalIdx[q.id]);
+    const showScore = (r) => { r.el.querySelector('.score').textContent = fmt(Math.round(r.shown)); };
+    function mark(r, n) {
+      const mv = r.el.querySelector('.moved');
+      const up = n > 0;
+      mv.className = `moved ${up ? 'rise' : 'fall'} on`;
+      mv.innerHTML = `${icon(up ? 'up' : 'down')}${Math.abs(n)}`;
+      mv.setAttribute('aria-label', `${up ? '上升' : '下降'} ${Math.abs(n)} 名`);
+    }
+    const markAll = () => rows.forEach((r) => { if (r.rank !== start[r.id]) mark(r, start[r.id] - r.rank); });
+    // 被超過：壓扁、閃一下、震；超越者也一起震（超越越多名越大）
+    function passed(r) {
+      passes++;
+      const amp = 2 + passes * 3;
+      r.vsq -= 3.6; r.sh = Math.max(r.sh, amp); me.sh = Math.max(me.sh, amp);
+      r.el.animate([{ filter: 'brightness(1.6)' }, { filter: 'none' }], { duration: 350, easing: 'ease-out' });
+    }
+    function dash() {
+      const t0 = performance.now(), dur = 1500, from = me.score, gain = me.final - me.score;
+      const step = (now) => {
+        if (!live) return;
+        const t = Math.min(1, (now - t0) / dur);
+        me.shown = from + gain * (t * t * (1.6 - 0.6 * t));
+        showScore(me);
+        order().forEach((r, i) => {
+          if (r.rank === i) return;
+          const down = r !== me && i > r.rank;
+          setRank(r, i);
+          if (down) { passed(r); me.vy -= 4.5; me.vsq += 2.2; }
+        });
+        if (t < 1) return requestAnimationFrame(step);
+        me.shown = me.final; showScore(me);
+        me.ts = 1; me.tx = 0; me.vsq += 2.4; me.sh = Math.max(me.sh, 2 + passes * 3.5);
+        finish();
+      };
+      requestAnimationFrame(step);
+    }
+    function leap() {
+      const t0 = performance.now(), dur = 1100, from = me.score, gain = me.final - me.score;
+      me.el.classList.add('high');
+      const step = (now) => {
+        if (!live) return;
+        const t = Math.min(1, (now - t0) / dur);
+        me.shown = from + gain * (1 - Math.pow(1 - t, 2));
+        showScore(me);
+        // 蓄力：越抖越大、越浮越高，落地才壓得重
+        me.sh = Math.max(me.sh, 0.5 + t * 2.5); me.ts = 1.06 + t * 0.1;
+        if (t < 1) return requestAnimationFrame(step);
+        me.shown = me.final; showScore(me);
+        const o = order();
+        setRank(me, o.indexOf(me)); me.vy -= 3;
+        // 被超越的人當成一整塊：同一刻一起滑下去，衝過頭再退回
+        const hit = o.filter((r) => r !== me && o.indexOf(r) !== r.rank);
+        passes = hit.length;
+        later(90, () => hit.forEach((r) => { r.soft = true; setRank(r, o.indexOf(r)); }));
+        later(700, land);
+      };
+      requestAnimationFrame(step);
+    }
+    function land() {
+      me.el.classList.remove('high');
+      me.heavy = true; me.ts = 1; me.tx = 0; me.sq = 0.88; me.vsq = 0; me.vs = 0; me.sh = 3 + passes * 4;
+      for (const r of rows) if (r !== me) { r.heavy = true; r.sh = 1.5 + passes * 1.5; }
+      finish();
+    }
+    function finish() {
+      later(700, () => {
+        const g = me.el.querySelector('.gain');
+        g.classList.remove('on'); g.hidden = true;
+        markAll();
+        me.el.classList.remove('up');
+      });
+      later(2200, () => { live = false; });
+    }
+    // before：這題之前的分數（id → 分數，依當時名次排好）；s：公布答案的狀態
+    function show(s, before) {
+      stop();
+      const players = s.players;
+      finalIdx = Object.fromEntries(players.map((p, i) => [p.id, i]));
+      const w = s.reveal && s.reveal.winner;
+      const known = players.every((p) => before.has(p.id));
+      const startOrder = known ? [...before.keys()].filter((id) => id in finalIdx) : players.map((p) => p.id);
+      const byId = new Map(players.map((p) => [p.id, p]));
+      const gainOf = (id) => byId.get(id).score - (known ? before.get(id) : byId.get(id).score);
+      const animate = known && w && byId.has(w.id) && gainOf(w.id) > 0 && players.every((p) => p.id === w.id || gainOf(p.id) === 0);
+      box.innerHTML = '';
+      rows = startOrder.map((id, i) => {
+        const p = byId.get(id);
+        const was = animate ? before.get(id) : p.score;
+        const li = document.createElement('li');
+        li.style.setProperty('--c', p.color);
+        li.style.setProperty('--d', `${-i * 1.7}s`);
+        if (!p.connected) li.classList.add('offline');
+        const gain = animate && id === w.id ? `<span class="gain">${icon('check')}+${fmt(p.score - was)}</span>` : '';
+        li.innerHTML = `<span class="rank">${i + 1}</span><span class="name"></span>${gain}<span class="moved"></span><span class="score">${fmt(was)}</span>`;
+        li.querySelector('.name').textContent = p.name;
+        box.appendChild(li);
+        return { id, el: li, score: was, final: p.score, shown: was, y: i, vy: 0, ty: i, s: 1, vs: 0, ts: 1, sq: 1, vsq: 0, x: 0, vx: 0, tx: 0, rank: i, sh: 0 };
+      });
+      start = Object.fromEntries(rows.map((r) => [r.id, r.rank]));
+      me = animate ? rows.find((r) => r.id === w.id) : null;
+      passes = 0;
+      fit();
+      if (!me || reduce()) {
+        // 沒有人加分、或減少動態：直接放到最後的名次
+        if (me) { me.shown = me.final; showScore(me); me.el.querySelector('.gain').hidden = true; }
+        order().forEach((r, i) => { r.rank = i; r.y = r.ty = i; r.el.querySelector('.rank').textContent = i + 1; });
+        markAll(); paint();
+        return;
+      }
+      live = true;
+      raf = requestAnimationFrame(tick);
+      // 這題會超過幾個人：原本在前面、最後落到後面的人
+      const passCount = rows.filter((r) => r !== me && start[r.id] < start[me.id] && finalIdx[r.id] > finalIdx[me.id]).length;
+      later(500, () => { me.el.querySelector('.gain').classList.add('on'); me.el.classList.add('up'); me.ts = 1.05; me.tx = -6; });
+      later(900, passCount >= 2 ? leap : dash);
+    }
+    if (window.ResizeObserver) new ResizeObserver(() => { if (rows.length) fit(); }).observe(box.parentElement);
+    return { show, stop, has: () => rows.length > 0 };
+  })();
+  let lbBefore = new Map();
+
   function renderGameover() {
     const ps = state.players;
     // 同分同名次；最高分不只一人就是平手
@@ -846,6 +1026,14 @@
     else if (phase === 'loading') { showScreen('loading'); renderLoading(prevPhase !== 'loading'); }
     else if (phase === 'gameover') { showScreen('gameover'); renderGameover(); }
     else { showScreen('stage'); renderStage(); }
+
+    // 排行榜：剛進入公布答案時，從這題之前的分數動到現在；其他時候記下「這題之前」的分數
+    if (phase === 'reveal') {
+      if (prevPhase !== 'reveal' || !LB.has()) LB.show(s, prevPhase && prevPhase !== 'reveal' ? lbBefore : new Map());
+    } else {
+      LB.stop();
+      lbBefore = new Map(s.players.map((p) => [p.id, p.score]));
+    }
 
     if (phase !== prevPhase) {
       if (phase === 'answering') sfx.buzz();
