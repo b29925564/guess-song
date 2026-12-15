@@ -191,7 +191,7 @@ window.UI = (() => {
     if (!fresh.length) return;
     fresh.forEach((c) => fontsAsked.add(c));
     const t = fresh.join('');
-    for (const w of [400, 700, 900]) document.fonts.load(`${w} 1em "Swei Marker"`, t).catch(() => {});
+    for (const w of [400, 700, 900]) for (const f of ["Outfit UI", "Swei Marker"]) document.fonts.load(`${w} 1em "${f}"`, t).catch(() => {});
   }
 
   return { store, esc, fmt, icon, applyTheme, bindAppearance, confirm: confirmDialog, client, peerOpts, peerParam, params, cleanCode, preloadGlyphs };
