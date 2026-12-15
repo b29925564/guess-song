@@ -281,6 +281,33 @@
     $('wait-sub').innerHTML = sub;
   }
 
+  // 搶答結果畫面：kind = 'win' | 'lose' | ''；同一次搶答只播一次動畫
+  let clashKey = '';
+  let clashTimer = 0;
+  function setClash(kind, color = '', key = '', say = '', brief = false) {
+    const el = $('clash');
+    if (!kind) {
+      clashKey = ''; clearTimeout(clashTimer);
+      el.hidden = true; el.className = 'clash';
+      return;
+    }
+    if (key === clashKey) return;
+    clashKey = key; clearTimeout(clashTimer);
+    el.style.setProperty('--cc', color);
+    el.className = 'clash ' + kind;
+    el.hidden = false;
+    void el.offsetWidth;
+    el.classList.add('go');
+    $('clash-say').textContent = say;
+    // 選擇題模式：播完「請回答」就淡出，讓出選項
+    if (brief) {
+      clashTimer = setTimeout(() => {
+        el.classList.add('out');
+        clashTimer = setTimeout(() => { el.hidden = true; }, 250);
+      }, 1300);
+    }
+  }
+
   function render() {
     const s = state;
     const me = s.me;
@@ -307,6 +334,7 @@
     if (s.paused) { picked = null; $('choice-list').dataset.key = ''; }
 
     const face = $('buzz-face');
+    let clash = '';
     switch (s.paused ? 'paused' : s.phase) {
       case 'paused':
         setWait('已暫停', '主持人按「繼續」後就會接著玩');
@@ -332,14 +360,17 @@
       case 'answering':
         if (s.myTurn && !judgeMode) {
           showChoices = true;
+          clash = 'win';
         } else if (s.myTurn) {
           setWait('你搶到了', s.buzzArtistOk ? '最後 5 秒搶到：說出歌名或歌手都可以' : '大聲說出歌名，連歌手也說對再加 50 分', 'good');
+          clash = 'win';
         } else if (myResult && lr.type === 'artistEarly') {
           setWait('只對歌手', '還沒到最後 5 秒，不加不扣，這題不能再搶');
         } else if (myResult && lr.type !== 'correct') {
           setWait(icon('x') + (lr.type === 'timeout' ? '時間到' : '答錯了'), '扣 50 分，這題不能再搶', 'bad');
         } else if (s.buzzer) {
           setWait(`${esc(s.buzzer.name)} 搶到了`, lr ? '沒答對，音樂馬上繼續，準備再搶' : '正在作答…');
+          clash = 'lose';
         }
         break;
       case 'reveal': {
@@ -357,6 +388,12 @@
       default:
         setWait('');
     }
+
+    if (clash && s.buzzer) {
+      const key = `${s.round}-${s.buzzer.id}-${clash}`;
+      setClash(clash, s.buzzer.color, key,
+        clash === 'win' ? '你搶到了，請回答' : `${s.buzzer.name} 搶到了`, clash === 'win' && !judgeMode);
+    } else setClash('');
 
     $('buzz-wrap').hidden = !showBuzz;
     // 語音控制要能說出畫面上的字，所以名稱以畫面上的字開頭

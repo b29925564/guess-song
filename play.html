@@ -92,6 +92,24 @@
         <div id="choice-list" class="choice-list" role="group" aria-labelledby="choices-title"></div>
       </div>
     </section>
+
+    <!-- 搶答結果：搶到＝自己的顏色＋「請回答」；沒搶到＝搶到的人的顏色壓暗＋封鎖線 -->
+    <div id="clash" class="clash" hidden>
+      <p id="clash-say" class="vh" role="status"></p>
+      <div class="clash-flood" aria-hidden="true"></div>
+      <div class="clash-stage" aria-hidden="true">
+        <div class="cw-beam"></div><div class="cw-pool"></div><div class="cw-speed"></div>
+        <p class="cw-shout"><span>請</span><span>回</span><span>答</span></p>
+        <span class="cw-dust"></span><span class="cw-dust"></span><span class="cw-dust"></span><span class="cw-dust"></span><span class="cw-dust"></span>
+        <div class="cl-dim"></div>
+        <div class="cl-tape" data-o="l" style="--y:18.5%;--r:-9deg;--d:.3s;--l:170cqw"></div>
+        <div class="cl-tape" data-o="r" style="--y:51.5%;--r:-52deg;--d:.35s;--l:230cqw"></div>
+        <div class="cl-tape" data-o="r" style="--y:84.5%;--r:7deg;--d:.4s;--l:170cqw"></div>
+        <div class="cl-tape" data-o="l" style="--y:51.5%;--r:52deg;--d:.45s;--l:230cqw"></div>
+        <p class="cl-sh">Sh<span>.</span><span>.</span><span>.</span><span>.</span><span>.</span></p>
+        <div class="clash-orb"><svg class="ic cw-ic" focusable="false"><use href="#i-speak"/></svg><svg class="ic cl-ic" focusable="false"><use href="#i-hand"/></svg></div>
+      </div>
+    </div>
   </main>
 
   <dialog id="menu" class="menu sheet" aria-labelledby="menu-title">
