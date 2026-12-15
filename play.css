@@ -22,7 +22,7 @@ body { --c: var(--accent); user-select: none; -webkit-user-select: none; touch-a
 #name::placeholder { color: var(--muted); font-weight: 400; }
 #name:focus { outline: none; border-color: var(--accent-line); }
 #join-form .btn-primary { width: 100%; min-height: 2.9rem; margin-top: 0.3rem; }
-.join-status { min-height: 1.4em; text-align: center; color: var(--muted); font-size: 0.9rem; }
+.join-status { min-height: 1.4em; text-align: center; color: var(--muted); font-size: 1rem; }
 .privacy { color: var(--muted); font-size: 0.8rem; text-align: center; }
 .look-btn { align-self: center; }
 
@@ -57,7 +57,7 @@ html.rm dialog.sb[open], html.rm dialog.sb[open]::backdrop { animation: none; }
 .me { --pc-w: 2.5px; flex: 1; display: flex; align-items: center; min-width: 0; min-height: 2.6rem; padding: 0.3rem 0.9rem; font-size: 1.05rem; }
 .me b { font-weight: 900; overflow-wrap: anywhere; }
 /* 名次、分數、題號三格：只有一個人時沒有名次，大廳和結算沒有題號，剩下的格子平分寬度 */
-.sb-stats { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; margin: 0; background: var(--card); border: 1px solid var(--line); border-radius: var(--r-card); }
+.sb-stats { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; margin: 0; background: var(--card); border: 2px solid var(--line); border-radius: var(--r-card); }
 .sb-stats > div { padding: 0.7rem 0.4rem; text-align: center; display: flex; flex-direction: column; gap: 0.2rem; }
 .sb-stats > div[hidden] { display: none; }
 .sb-stats > div:not([hidden]) ~ div:not([hidden]) { border-inline-start: 1px solid var(--line); }
@@ -76,8 +76,9 @@ html.rm dialog.sb[open], html.rm dialog.sb[open]::backdrop { animation: none; }
 .wait-sub { color: var(--muted); font-size: 1rem; line-height: 1.5; }
 .wait.good .wait-title { color: var(--good); }
 .wait.bad .wait-title { color: var(--bad); }
-.wait .answer { display: block; color: var(--text); font-size: 1.3rem; font-weight: 700; }
-.rules { margin: 0; padding: 0 1rem 0.9rem; list-style: none; text-align: start; color: var(--muted); font-size: 0.9rem; display: flex; flex-direction: column; gap: 0.3rem; }
+.wait .answer { display: block; color: var(--text); font-family: var(--display); font-size: 1.75rem; font-weight: 900; line-height: 1.3; overflow-wrap: anywhere; }
+.wait .answer-artist { display: block; font-size: 1.1rem; font-weight: 400; color: var(--muted); }
+.rules { margin: 0; padding: 0 1rem 0.9rem; list-style: none; text-align: start; color: var(--muted); font-size: 1rem; display: flex; flex-direction: column; gap: 0.3rem; }
 
 /* 大廳：選顏色、玩法 */
 .lobby-extra { width: 100%; max-width: 24rem; display: flex; flex-direction: column; gap: 1.2rem; }
@@ -94,7 +95,7 @@ html.rm dialog.sb[open], html.rm dialog.sb[open]::backdrop { animation: none; }
 /* 別人選走的顏色：保留原本的顏色（變淡會看起來髒），上面打 ✕，按不下去 */
 .color-list button:disabled { opacity: 1; cursor: not-allowed; }
 .color-list button:disabled .ic { opacity: 0.8; }
-.rules-box { background: var(--card); border: 1px solid var(--line); border-radius: var(--r-card); }
+.rules-box { background: var(--card); border: 2px solid var(--line); border-radius: var(--r-card); }
 .rules-box summary { min-height: 2.75rem; display: flex; align-items: center; padding: 0 1rem; font-weight: 700; cursor: pointer; }
 .rules-box summary::after { content: ""; margin-inline-start: auto; color: var(--muted); } /* 箭頭圖示和轉動在 common.css */
 .rules-box summary::-webkit-details-marker { display: none; }
@@ -135,8 +136,8 @@ html.rm dialog.sb[open], html.rm dialog.sb[open]::backdrop { animation: none; }
 .buzz-wrap { display: flex; flex-direction: column; align-items: center; gap: 1rem; }
 /* 按鈕下方固定一格：平常是第一次的說明，準備中偷按時換成玻璃膠囊提示（不會自己消失，可以搶的時候才收起來） */
 .buzz-msg { min-height: 3.3rem; display: flex; align-items: center; justify-content: center; }
-.buzz-tip { color: var(--muted); font-size: 1rem; font-weight: 700; text-align: center; }
-.buzz-warn { display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.55rem 1.1rem; border-radius: var(--r-pill); font-weight: 700; font-size: 1rem; color: var(--text); }
+.buzz-tip { color: var(--muted); font-size: 1.1rem; font-weight: 700; text-align: center; }
+.buzz-warn { display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.55rem 1.1rem; border-radius: var(--r-pill); font-weight: 700; font-size: 1.1rem; color: var(--text); }
 .buzz-warn .ic { width: 1.15em; height: 1.15em; flex: none; color: var(--accent); }
 .buzz-warn.pop { animation: buzz-pop 0.3s cubic-bezier(0.3, 1.5, 0.5, 1); }
 @keyframes buzz-pop { 0% { transform: scale(0.85); opacity: 0; } 100% { transform: none; opacity: 1; } }
@@ -149,7 +150,7 @@ html.lg-on .buzz.lg .buzz-face { background: transparent; border: 0; transform: 
 /* 選擇題 */
 .choices { width: 100%; max-width: 30rem; display: flex; flex-direction: column; gap: 0.75rem; }
 .choices-head { display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
-.choices-title { font-size: 1.3rem; font-weight: 700; }
+.choices-title { font-family: var(--display); font-size: 1.3rem; font-weight: 900; }
 .choice-sec { font-size: 1.1rem; font-weight: 700; white-space: nowrap; }
 .choice-sec.urgent { color: var(--bad); }
 .choice-list { display: flex; flex-direction: column; gap: 0.75rem; }
@@ -169,7 +170,7 @@ html.lg-on .buzz.lg .buzz-face { background: transparent; border: 0; transform: 
 .menu { width: min(100% - 2rem, 24rem); }
 .menu-row { display: flex; flex-direction: column; gap: 0.4rem; }
 .menu .seg { align-self: flex-start; }
-.menu h2 { font-size: 1.3rem; font-weight: 700; margin-bottom: 0.8rem; }
+.menu h2 { font-family: var(--display); font-size: 1.3rem; font-weight: 900; margin-bottom: 0.8rem; }
 .menu-rows { display: flex; flex-direction: column; gap: 0.75rem; }
 .menu-note { color: var(--muted); font-size: 0.8rem; }
 .switch { display: flex; align-items: center; justify-content: space-between; min-height: 2.75rem; padding: 0 0.2rem; font-weight: 700; text-align: start; }
@@ -194,7 +195,7 @@ html.lg-on .buzz.lg .buzz-face { background: transparent; border: 0; transform: 
   .sb-stats { grid-column: 1; grid-row: 2; }
   .sb .leave { grid-column: 1; grid-row: 3; align-self: end; }
   .sb .menu-rows { grid-column: 2; grid-row: 1 / 4; }
-  .sb .rules { font-size: 0.85rem; gap: 0.15rem; padding-bottom: 0.6rem; }
+  .sb .rules { font-size: 0.9rem; gap: 0.15rem; padding-bottom: 0.6rem; }
   .sb:has(.rules-box[open]) .menu-note { display: none; }   /* 展開玩法時讓位置給玩法 */
   .buzz { width: min(52vh, 18rem); }
   .buzz-msg { min-height: 2.8rem; }
@@ -208,13 +209,14 @@ html.lg-on .buzz.lg .buzz-face { background: transparent; border: 0; transform: 
   dialog.sb[open] { gap: 0.55rem; }
   .sb-stats > div { padding: 0.4rem 0.4rem; gap: 0.1rem; }
   .sb .menu-rows { gap: 0.15rem; }
-  .sb .rules { font-size: 0.85rem; gap: 0.2rem; }
+  .sb .rules { font-size: 0.9rem; gap: 0.2rem; }
   .sb:has(.rules-box[open]) .menu-note { display: none; }   /* 展開玩法時讓位置給玩法 */
   .panel { gap: 1rem; padding: 0.6rem 0; }
   .lobby-extra { gap: 0.9rem; }
   .color-list { gap: 0.6rem 0.75rem; }
   .colors legend { margin-bottom: 0.4rem; }
   .wait-title { font-size: 1.5rem; }
+  .wait .answer { font-size: 1.5rem; }
 }
 
 .offline { position: fixed; top: 0; inset-inline: 0; background: var(--bad); color: var(--on-status); text-align: center; padding: max(0.6rem, env(safe-area-inset-top)) 1rem 0.6rem; font-weight: 700; z-index: var(--z-alert); }

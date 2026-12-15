@@ -183,5 +183,16 @@ window.UI = (() => {
     return { connect, stop, send, isOpen: () => !!(conn && conn.open), wanted: () => want };
   }
 
-  return { store, esc, fmt, icon, applyTheme, bindAppearance, confirm: confirmDialog, client, peerOpts, peerParam, params, cleanCode };
+  // 字型只會下載畫面上用到的字的那幾段（fonts/swei.css）。歌名、歌手事先知道時先叫瀏覽器載好，公布答案時字已經在了
+  const fontsAsked = new Set();
+  function preloadGlyphs(text) {
+    if (!document.fonts || !document.fonts.load) return;
+    const fresh = [...new Set(String(text || ''))].filter((c) => c.trim() && !fontsAsked.has(c));
+    if (!fresh.length) return;
+    fresh.forEach((c) => fontsAsked.add(c));
+    const t = fresh.join('');
+    for (const w of [400, 700, 900]) document.fonts.load(`${w} 1em "Swei Marker"`, t).catch(() => {});
+  }
+
+  return { store, esc, fmt, icon, applyTheme, bindAppearance, confirm: confirmDialog, client, peerOpts, peerParam, params, cleanCode, preloadGlyphs };
 })();

@@ -60,7 +60,7 @@ body { --hit: 2.3rem; min-height: 100dvh; }
 /* 遊戲設定、偏好設定的對話框 */
 .panel { width: min(92vw, 52rem); max-height: 92dvh; }
 .panel[open] { display: flex; flex-direction: column; gap: 1rem; }
-.panel-title, .panel .prefs-title { font-family: var(--display); font-size: 1.2rem; font-weight: 900; }
+.panel-title, .panel .prefs-title { font-family: var(--display); font-size: 1.3rem; font-weight: 900; }
 .panel .prefs { margin-top: 0; }
 .panel .dlg-actions { display: flex; justify-content: flex-end; }
 .setup-body { display: flex; flex-direction: column; gap: 1rem; }
@@ -90,19 +90,19 @@ kbd { font-size: 0.8rem; } /* 電視上按鍵標示也不小於最小字級 */
 .key-btn[aria-pressed="true"] { border-color: var(--accent-line); }
 .seg button { min-height: 2rem; min-width: var(--hit); padding: 0.2em 0.8em; font-size: 0.85rem; }
 
-.join { display: flex; flex-direction: column; gap: 1.1rem; min-height: 0; background: var(--card); border: 2px solid var(--line); border-radius: var(--r-card); padding: 1.1rem; }
+.join { display: flex; flex-direction: column; gap: 1.1rem; min-height: 0; background: var(--card); border: 2px solid var(--line); border-radius: var(--r-card); padding: 1rem 1.1rem; }
 /* QR Code 這組吃掉剩下的高度，QR Code 跟著縮放（最大 12.5rem）；玩家那組固定高度，名牌永遠完整 */
 .qr-group { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.5rem; }
-.qr-card { background: #fff; border-radius: var(--r-tile); padding: 0.55rem; flex: 0 1 auto; min-height: 0; height: 100%; max-height: 12.5rem; max-width: 100%; aspect-ratio: 1; transition: opacity 300ms; }
+.qr-card { background: #fff; border-radius: var(--r-tile); padding: 0.5rem; flex: 0 1 auto; min-height: 0; height: 100%; max-height: 12.5rem; max-width: 100%; aspect-ratio: 1; transition: opacity 300ms; }
 .qr-card img { width: 100%; height: 100%; display: block; image-rendering: pixelated; }
 .qr-card.dim { opacity: 0.25; }
-.net-status { display: inline-flex; align-items: center; gap: 0.3rem; text-align: center; font-size: 0.85rem; font-weight: 700; color: var(--muted); }
+.net-status { display: inline-flex; align-items: center; gap: 0.3rem; text-align: center; font-size: 0.8rem; font-weight: 700; color: var(--muted); }
 .net-status[data-s="online"] { color: var(--good); }
 .net-status[data-s="error"] { color: var(--bad); }
 .players-group { flex: none; display: flex; flex-direction: column; gap: 0.5rem; min-height: 0; }
 .players-head { display: flex; justify-content: space-between; align-items: baseline; }
-.players-head .label { font-size: 0.85rem; color: var(--text); }
-.count { font-weight: 700; font-size: 0.85rem; color: var(--muted); }
+.players-head .label { font-size: 0.8rem; color: var(--text); }
+.count { font-weight: 700; font-size: 0.8rem; color: var(--muted); }
 /* 玩家名牌：兩欄、每格一顆按鈕高，10 格（人數上限）；沒人的位子是虛線框 */
 .lobby-players { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: minmax(var(--hit), auto); gap: 0.45rem; }
 .lobby-players li.pcap { --pc-w: 0.12rem; display: flex; align-items: center; min-width: 0; padding-inline-start: 0.75rem; font-size: 0.95rem; animation: fadeIn 300ms ease-out; }
@@ -125,20 +125,20 @@ kbd { font-size: 0.8rem; } /* 電視上按鍵標示也不小於最小字級 */
 .vinyl-label::after { content: ""; width: 10%; height: 10%; border-radius: 50%; background: #0b0b0f; }
 .spin { animation: spin 2.4s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
-.big-msg { font-family: var(--display); font-size: 1.3rem; font-weight: 900; }
+.big-msg { font-family: var(--display); font-size: 1.75rem; font-weight: 900; line-height: 1.3; }
 #loading { gap: 1rem; }
 #loading-fill { height: 100%; width: 100%; background: var(--accent-line); border-radius: inherit; transform-origin: left; transform: scaleX(0); transition: transform 200ms ease-out; }
 [dir="rtl"] #loading-fill { transform-origin: right; }
-.loading-count { font-size: 0.9rem; color: var(--muted); font-weight: 700; min-height: 1.4em; }
-.loading-tip { max-width: 34rem; font-size: 1rem; padding: 0.6rem 1.1rem; border-radius: var(--r-card); background: var(--card); border: 2px solid var(--line); }
+.loading-count { font-size: 0.8rem; color: var(--muted); font-weight: 700; min-height: 1.4em; }
+.loading-tip { max-width: 34rem; font-size: 1rem; color: var(--muted); padding: 1rem 1.1rem; border-radius: var(--r-card); background: var(--card); border: 2px solid var(--line); }
 
 /* ---------- 遊戲舞台 ---------- */
 .stage-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.8rem 1.2rem; }
-.round-info { display: flex; align-items: baseline; gap: 0.3rem; font-size: 0.9rem; font-weight: 700; color: var(--muted); }
+.round-info { display: flex; align-items: baseline; gap: 0.3rem; font-size: 0.8rem; font-weight: 700; color: var(--muted); }
 .round-info b { font-size: 2rem; color: var(--text); }
-.genre-chip { font-weight: 700; font-size: 0.85rem; padding: 0.3em 0.9em; border-radius: var(--r-pill); border: 2px solid var(--line); }
+.genre-chip { font-weight: 700; font-size: 0.8rem; padding: 0.3em 0.9em; border-radius: var(--r-pill); background: var(--card); border: 2px solid var(--line); }
 /* Liquid Glass 工具列：外圓角 = 按鈕圓角 + 內距（同心） */
-.stage-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; padding: 0.35rem; border-radius: var(--r-pill); }
+.stage-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; padding: 0.45rem; border-radius: var(--r-pill); }
 .stage-actions .btn-ghost { border-color: transparent; }
 .stage-actions .btn-ghost:hover { border-color: var(--line); }
 .volume { display: inline-flex; align-items: center; gap: 0.4rem; font-size: 0.8rem; font-weight: 700; color: var(--muted); padding-inline: 0.4rem; }
@@ -160,9 +160,9 @@ kbd { font-size: 0.8rem; } /* 電視上按鍵標示也不小於最小字級 */
 
 .stage-main { position: relative; flex: 1; display: grid; place-items: center; min-height: 18rem; }
 .deck { display: flex; flex-direction: column; align-items: center; gap: 1rem; width: 100%; }
-.stage-msg { font-size: 1.2rem; font-weight: 700; min-height: 1.5em; text-align: center; }
-.stage-sub { font-size: 0.9rem; color: var(--muted); text-align: center; min-height: 1.4em; }
-.hint { font-size: 1rem; font-weight: 700; padding: 0.2em 0.9em; border-radius: var(--r-pill); background: var(--card); border: 2px solid var(--line); }
+.stage-msg { font-size: 1.1rem; font-weight: 700; min-height: 1.5em; text-align: center; }
+.stage-sub { font-size: 1rem; color: var(--muted); text-align: center; min-height: 1.4em; }
+.hint { font-size: 1.1rem; font-weight: 700; padding: 0.2em 0.9em; border-radius: var(--r-pill); background: var(--card); border: 2px solid var(--line); }
 
 /* 音浪：40 根細柱，內層彩虹跟著當下音量、外層紫藍是慢慢落下的峰值，基準線下有倒影。
    微透明、用濾色疊在絲緞上；上下左右淡出，底下金光跟著低音亮（host.js 的 Viz） */
@@ -204,10 +204,10 @@ kbd { font-size: 0.8rem; } /* 電視上按鍵標示也不小於最小字級 */
   position: fixed; inset: 0; z-index: var(--z-overlay); display: flex; align-items: flex-start; justify-content: center;
   background: var(--scrim); overflow: auto; padding: 2.1rem 2.8rem;
 }
-.pause-menu { width: min(100%, 60rem); margin: auto 0; border-radius: calc(var(--hit) / 2 + 1.2rem); padding: 1.2rem 1.4rem; color: var(--text); }
+.pause-menu { width: min(100%, 60rem); margin: auto 0; border-radius: calc(var(--r-hit) + 1.2rem); padding: 1.2rem; color: var(--text); }
 .pause-head { display: flex; flex-direction: column; align-items: flex-start; gap: 0.6rem; }
-.pause-head h2 { font-size: 2rem; font-weight: 700; line-height: 1.2; }
-.paused-why { color: var(--muted); font-size: 0.9rem; }
+.pause-head h2 { font-family: var(--display); font-size: 1.3rem; font-weight: 900; line-height: 1.3; }
+.paused-why { color: var(--muted); font-size: 1rem; }
 .paused-why:empty { display: none; }
 .pause-actions { display: flex; flex-wrap: wrap; gap: 0.6rem; }
 
@@ -220,7 +220,7 @@ kbd { font-size: 0.8rem; } /* 電視上按鍵標示也不小於最小字級 */
   font-family: var(--font); letter-spacing: 0;
   animation: fadeIn 250ms ease-out;
 }
-.buzz-kicker { display: inline-flex; align-items: center; gap: 0.5rem; font-size: 1rem; font-weight: 700; color: var(--muted); }
+.buzz-kicker { display: inline-flex; align-items: center; gap: 0.5rem; font-size: 1.1rem; font-weight: 700; color: var(--muted); }
 .buzz-name { font-family: var(--display); font-size: 4.4rem; font-weight: 900; letter-spacing: 0.02em; line-height: 1.15; overflow-wrap: anywhere; }
 .buzz-sub { font-size: 1.1rem; color: var(--muted); font-weight: 700; }
 .answer-ring {
@@ -231,11 +231,11 @@ kbd { font-size: 0.8rem; } /* 電視上按鍵標示也不小於最小字級 */
 }
 .answer-ring span { width: 80%; height: 80%; border-radius: 50%; background: var(--bg); display: grid; place-items: center; }
 .judge-btns { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.8rem; margin-top: 1rem; }
-.judge-wait { margin-top: 1rem; font-size: 1.2rem; font-weight: 700; }
+.judge-wait { margin-top: 1rem; font-size: 1.1rem; font-weight: 700; }
 .btn-yes, .btn-no { min-width: 9rem; min-height: var(--hit); padding: 0.3em 1.2em; border-radius: var(--r-pill); font-size: 1.1rem; font-weight: 700; color: var(--on-status); }
 .btn-yes { background: var(--good); }
 .btn-no { background: var(--bad); }
-.buzz-result { margin-top: 0.8rem; font-size: 2rem; font-weight: 700; color: var(--bad); }
+.buzz-result { margin-top: 0.8rem; font-family: var(--display); font-size: 1.75rem; font-weight: 900; line-height: 1.3; color: var(--bad); }
 
 /* 公布答案 */
 .reveal { position: absolute; inset: 0; z-index: calc(var(--z-stage) + 2); display: grid; grid-template-columns: auto minmax(0, 26rem) minmax(13rem, 18rem); grid-template-rows: minmax(0, 1fr); align-items: center; justify-content: center; gap: 1.5rem 2.5rem; padding: 1rem 1.5rem; background: var(--bg); border-radius: var(--r-card); animation: fadeIn 300ms ease-out; overflow: hidden; }
@@ -248,7 +248,7 @@ kbd { font-size: 0.8rem; } /* 電視上按鍵標示也不小於最小字級 */
 .reveal-who.win { --pc-w: 0.12rem; display: inline-flex; align-items: center; gap: 0.4rem; border: 0; border-radius: var(--r-tile); padding: 0.4em 1em; background: var(--card); }
 .reveal-who.win .ic { color: var(--good); }
 .reveal-title { margin-top: 0.2rem; font-family: var(--display); font-size: 2.6rem; line-height: 1.25; font-weight: 900; overflow-wrap: anywhere; }
-.reveal-artist { font-size: 1.3rem; color: var(--muted); margin-bottom: 0.8rem; }
+.reveal-artist { font-size: 1.1rem; font-weight: 400; color: var(--muted); margin-bottom: 0.8rem; }
 
 /* 結算 */
 .over-head { width: min(100%, 34rem); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem; text-align: start; }
@@ -268,13 +268,13 @@ kbd { font-size: 0.8rem; } /* 電視上按鍵標示也不小於最小字級 */
 .unlock { position: fixed; inset: 0; background: var(--scrim); display: grid; place-items: center; z-index: var(--z-unlock); }
 
 /* 邀請（遊戲中顯示加入代碼） */
-.invite { max-width: min(90vw, 32rem); text-align: center; --pad: 1.4rem; }
+.invite { max-width: min(90vw, 32rem); text-align: center; }
 .dlg-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.6rem; }
 .dlg-actions form { margin: 0; }
 .invite[open] { display: flex; flex-direction: column; align-items: center; gap: 0.7rem; }
-.invite h2 { font-size: 1.4rem; font-weight: 700; }
+.invite h2 { font-family: var(--display); font-size: 1.3rem; font-weight: 900; }
 .invite-qr { width: min(60vh, 13rem); aspect-ratio: 1; background: #fff; border-radius: var(--radius); padding: 0.5rem; image-rendering: pixelated; }
-.invite p { font-size: 0.9rem; }
+.invite p { font-size: 1rem; color: var(--muted); }
 .invite-note { color: var(--muted); }
 
 /* 接上手把時顯示目前這支手把的按鍵 */
@@ -406,7 +406,7 @@ body.has-pad .screen { padding-bottom: 4rem; }
 .btn-part .ic { color: var(--good); }
 .buzz-result.neutral { color: var(--text); }
 
-/* ---------- 公布答案的排行榜：樣式照分數列（實心卡片、玩家色），玩家色改成流光邊框，字和曲風方塊一樣用 M PLUS 2 Black ---------- */
+/* ---------- 公布答案的排行榜：樣式照分數列（實心卡片、玩家色），玩家色改成流光邊框，字和曲風方塊一樣用 Black 字重 ---------- */
 .reveal-board { align-self: stretch; min-width: 0; min-height: 0; display: flex; flex-direction: column; justify-content: center; gap: 0.5rem; }
 /* --k：排行榜整體縮放，人多或畫面矮時由 host.js 算出來，保證不捲動 */
 .lb { --k: 1; position: relative; list-style: none; margin: 0; padding: 0; width: 100%; font-size: calc(var(--k) * 1rem); }

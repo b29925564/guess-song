@@ -396,7 +396,7 @@
         break;
       case 'reveal': {
         const r = s.reveal || {};
-        const ans = `<span class="answer">${esc(r.title || '')}</span>${r.artist ? esc(r.artist) : ''}`;
+        const ans = `<span class="answer">${esc(r.title || '')}</span>${r.artist ? `<span class="answer-artist">${esc(r.artist)}</span>` : ''}`;
         const what = r.kind === 'both' ? '歌名和歌手都答對' : r.kind === 'title' ? '答對歌名' : r.kind === 'artist' ? '答對歌手' : '答對了';
         if (r.winner && r.winner.id === me.id) setWait(`${icon('check')}${what}，加 ${fmt(r.points)} 分`, ans, 'good');
         else if (r.winner) setWait(`${esc(r.winner.name)} ${what}`, ans);

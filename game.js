@@ -193,6 +193,8 @@ window.GameEngine = (() => {
         }, { from: game.settings.clipFrom, clip: game.settings.clipSeconds });
         game.rounds = rounds;
         game.message = warning;
+        // 趁還在準備時先載好歌名、歌手、選項會用到的字
+        UI.preloadGlyphs(rounds.map((r) => [r.title, r.answer, r.artist, ...(r.choices || [])].join('')).join(''));
       } catch (err) {
         game.phase = 'lobby';
         game.error = err.message;

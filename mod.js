@@ -268,6 +268,7 @@
 
   function renderRound(s) {
     const a = s.answer;
+    if (a) UI.preloadGlyphs([a.title, a.fullTitle, a.artist, ...(a.choices || [])].join(''));
     if (a) {
       $('ans-title').textContent = a.title;
       $('ans-artist').textContent = a.artist || '';

@@ -9,9 +9,11 @@
   <title>猜歌名・搶答器</title>
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;700&family=M+PLUS+2:wght@900&display=swap">
+  <!-- 字型：獅尾麥克黑體，介面用字的三個字重先下載，其他字（歌名、名字）用到才載 -->
+  <link rel="preload" href="fonts/swei-400-ui.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="fonts/swei-700-ui.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="fonts/swei-900-ui.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="fonts/swei.css">
   <link rel="stylesheet" href="common.css">
   <link rel="stylesheet" href="play.css">
 </head>

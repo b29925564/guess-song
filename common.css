@@ -52,10 +52,12 @@
   --z-overlay: 30;          /* 暫停選單、手把提示 */
   --z-notice: 50;           /* 狀態通知 */
   --z-unlock: 60;           /* 點一下開始播放音樂 */
-  /* 字型：標題、曲風、答案等大字用 M PLUS 2 Black（幾何感的粗黑體，電視上遠看清楚又有份量），
-     內文和按鈕用思源黑體。M PLUS 2 是日文字型，繁體字都有，少數字是日本寫法；載不到時用思源黑體 */
-  --display: "M PLUS 2", "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
-  --font: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", "Heiti TC", system-ui, -apple-system, "Segoe UI", sans-serif;
+  /* 字型：全部用獅尾麥克黑體（fonts/swei.css），只用字重分層級：
+     Black 900＝大字（狀態標題、對話框標題、歌名、分數、曲風）；Bold 700＝強調短句、按鈕、標籤；Regular 400＝說明、附註、歌手。
+     字級只用這幾級（1rem＝內文）：狀態標題 1.75、對話框標題 1.3、強調短句 1.1、說明 1、小按鈕 0.85、附註／小標籤 0.8。
+     --display 和 --font 現在是同一個字型，留著兩個名字是為了分清楚用途；載不到時用系統黑體 */
+  --display: "Swei Marker", "PingFang TC", "Microsoft JhengHei", "Heiti TC", sans-serif;
+  --font: "Swei Marker", "PingFang TC", "Microsoft JhengHei", "Heiti TC", system-ui, -apple-system, "Segoe UI", sans-serif;
   --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
 }
@@ -242,7 +244,7 @@ html.lg-on .star.lg .ic { visibility: hidden; }
   max-width: calc(100% - max(1rem, env(safe-area-inset-left)) - max(1rem, env(safe-area-inset-right)));
   display: flex; align-items: center; gap: 0.75rem;
   color: var(--text);
-  padding: 0.4rem 0.4rem 0.4rem 1.1rem; border-radius: var(--r-pill); font-size: 0.85rem; font-weight: 700; z-index: var(--z-notice);
+  padding: 0.4rem 0.4rem 0.4rem 1.1rem; border-radius: var(--r-pill); font-size: 0.8rem; font-weight: 700; z-index: var(--z-notice);
 }
 .notice button { min-width: 2.75rem; min-height: 2.75rem; border-radius: 50%; font-size: 1.1rem; display: inline-grid; place-items: center; }
 .notice button:hover { background: var(--surface-2); }
@@ -251,8 +253,8 @@ html.lg-on .star.lg .ic { visibility: hidden; }
 dialog.sheet { color: var(--text); --pad: 1.2rem; padding: var(--pad); border-radius: calc(var(--r-hit) + var(--pad)); }
 dialog.sheet::backdrop { background: var(--scrim); }
 .confirm { width: min(100% - 2rem, 26rem); }
-.confirm h2 { font-size: 1.3rem; font-weight: 700; line-height: 1.3; padding: 0.2rem 0.3rem 0; }
-.confirm p { margin-top: 0.5rem; padding-inline: 0.3rem; color: var(--muted); font-size: 0.95rem; }
+.confirm h2 { font-family: var(--display); font-size: 1.3rem; font-weight: 900; line-height: 1.3; padding: 0.2rem 0.3rem 0; }
+.confirm p { margin-top: 0.5rem; padding-inline: 0.3rem; color: var(--muted); font-size: 1rem; }
 .confirm-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0.75rem; margin-top: 1.2rem; }
 .confirm-actions button { flex: 1 1 8rem; }
 
@@ -265,7 +267,7 @@ dialog.sheet::backdrop { background: var(--scrim); }
 .seg { display: inline-flex; flex-wrap: wrap; background: var(--surface); border: 2px solid var(--line); border-radius: calc(var(--r-hit) + 0.15rem); padding: 0.15rem; }
 .seg button {
   min-height: 2.75rem; min-width: 2.75rem; padding: 0.2em 0.9em;
-  border-radius: var(--r-pill); color: var(--text); font-weight: 700; font-size: 0.9rem;
+  border-radius: var(--r-pill); color: var(--text); font-weight: 700; font-size: 0.85rem;
 }
 .seg button[aria-pressed="true"] { background: var(--text); color: var(--bg); }
 
@@ -334,7 +336,7 @@ html:not(.lg-on) .artist-window.beat { animation: aw-beat 900ms var(--ease-out);
 
 /* ---------- 個人名牌（玩家色的流光膠囊） ----------
    畫面上所有代表某位玩家的地方（大廳玩家、分數列、搶答、誰答對、排行榜、結算、主持人手機、玩家自己的名字）都用這個樣子：
-   卡片底、M PLUS 2 Black 字、外框是玩家色，一道白光沿著外框繞（5.5 秒一圈）。
+   卡片底、Black 字、外框是玩家色，一道白光沿著外框繞（5.5 秒一圈）。
    外框只用純玩家色和白光，不混黑，看起來才乾淨。--pc-w 是框的粗細，--d 讓每個人的光錯開。
    減少動態效果時光停住；增加對比時改成實心玩家色外框；淺色模式把玩家色壓深，外框對背景才有 3:1 */
 @property --pc-a { syntax: "<angle>"; inherits: false; initial-value: 0deg; }

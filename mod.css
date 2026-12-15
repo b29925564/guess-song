@@ -27,14 +27,14 @@ body { min-height: 100dvh; display: flex; flex-direction: column; }
 }
 .view { display: none; flex-direction: column; gap: 1rem; }
 .view.active { display: flex; }
-.view-title { font-family: var(--display); font-size: 1.4rem; font-weight: 900; line-height: 1.3; }
+.view-title { font-family: var(--display); font-size: 1.75rem; font-weight: 900; line-height: 1.3; }
 .c-status { color: var(--muted); }
 
 .group { display: flex; flex-direction: column; gap: 0.9rem; }
 .group-head { display: flex; justify-content: space-between; align-items: baseline; }
-.count { font-weight: 700; font-size: 0.9rem; }
+.count { font-weight: 700; font-size: 0.8rem; }
 .opt { display: flex; flex-direction: column; gap: 0.4rem; }
-.opt-note { font-size: 0.85rem; color: var(--muted); }
+.opt-note { font-size: 0.8rem; color: var(--muted); }
 
 /* 曲風 */
 .m-genres { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.6rem; }
@@ -51,7 +51,7 @@ body { min-height: 100dvh; display: flex; flex-direction: column; }
 /* 遊戲設定、玩家：一行摘要＋按鈕，詳細的開成面板 */
 .row-card { display: flex; align-items: center; gap: 0.75rem; padding: 0.6rem 0.6rem 0.6rem 1rem; border-radius: var(--r-card); background: var(--card); border: 2px solid var(--line); }
 .row-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 0.15rem; }
-.row-sum { font-size: 0.9rem; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.row-sum { font-size: 1rem; color: var(--muted); overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 .m-panel { width: min(100% - 1.5rem, 32rem); max-height: 92dvh; }
 .m-panel[open] { display: flex; flex-direction: column; gap: 0.9rem; }
 .m-opts { display: flex; flex-wrap: wrap; gap: 0.7rem 1rem; }   /* 放得下就兩個並排，放不下自動一個一行 */
@@ -85,8 +85,8 @@ body { min-height: 100dvh; display: flex; flex-direction: column; }
 .answer-card { padding: 1rem 1.1rem; border-radius: var(--r-card); background: var(--card); border: 2px solid var(--accent-line); display: flex; flex-direction: column; gap: 0.6rem; }
 .ans-head { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; }
 .ans-title { font-family: var(--display); font-size: 1.9rem; font-weight: 900; line-height: 1.25; overflow-wrap: anywhere; }
-.ans-artist { font-size: 1.1rem; color: var(--muted); font-weight: 700; }
-.ans-hidden { color: var(--muted); font-size: 0.95rem; padding-block: 0.5rem; }
+.ans-artist { font-size: 1.1rem; color: var(--muted); font-weight: 400; }
+.ans-hidden { color: var(--muted); font-size: 1rem; padding-block: 0.5rem; }
 .ans-choices { list-style: none; margin: 0.4rem 0 0; padding: 0; display: flex; flex-direction: column; gap: 0.4rem; }
 .ans-choices li { display: flex; align-items: center; flex-wrap: wrap; gap: 0.2rem 0.6rem; padding: 0.4rem 0.6rem; border-radius: var(--r-tile); background: var(--bg-2); }
 .ans-choices li.right { outline: 2px solid var(--good); }
@@ -97,7 +97,7 @@ body { min-height: 100dvh; display: flex; flex-direction: column; }
 
 /* 狀態 */
 .status { display: flex; flex-direction: column; gap: 0.4rem; }
-.r-phase { font-size: 1.3rem; font-weight: 700; }
+.r-phase { font-family: var(--display); font-size: 1.75rem; font-weight: 900; line-height: 1.3; }
 .r-phase.good { color: var(--good); }
 .r-phase.bad { color: var(--bad); }
 .r-sub { color: var(--muted); }
@@ -108,7 +108,7 @@ body { min-height: 100dvh; display: flex; flex-direction: column; }
 .btn-yes, .btn-no {
   min-height: 3.6rem; padding: 0.5rem 1.2rem; border-radius: var(--r-pill);
   display: flex; align-items: center; justify-content: space-between; gap: 0.75rem;
-  font-size: 1.15rem; font-weight: 700; color: var(--on-status);
+  font-size: 1.1rem; font-weight: 700; color: var(--on-status);
 }
 .btn-yes { background: var(--good); }
 .btn-no { background: var(--bad); }
@@ -119,8 +119,8 @@ body { min-height: 100dvh; display: flex; flex-direction: column; }
 .scores li {
   display: flex; flex-wrap: wrap; align-items: center; gap: 0.2rem 0.6rem; padding: 0.55rem 0.9rem;
 }
-.scores .pos { color: var(--muted); font-size: 0.85rem; white-space: nowrap; font-variant-numeric: tabular-nums; }
-.scores .score { margin-inline-start: auto; font-size: 1.1rem; font-variant-numeric: tabular-nums; }
+.scores .pos { color: var(--muted); font-size: 0.8rem; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.scores .score { margin-inline-start: auto; font-size: 1.15rem; font-variant-numeric: tabular-nums; }
 .scores .tag { font-family: var(--font); letter-spacing: 0; font-size: 0.8rem; color: var(--muted); font-weight: 700; }
 .o-champ { font-family: var(--display); font-size: 1.3rem; font-weight: 900; }
 
@@ -134,18 +134,20 @@ body.big-text .content { padding-bottom: 1rem; }
   position: fixed; z-index: var(--z-bar); inset-inline: max(0.75rem, env(safe-area-inset-left)); bottom: max(0.75rem, env(safe-area-inset-bottom));
   margin-inline: auto; max-width: 36rem;
   display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0.6rem;
-  padding: 0.5rem; border-radius: calc(var(--r-hit) + 0.5rem);
+  padding: 0.45rem; border-radius: calc(var(--r-hit) + 0.45rem);
 }
 .actions .btn-ghost { flex: 1 1 auto; }
 .actions .btn-primary { flex: 2 1 auto; }
 
 /* 選單 */
 .menu { width: min(100% - 2rem, 24rem); }
-.menu h2 { font-size: 1.3rem; font-weight: 700; margin-bottom: 0.8rem; }
+.menu h2 { font-family: var(--display); font-size: 1.3rem; font-weight: 900; margin-bottom: 0.8rem; }
 .menu-rows { display: flex; flex-direction: column; gap: 0.9rem; }
 .menu-row { display: flex; flex-direction: column; gap: 0.4rem; }
 .menu .seg { align-self: flex-start; }
-.menu-note { color: var(--muted); font-size: 0.85rem; }
+.menu-note { color: var(--muted); font-size: 0.8rem; }
+/* 手機上的對話框內距 0.9rem（電視 1.2rem），圓角＝按鈕半徑＋內距 */
+dialog.sheet { --pad: 0.9rem; }
 .menu-actions { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.75rem; margin-top: 1.2rem; }
 .menu-actions form { margin: 0; }
 .leave { color: var(--bad); }
@@ -201,6 +203,8 @@ body:not(.big-text) #scores, body:not(.big-text) #o-list { min-height: 0; overfl
 body:not(.big-text) #v-round:has(#judge:not([hidden])) .judge { flex: 1 1 auto; min-height: 0; }
 body:not(.big-text) #judge .btn-yes, body:not(.big-text) #judge .btn-no { flex: 0 1 3.6rem; min-height: 2.75rem; }
 @media (max-height: 37rem) { #v-round:has(#judge:not([hidden])) .r-sub { display: none; } }
+/* 矮螢幕：狀態標題跟玩家手機一樣縮到 1.5rem，不要比答案卡的歌名大 */
+@media (max-height: 37rem) { .view-title, .r-phase { font-size: 1.5rem; } }
 
 /* 狀態列：文字在左、「改判」在右 */
 .st-row { display: flex; align-items: center; gap: 0.75rem; }
@@ -224,7 +228,7 @@ body:not(.big-text) #scores, body:not(.big-text) #o-list { padding: 3px; } /* �
 
 /* 改判：和判定鈕同一套樣式；目前的判定加白框並寫「目前」 */
 .rj-list { gap: 0.7rem; }
-.rj-list .btn-yes, .rj-list .btn-no { min-height: 3rem; font-size: 1.05rem; }
+.rj-list .btn-yes, .rj-list .btn-no { min-height: 3rem; font-size: 1.1rem; }
 .rj-list [aria-current="true"] { outline: 3px solid var(--text); outline-offset: 3px; cursor: default; }
 @media (max-height: 37rem) { .rj-list .btn-yes, .rj-list .btn-no { min-height: 2.75rem; } #m-rejudge[open] { gap: 0.6rem; } }
 
@@ -235,7 +239,7 @@ body:not(.big-text) #scores, body:not(.big-text) #o-list { padding: 3px; } /* �
 .adj-score small { font-size: 1rem; }
 .adj-delta { text-align: center; font-size: 0.9rem; font-weight: 700; color: var(--muted); }
 .adj-steps { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.6rem; }
-.adj-steps .btn-ghost { min-height: 3rem; font-size: 1.05rem; padding-inline: 0; font-variant-numeric: tabular-nums; }
+.adj-steps .btn-ghost { min-height: 3rem; font-size: 1.1rem; padding-inline: 0; font-variant-numeric: tabular-nums; }
 .adj-reset { align-self: center; }
 .adj-note { text-align: center; }
 
@@ -248,7 +252,7 @@ body:not(.big-text) #scores, body:not(.big-text) #o-list { padding: 3px; } /* �
 body.inviting #ans-body { visibility: hidden; }
 
 /* 選單裡的項目 */
-.menu-item { justify-content: flex-start; font-size: 0.95rem; padding-inline: 1.1em; }
+.menu-item { justify-content: flex-start; font-size: 1rem; padding-inline: 1.1em; }
 .rj-list .btn-yes, .rj-list .btn-no { padding-inline: 0.9rem; }
 .rj-list span, .rj-list small { white-space: nowrap; }
 @media (max-width: 22rem) { .rj-list .btn-yes, .rj-list .btn-no { font-size: 0.95rem; } .rj-list small { font-size: 0.8rem; } }
