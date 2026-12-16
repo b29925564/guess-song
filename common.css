@@ -57,12 +57,12 @@
   --z-overlay: 30;          /* 暫停選單、手把提示 */
   --z-notice: 50;           /* 狀態通知 */
   --z-unlock: 60;           /* 點一下開始播放音樂 */
-  /* 字型：全部用獅尾麥克黑體（fonts/swei.css），只用字重分層級：
+  /* 字型：中文用獅尾麥克黑體（fonts/swei.css），英文字母、數字、西文標點用 Outfit（fonts/outfit.css），只用字重分層級：
      Black 900＝大字（狀態標題、對話框標題、歌名、分數、曲風）；Bold 700＝強調短句、按鈕、標籤；Regular 400＝說明、附註、歌手。
      字級只用這幾級（1rem＝內文）：狀態標題 1.75、對話框標題 1.3、強調短句 1.1、說明 1、小按鈕 0.85、附註／小標籤 0.8。
      --display 和 --font 現在是同一個字型，留著兩個名字是為了分清楚用途；載不到時用系統黑體 */
-  --display: "Swei Marker", "PingFang TC", "Microsoft JhengHei", "Heiti TC", sans-serif;
-  --font: "Swei Marker", "PingFang TC", "Microsoft JhengHei", "Heiti TC", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --display: "Outfit UI", "Swei Marker", "PingFang TC", "Microsoft JhengHei", "Heiti TC", sans-serif;
+  --font: "Outfit UI", "Swei Marker", "PingFang TC", "Microsoft JhengHei", "Heiti TC", system-ui, -apple-system, "Segoe UI", sans-serif;
   --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
 }
