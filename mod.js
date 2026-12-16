@@ -132,7 +132,7 @@
   // ---------- 改判：判錯了換成另一種判定，分數自動補差額 ----------
   const JUDGE_LABEL = { title: '歌名對', both: '歌名和歌手都對', artist: '只對歌手', wrong: '答錯' };
   const JUDGE_SAID = { title: '答對歌名', both: '歌名和歌手都答對', artist: '只對歌手', wrong: '答錯了' };
-  const ptsText = (v) => (v > 0 ? `+${fmt(v)} 分` : v < 0 ? `-${fmt(-v)} 分` : '不加不扣');
+  const ptsText = (v) => (v > 0 ? `+${fmt(v)}` : v < 0 ? `-${fmt(-v)}` : '±0');
   function renderRejudge() {
     const je = state && state.judgeEdit;
     if (!je) { if ($('m-rejudge').open) $('m-rejudge').close(); return; }
@@ -140,7 +140,7 @@
     $('rj-list').innerHTML = je.options.map((o) => {
       const cls = o.kind === 'wrong' ? 'btn-no' : o.kind === 'artist' ? 'btn-yes btn-part' : 'btn-yes';
       const now = o.kind === je.kind;
-      return `<button class="${cls}" type="button" data-kind="${o.kind}"${now ? ' aria-current="true"' : ''}><span>${icon(o.kind === 'wrong' ? 'x' : 'check')}${JUDGE_LABEL[o.kind]}</span><small>${now ? '目前・' : ''}${ptsText(o.points)}</small></button>`;
+      return `<button class="${cls}" type="button" data-kind="${o.kind}"${now ? ' aria-current="true"' : ''}><span>${JUDGE_LABEL[o.kind]}</span><small>${now ? '目前・' : ''}${ptsText(o.points)}</small></button>`;
     }).join('');
   }
   $('rejudge-btn').addEventListener('click', () => { renderRejudge(); if (state && state.judgeEdit) $('m-rejudge').showModal(); });
@@ -283,8 +283,9 @@
     const locked = new Set(s.lockedOut || []);
     const rank = (p) => 1 + s.players.filter((q) => q.score > p.score || (q.score === p.score && q.correct > p.correct)).length;
     listEl.innerHTML = s.players.map((p, i) => {
-      const tag = !p.connected ? '離線' : !final && locked.has(p.id) ? `${icon('x')}這題已答錯` : '';
-      return `<li class="pcap" style="--c:${p.color};--d:${-i * 1.3}s"><button type="button" data-adj="${esc(p.id)}" aria-haspopup="dialog" aria-label="第 ${rank(p)}，${esc(p.name)}，${fmt(p.score)} 分。調整分數"><span class="pos">第 ${rank(p)}</span><span class="p-name">${esc(p.name)}</span>${tag ? `<span class="tag">${tag}</span>` : ''}<span class="score">${fmt(p.score)} 分</span>${icon('caret')}</button></li>`;
+      const tag = !p.connected ? '離線' : '';
+      const out = !final && locked.has(p.id); // 這題答錯了：整列暗掉，不寫字
+      return `<li class="pcap${out ? ' out' : ''}" style="--c:${p.color};--d:${-i * 1.3}s"><button type="button" data-adj="${esc(p.id)}" aria-haspopup="dialog" aria-label="第 ${rank(p)}，${esc(p.name)}，${fmt(p.score)} 分${out ? '，這題已答錯' : ''}。調整分數"><span class="pos">第 ${rank(p)}</span><span class="p-name">${esc(p.name)}</span>${tag ? `<span class="tag">${tag}</span>` : ''}<span class="score">${fmt(p.score)} 分</span>${icon('caret')}</button></li>`;
     }).join('');
   }
 
@@ -300,8 +301,8 @@
         const wrong = new Set(s.wrongChoices || []);
         $('ans-choices').innerHTML = (a.choices || []).map((c, i) => {
           const right = i === a.correctIndex;
-          const mark = right ? `<span class="mark">${icon('check')}<span class="mk-t">正確答案</span></span>` : wrong.has(i) ? `<span class="mark bad">${icon('x')}<span class="mk-t">有人選錯</span></span>` : '';
-          return `<li class="${right ? 'right' : ''}"><span class="k" aria-hidden="true">${'ABCD'[i]}</span><span class="c-text">${esc(c)}</span>${mark}</li>`;
+          const mark = right ? '<span class="mk-t">正確答案</span>' : wrong.has(i) ? '<span class="mk-t">有人選錯</span>' : '';
+          return `<li class="${right ? 'right' : wrong.has(i) ? 'out' : ''}"><span class="k" aria-hidden="true">${'ABCD'[i]}</span><span class="c-text">${esc(c)}</span>${mark}</li>`;
         }).join('');
       }
     }
@@ -310,28 +311,24 @@
     let title = '';
     let sub = '';
     let tone = '';
-    if (s.paused) { title = '已暫停'; sub = '按「繼續遊戲」接著玩'; }
-    else if (phase === 'countdown') { title = '準備播放…'; sub = '先看一下答案'; }
-    else if (phase === 'playing') {
-      title = '播放中';
-      sub = s.lockedOut.length ? `已有 ${s.lockedOut.length} 組答錯` : '等玩家搶答';
-    } else if (phase === 'answering' && s.buzzer) {
-      if (r && r.type === 'artistEarly') { title = `${s.buzzer.name} 只對歌手`; sub = '還沒到最後 5 秒，不加不扣'; }
-      else if (r && r.type !== 'correct') { title = `${s.buzzer.name} ${r.type === 'timeout' ? '超過時間' : '答錯了'}`; tone = 'bad'; sub = r.points ? `扣 ${-r.points} 分` : '失去本題作答機會'; }
+    if (s.paused) title = '已暫停';
+    else if (phase === 'countdown') title = '準備播放…';
+    else if (phase === 'playing') title = '播放中';
+     else if (phase === 'answering' && s.buzzer) {
+      if (r && r.type === 'artistEarly') { title = `${s.buzzer.name} 只對歌手`; sub = '±0'; }
+      else if (r && r.type !== 'correct') { title = `${s.buzzer.name} ${r.type === 'timeout' ? '超過時間' : '答錯了'}`; tone = 'bad'; sub = r.points ? `-${fmt(-r.points)}` : ''; }
       else if (s.settings.mode === 'judge') {
         title = s.answerLocked ? `${s.buzzer.name} 搶到了，已鎖定` : `${s.buzzer.name} 搶到了，剩 ${answerLeft(s)} 秒`;
-        sub = s.answerLocked ? '倒數停住了，慢慢判定' : s.buzzArtistOk ? '最後 5 秒搶到，說對歌手也算分' : '';
       }
-      else { title = `${s.buzzer.name} 搶到了`; sub = '正在手機上作答…'; }
+      else title = `${s.buzzer.name} 搶到了`;
     } else if (phase === 'reveal') {
       const rv = s.reveal || {};
       if (rv.winner) {
         const what = rv.kind === 'both' ? '歌名和歌手都答對' : rv.kind === 'title' ? '答對歌名' : rv.kind === 'artist' ? '答對歌手' : '回答正確';
         title = `${rv.winner.name} ${what}`; tone = 'good';
-        sub = `加 ${fmt(rv.points)} 分`;
       } else { title = '這題沒有人答對'; sub = ''; }
     }
-    $('r-phase').innerHTML = (tone ? icon(tone === 'good' ? 'check' : 'x') : '') + phrase(title);
+    $('r-phase').innerHTML = phrase(title);
     $('r-phase').className = 'r-phase' + (tone ? ' ' + tone : '');
     $('r-sub').textContent = sub;
 
@@ -341,10 +338,10 @@
       const b = bonusNow(s);
       $('j-q').textContent = `${s.buzzer.name} 的答案是`;
       const k = s.heatScale || 1; // 白熱化階段：這題分數放大
-      $('j-title-pts').textContent = `+${Math.round((100 + b) * k)} 分`;
-      $('j-both-pts').textContent = `+${Math.round((150 + b) * k)} 分`;
-      $('j-artist-pts').textContent = s.buzzArtistOk ? `+${Math.round(50 * k)} 分` : '不加不扣';
-      $('j-wrong-pts').textContent = `-${Math.round(50 * k)} 分`;
+      $('j-title-pts').textContent = ptsText(Math.round((100 + b) * k));
+      $('j-both-pts').textContent = ptsText(Math.round((150 + b) * k));
+      $('j-artist-pts').textContent = ptsText(s.buzzArtistOk ? Math.round(50 * k) : 0);
+      $('j-wrong-pts').textContent = ptsText(-Math.round(50 * k));
     }
     // 鎖定倒數：玩家說完了，先停住時間再慢慢判定
     $('lock-btn').hidden = !judging || !!s.answerLocked;
@@ -354,10 +351,10 @@
       // 公布答案後改成沒答對：標題跟著改（答對的情況上面已經依 reveal 寫好）
       if (phase === 'reveal' && !(s.reveal && s.reveal.winner)) {
         const bad = je.kind === 'wrong';
-        $('r-phase').innerHTML = (bad ? icon('x') : '') + phrase(`${je.name} ${JUDGE_SAID[je.kind]}`);
+        $('r-phase').innerHTML = phrase(`${je.name} ${JUDGE_SAID[je.kind]}`);
         $('r-phase').className = 'r-phase' + (bad ? ' bad' : '');
       }
-      $('r-sub').textContent = `已改判，${je.points > 0 ? `加 ${fmt(je.points)} 分` : je.points < 0 ? `扣 ${fmt(-je.points)} 分` : '不加不扣'}`;
+      $('r-sub').textContent = `已改判 ${ptsText(je.points)}`;
     }
     if ($('m-rejudge').open) renderRejudge();
     renderScores($('scores'), s);
@@ -400,7 +397,6 @@
     const s = state;
     if (!s) return;
     $('offline').hidden = true;
-    if (inRound(s.phase)) $('ans-label').textContent = `第 ${s.round} / ${s.totalRounds} 題 · ${genreOf(s.settings.genre).name}`;
     if (s.phase === 'lobby') { show('v-lobby'); renderLobby(s); }
     else if (s.phase === 'loading') {
       show('v-loading');
@@ -443,12 +439,13 @@
       }
       if (s.phase === 'answering' && s.settings.mode === 'choice' && s.answerDeadline && !s.lastResult && !s.paused) {
         const left = Math.max(0, Math.ceil((s.answerDeadline - (Date.now() + clockOffset)) / 1000));
-        $('r-sub').textContent = `正在手機上作答，剩 ${left} 秒`;
+        const t = `${s.buzzer.name} 搶到了，剩 ${left} 秒`;
+        if ($('r-phase').textContent !== t) $('r-phase').innerHTML = phrase(t);
       }
       // 最後 5 秒開放只猜歌手
       const awLeft = s.clipMs - played;
       if (s.phase === 'playing' && !s.paused && s.artistWindowMs && awLeft <= s.artistWindowMs && awLeft > 0) {
-        const t = `最後 ${Math.max(1, Math.ceil(awLeft / 1000))} 秒：只猜歌手也算分`;
+        const t = `最後 ${Math.max(1, Math.ceil(awLeft / 1000))} 秒 可以只猜歌手`;
         if ($('r-sub').textContent !== t) $('r-sub').textContent = t;
       }
     }
