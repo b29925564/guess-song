@@ -98,7 +98,7 @@
       </div>
     </section>
 
-    <!-- 搶答結果：搶到＝自己的顏色＋「請回答」；沒搶到＝搶到的人的顏色壓暗＋封鎖線；答錯／時間到＝紅色＋大叉 -->
+    <!-- 搶答結果：搶到＝自己的顏色＋「請回答」；沒搶到＝搶到的人的顏色壓暗＋封鎖線；答錯／時間到＝紅色＋大叉；過早只對歌手＝琥珀色＋「…?」 -->
     <div id="clash" class="clash" hidden>
       <p id="clash-say" class="vh" role="status"></p>
       <div class="clash-flood" aria-hidden="true"></div>
@@ -123,6 +123,11 @@
           <div class="ms-x"><svg viewBox="0 0 100 100" focusable="false"><defs><path id="ms-xp" d="M39.5 6h21v33.5H94v21H60.5V94h-21V60.5H6v-21h33.5z" transform="rotate(45 50 50)"/><clipPath id="ms-xc"><use href="#ms-xp"/></clipPath><linearGradient id="ms-xg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff7381"/><stop offset="1" stop-color="#e23d50"/></linearGradient></defs><use href="#ms-xp" transform="translate(2.6 3.2)" fill="#0b0708" stroke="#0b0708" stroke-width="5" stroke-linejoin="round"/><g clip-path="url(#ms-xc)"><rect width="100" height="100" fill="#ffd0d5"/><use href="#ms-xp" transform="translate(0 3.2)" fill="url(#ms-xg)"/></g><use href="#ms-xp" fill="none" stroke="#0b0708" stroke-width="5" stroke-linejoin="round"/></svg></div>
           <p id="ms-word" class="ms-word"></p>
           <p id="ms-pts" class="ms-pts"></p>
+          <!-- 過早只對歌手（還沒到最後 5 秒）：琥珀色底、「…?」、漫畫字、±0 -->
+          <div class="ae-speed"></div>
+          <div class="ae-huh"><span class="ae-dot"></span><span class="ae-dot"></span><span class="ae-dot"></span><span class="ae-q">?</span></div>
+          <p class="ae-word"><span>過</span><span>早</span><span>只</span><span>對</span><span>歌</span><span>手</span></p>
+          <p class="ae-pts">±0</p>
         </div>
         <!-- 搶到的人自己鎖定作答倒數（口頭回答）：漫畫對話框，按之前一直輕輕彈跳 -->
         <button id="lock-btn" class="lkw" type="button" hidden>鎖定</button>

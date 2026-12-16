@@ -483,7 +483,7 @@
         face.textContent = '準備';
         break;
       case 'playing':
-        if (s.locked && artistEarlyRound === s.round) setWait('已無作答機會');
+        if (s.locked && artistEarlyRound === s.round) { setWait('過早只對歌手', '±0'); clash = 'early'; }
         else if (s.locked) { setWait(icon('x') + '這題你已經答錯', '', 'bad'); if (miss) clash = 'miss'; }
         else { showBuzz = true; buzzBtn.removeAttribute('aria-disabled'); face.textContent = '搶答'; }
         break;
@@ -495,7 +495,8 @@
           setWait('你搶到了', s.buzzArtistOk ? '最後 5 秒搶到：說出歌名或歌手都可以' : `大聲說出歌名，連歌手也說對再加 ${Math.round(50 * (s.heatScale || 1))} 分`, 'good');
           clash = 'win';
         } else if (myResult && lr.type === 'artistEarly') {
-          setWait('只對歌手', '還沒到最後 5 秒，不加不扣');
+          setWait('過早只對歌手', '±0');
+          clash = 'early';
         } else if (myResult && lr.type !== 'correct') {
           setWait(icon('x') + (lr.type === 'timeout' ? '超過時間' : '答錯了'), lr.points ? `扣 ${-lr.points} 分` : '失去本題作答機會', 'bad');
           if (miss) clash = 'miss';
@@ -522,7 +523,9 @@
         setWait('');
     }
 
-    if (clash === 'miss') {
+    if (clash === 'early') {
+      setClash('early', '#f0a92c', `${s.round}-early`, '過早只對歌手，不加不扣，這題不能再搶');
+    } else if (clash === 'miss') {
       const timeout = miss.type === 'timeout';
       const w = $('ms-word');
       const chars = timeout ? ['超', '過', '時', '間'] : ['錯', '誤'];
