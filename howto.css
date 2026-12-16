@@ -10,9 +10,9 @@
 .howto .btn-ghost kbd { font-size: 0.8rem; }
 
 /* 上方：段落進度（可以點）＋關閉 */
-.hw-top { position: absolute; left: 1.6em; right: 1.6em; top: 1.2em; display: flex; align-items: center; gap: 1.6em; }
-.hw-chs { flex: 1; display: flex; gap: 0.5em; }
-.hw-ch { flex: 1; min-width: 0; min-height: 2.3em; display: flex; flex-direction: column; justify-content: center; align-items: stretch; gap: 0.35em; padding: 0; border-radius: var(--r-key); color: var(--muted); text-align: start; }
+.hw-top { position: absolute; left: 2em; right: 2em; top: 1.5em; display: flex; align-items: center; gap: 2em; }
+.hw-chs { flex: 1; display: flex; gap: 1em; }
+.hw-ch { flex: 1; min-width: 0; min-height: 2.3em; display: flex; flex-direction: column; justify-content: center; align-items: stretch; gap: 0.5em; padding: 0; border-radius: var(--r-key); color: var(--muted); text-align: start; }
 .hw-ch:hover, .hw-ch[aria-current="step"] { color: var(--text); }
 .hw-ch-l { font-size: 0.8em; font-weight: 700; white-space: nowrap; }
 .hw-ch-b { position: relative; height: 0.25em; border-radius: 1em; background: color-mix(in srgb, var(--text) 20%, transparent); overflow: hidden; }
@@ -22,13 +22,15 @@
 @keyframes hw-fill { to { scale: 1 1; } }
 
 /* 場景 */
-.hw-sc { position: absolute; left: 0; right: 0; top: 3.6em; bottom: 0; }
-.hw-hl { position: absolute; left: 0; right: 0; top: 0.7em; height: 3.3em; margin: 0; text-align: center; }
+/* 場景分三區：大標（上）、主體（中，約 6–27em）、說明（下，.hw-foot），區與區之間至少留 1em */
+.hw-sc { position: absolute; left: 0; right: 0; top: 5.5em; bottom: 0; }
+.hw-hl { position: absolute; left: 0; right: 0; top: 0; height: 3.3em; margin: 0; text-align: center; }
 .hw-hl span { position: absolute; inset: 0; font: 900 2.6em/1.25 var(--display); letter-spacing: 0.02em; animation: hw-in 0.5s cubic-bezier(0.2, 1.3, 0.4, 1) both; }
 .hw-hl span.out { animation: hw-out 0.25s ease-in both; }
 @keyframes hw-in { from { opacity: 0; translate: 0 0.4em; } }
 @keyframes hw-out { to { opacity: 0; translate: 0 -0.3em; } }
-.hw-note { position: absolute; left: 0; right: 0; margin: 0; text-align: center; font-size: 1.1em; font-weight: 700; color: var(--muted); animation: hw-in 0.5s var(--dl, 0s) cubic-bezier(0.2, 1.3, 0.4, 1) both; }
+.hw-foot { position: absolute; left: 0; right: 0; bottom: 1.5em; display: flex; flex-direction: column; align-items: center; gap: 0.5em; }
+.hw-note { margin: 0; text-align: center; font-size: 1.1em; font-weight: 700; color: var(--muted); animation: hw-in 0.5s var(--dl, 0s) cubic-bezier(0.2, 1.3, 0.4, 1) both; }
 .hw-pop { animation: hw-pop 0.55s cubic-bezier(0.2, 1.5, 0.4, 1) both; }
 @keyframes hw-pop { from { scale: 0; } }
 .hw-rise { animation: hw-rise 0.7s var(--dl, 0s) cubic-bezier(0.2, 1.2, 0.4, 1) both; }
@@ -44,12 +46,13 @@ html.lg-on .hw-ph.lg { background: transparent; border-color: transparent; box-s
 .hw-ph .pcap { --pc-w: 0.12em; position: absolute; top: 1.6em; left: 50%; translate: -50% 0; z-index: 3; font-size: 1.3em; padding: 0.35em 0.9em; white-space: nowrap; }
 
 /* 音浪（電視播放中那排彩色柱子） */
-.hw-viz { position: absolute; left: 50%; top: 4.6em; width: 34em; height: 6.4em; translate: -50% 0; display: flex; align-items: flex-end; gap: 0.3em; }
+.hw-viz { position: absolute; left: 50%; top: 6.5em; width: 34em; height: 5em; transition: opacity 0.4s; translate: -50% 0; display: flex; align-items: flex-end; gap: 0.3em; }
 .hw-viz i { flex: 1; height: 100%; border-radius: 0.2em 0.2em 0 0; background: linear-gradient(to top, var(--k), color-mix(in srgb, var(--k), #fff 25%)); transform-origin: bottom;
   animation: hw-bar var(--t) ease-in-out infinite alternate; animation-delay: var(--d); }
 @keyframes hw-bar { from { scale: 1 0.12; } to { scale: 1 1; } }
+.hw-viz.stop { opacity: 0; }
 .hw-viz.stop i { animation: none; scale: 1 0.06; transition: scale 0.4s; }
-.hw-who { --pc-w: 0.12em; position: absolute; left: 50%; top: 2.2em; translate: -50% 0; font-size: 2.6em; padding: 0.2em 0.9em; white-space: nowrap; }
+.hw-who { --pc-w: 0.12em; position: absolute; left: 50%; top: 2.75em; translate: -50% 0; font-size: 2.6em; padding: 0.2em 0.9em; white-space: nowrap; }
 
 /* 搶答鈕（玩家手機 .buzz）：有 WebGL 時是玻璃圓、外圈玩家色 */
 .hw-ph .buzz { position: relative; display: block; width: 19em; aspect-ratio: 1; border-radius: 50%; background: color-mix(in srgb, var(--c) 50%, #000); }
@@ -118,10 +121,10 @@ html.lg-on .hw-ph .buzz.lg .hw-bf { background: transparent; color: var(--text);
 .hw-voidtag { position: absolute; margin: 0; font: 900 1.75em/1.3 var(--display); color: var(--bad); rotate: -6deg; animation: hw-cpop 0.45s cubic-bezier(0.2, 1.6, 0.4, 1) both; }
 
 /* 搶快加分 */
-.hw-big { position: absolute; left: 0; right: 0; top: 0.62em; margin: 0; text-align: center; font: 900 7.5em/1 var(--display); color: var(--good); font-variant-numeric: tabular-nums; }
+.hw-big { position: absolute; left: 0; right: 0; top: 0.85em; margin: 0; text-align: center; font: 900 7.5em/1 var(--display); color: var(--good); font-variant-numeric: tabular-nums; }
 .hw-big.bump { animation: hw-bump 0.5s cubic-bezier(0.2, 1.6, 0.4, 1); }
 @keyframes hw-bump { 40% { scale: 1.12; } }
-.hw-track { position: absolute; left: 50%; top: 19.4em; width: 36em; translate: -50% 0; }
+.hw-track { position: absolute; left: 50%; top: 20em; width: 36em; translate: -50% 0; }
 .hw-bar { position: relative; height: 2.2em; border-radius: var(--r-pill); background: color-mix(in srgb, var(--text) 12%, transparent); overflow: hidden; }
 .hw-bar::before { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, var(--accent), rgba(246, 196, 83, 0.08));
   clip-path: polygon(0 0, 100% 85%, 100% 100%, 0 100%); animation: hw-wipe 1s 0.2s ease-out both; }
@@ -133,11 +136,11 @@ html.lg-on .hw-ph .buzz.lg .hw-bf { background: transparent; color: var(--text);
 .hw-plus { position: absolute; top: -1.5em; margin: 0; translate: -50% 0; font: 900 2.6em/1 var(--display); color: var(--accent); animation: hw-cpop 0.45s cubic-bezier(0.2, 1.6, 0.4, 1) both; }
 
 /* 計分對照表 */
-.hw-tb { position: absolute; left: 50%; top: 5em; width: 40em; translate: -50% 0; margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 0.6em; }
-.hw-row { display: flex; align-items: center; gap: 1.4em; min-height: 3.6em; padding: 0.4em 1.4em; border-radius: var(--r-card); background: var(--card); border: 2px solid var(--line);
+.hw-tb { position: absolute; left: 50%; top: 5.5em; width: 40em; translate: -50% 0; margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 0.75em; }
+.hw-row { display: flex; align-items: center; gap: 1.4em; min-height: 3.25em; padding: 0.25em 1.5em; border-radius: var(--r-card); background: var(--card); border: 2px solid var(--line);
   animation: hw-left 0.5s var(--dl, 0s) cubic-bezier(0.2, 1.3, 0.4, 1) both; transition: border-color 0.3s, background-color 0.3s, opacity 0.4s; }
 @keyframes hw-left { from { opacity: 0; translate: -3em 0; } }
-.hw-said { flex: 1; display: flex; gap: 1.2em; }
+.hw-said { flex: 1; display: flex; gap: 2em; }
 .hw-chip { display: inline-flex; align-items: center; gap: 0.3em; font-size: 1.1em; font-weight: 700; white-space: nowrap; }
 .hw-chip .ic { width: 1.25em; height: 1.25em; margin: 0; }
 .hw-chip .ok { color: var(--good); }
@@ -149,8 +152,8 @@ html.lg-on .hw-ph .buzz.lg .hw-bf { background: transparent; color: var(--text);
 .hw-row.dim { opacity: 0.35; }
 
 /* 小秘訣：三種回答比較 */
-.hw-cmp { position: absolute; left: 50%; top: 6.4em; translate: -50% 0; display: flex; gap: 2em; align-items: flex-start; }
-.hw-opt { width: 17em; display: flex; flex-direction: column; align-items: center; gap: 1.6em; }
+.hw-cmp { position: absolute; left: 50%; top: 7em; translate: -50% 0; display: flex; gap: 3em; align-items: flex-start; }
+.hw-opt { width: 15em; display: flex; flex-direction: column; align-items: center; gap: 2em; }
 .hw-res { display: flex; flex-direction: column; align-items: center; gap: 0.2em; padding: 0.4em 1.4em; border: 2px solid transparent; border-radius: var(--r-card);
   animation: hw-cpop 0.45s var(--dl) cubic-bezier(0.2, 1.6, 0.4, 1) both; }
 .hw-res b { font: 900 2.6em/1.1 var(--display); font-variant-numeric: tabular-nums; }
@@ -158,19 +161,19 @@ html.lg-on .hw-ph .buzz.lg .hw-bf { background: transparent; color: var(--text);
 .hw-opt.best .hw-res { border-color: var(--accent); }
 
 /* 白熱化 */
-.hw-heat { position: absolute; left: 0; right: 0; top: 7.4em; display: flex; flex-direction: column; align-items: center; gap: 0.6em; text-align: center; }
+.hw-heat { position: absolute; left: 0; right: 0; top: 6.5em; display: flex; flex-direction: column; align-items: center; gap: 0.6em; text-align: center; }
 .hw-heat .t1 { font: 900 4.4em/1.15 var(--display); letter-spacing: 0.02em; animation: hw-cpop 0.5s 0.2s cubic-bezier(0.2, 1.6, 0.4, 1) both; }
 .hw-heat .t2 { font: 900 2.6em/1.25 var(--display); animation: hw-cpop 0.5s 1.1s cubic-bezier(0.2, 1.6, 0.4, 1) both; }
 .hw-heat em { font-style: normal; color: var(--accent); }
 
 /* 獲勝：和電視分數列同一種名牌 */
-.hw-sb { position: absolute; left: 50%; top: 6.4em; width: 24em; translate: -50% 0; margin: 0; padding: 0; list-style: none; }
+.hw-sb { position: absolute; left: 50%; top: 6em; width: 24em; translate: -50% 0; margin: 0; padding: 0; list-style: none; }
 .hw-sb li { --pc-w: 0.12em; position: absolute; left: 0; right: 0; display: flex; align-items: center; gap: 0.5em; min-height: 3.6em; padding: 0.35em 1.1em; transition: top 0.8s cubic-bezier(0.3, 1.3, 0.5, 1); }
-.hw-sb .r { width: 2.6em; font-size: 0.8em; color: var(--muted); }
+.hw-sb .r { width: 3em; font-size: 1em; color: var(--muted); }
 .hw-sb .n { flex: 1; font-size: 1.3em; }
 .hw-sb .s { font-size: 1.6em; font-variant-numeric: tabular-nums; }
 .hw-sb li.win { animation: hw-bump 0.6s cubic-bezier(0.2, 1.6, 0.4, 1); }
-.hw-again { position: absolute; left: 50%; top: 22.6em; translate: -50% 0; animation: hw-pop 0.5s cubic-bezier(0.2, 1.5, 0.4, 1) both; }
+.hw-again { position: absolute; left: 50%; top: 22.5em; translate: -50% 0; animation: hw-pop 0.5s cubic-bezier(0.2, 1.5, 0.4, 1) both; }
 
 /* 減少動態效果：動畫直接到最後的樣子，段落照樣往下播 */
 @media (prefers-reduced-motion: reduce) { .howto *, .howto *::before { animation-duration: 0.01ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; } }
