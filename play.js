@@ -203,6 +203,19 @@
   $('haptic-sw').addEventListener('click', () => { hapticsOn = !hapticsOn; store.set('gsp-haptics', hapticsOn ? '1' : '0'); renderSwitches(); feedback('press'); });
   $('sound-sw').addEventListener('click', () => { soundOn = !soundOn; store.set('gsp-psfx', soundOn ? '1' : '0'); renderSwitches(); ensureCtx(); feedback('press'); });
   renderSwitches();
+  // 側欄放不下展開的遊戲規則時（小手機、橫放）：只有規則清單裡面捲動，側欄本身不捲
+  const sbRules = menu.querySelector('.rules-box');
+  function fitMenuRules() {
+    const ul = sbRules && sbRules.querySelector('.rules');
+    if (!ul) return;
+    ul.style.maxHeight = ''; ul.style.overflowY = '';
+    if (!menu.open || !sbRules.open) return;
+    const over = menu.scrollHeight - menu.clientHeight;
+    if (over > 0) { ul.style.maxHeight = `${Math.max(64, ul.offsetHeight - over - 2)}px`; ul.style.overflowY = 'auto'; }
+  }
+  if (sbRules) sbRules.addEventListener('toggle', fitMenuRules);
+  $('menu-btn').addEventListener('click', () => requestAnimationFrame(fitMenuRules));
+  addEventListener('resize', () => requestAnimationFrame(fitMenuRules));
 
   $('leave-btn').addEventListener('click', async () => {
     const inGame = state && !['lobby', 'gameover'].includes(state.phase);

@@ -974,7 +974,7 @@
     $('judge-both').innerHTML = `歌名和歌手都對${kb('both')}`;
     $('judge-artist').innerHTML = `只對歌手${kb('artist')}`;
     $('judge-no').innerHTML = `答錯${kb('no')}`;
-    $('judge-lock').innerHTML = s.answerLocked ? `${icon('lock')}已鎖定` : `${icon('lock')}鎖定倒數${kb('lock')}`;
+    $('judge-lock').innerHTML = s.answerLocked ? `${icon('lock')}${s.answerExpired ? '時間到' : '已鎖定'}` : `${icon('lock')}鎖定倒數${kb('lock')}`;
     $('judge-lock').disabled = !!s.answerLocked;
 
     Viz.run(['countdown', 'playing', 'answering'].includes(s.phase));

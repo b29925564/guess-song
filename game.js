@@ -103,6 +103,7 @@ window.GameEngine = (() => {
         answerDeadline: game.buzz ? game.buzz.deadline : 0,
         // 主持人按了鎖定：倒數停在 answerLeftMs
         answerLocked: !!(game.buzz && game.buzz.locked),
+        answerExpired: !!(game.buzz && game.buzz.expired),
         answerLeftMs: game.buzz && game.buzz.locked ? game.buzz.leftMs : 0,
         // 口頭回答時，最後幾毫秒開放只猜歌手；buzzArtistOk＝這次搶答是不是在這段時間內
         artistWindowMs: game.settings.mode === 'judge' ? ARTIST_WINDOW_MS : 0,
@@ -274,7 +275,8 @@ window.GameEngine = (() => {
       game.buzz = { playerId, deadline: Date.now() + answerMs(), locked: false, leftMs: 0, artistOk: judge && game.playedMs >= clipMs() - ARTIST_WINDOW_MS };
       game.phaseEndsAt = game.buzz.deadline;
       broadcast();
-      after(answerMs(), () => resolveAnswer(playerId, false, null, true));
+      // 口頭回答時間到不自動判定：倒數停在 0（和鎖定一樣），交給主持人判。玩家在時間內說完就照答案判，真的沒說才判「超過時間」
+      after(answerMs(), () => (judge ? expireAnswer(playerId) : resolveAnswer(playerId, false, null, true)));
       return true;
     }
 
@@ -314,7 +316,7 @@ window.GameEngine = (() => {
       if (choice !== null && choice !== undefined) game.wrongChoices.add(choice);
       game.lockedOut.add(playerId);
       game.lastResult = { type: timeout ? 'timeout' : 'wrong', playerId, points: lost, choice };
-      if (!timeout) noteJudge(playerId, 'wrong', -pts(50));
+      noteJudge(playerId, 'wrong', lost); // 口頭模式超過時間也能改判（主持人按錯時補救）
       broadcast();
       continueAfterMiss();
     }
@@ -382,6 +384,15 @@ window.GameEngine = (() => {
       clearTimer();
       b.locked = true;
       b.leftMs = Math.max(0, b.deadline - Date.now());
+      broadcast();
+    }
+    function expireAnswer(playerId) {
+      const b = game.buzz;
+      if (game.phase !== 'answering' || !b || b.playerId !== playerId || game.lastResult || game.paused) return;
+      clearTimer();
+      b.locked = true;
+      b.expired = true;
+      b.leftMs = 0;
       broadcast();
     }
     function adjustScore(payload) {
@@ -494,7 +505,9 @@ window.GameEngine = (() => {
         case 'judge': {
           // 'title' 答對歌名、'both' 歌名和歌手都對、'artist' 只對歌手、'wrong' 答錯（舊版的 true／false 也接受）
           const v = payload === true ? 'title' : payload === false ? 'wrong' : payload;
-          if (game.settings.mode === 'judge' && game.buzz && !game.paused && ['title', 'both', 'artist', 'wrong'].includes(v)) {
+          if (game.settings.mode === 'judge' && game.buzz && !game.paused && v === 'timeout') {
+            resolveAnswer(game.buzz.playerId, false, null, true); // 真的沒在時間內說出答案
+          } else if (game.settings.mode === 'judge' && game.buzz && !game.paused && ['title', 'both', 'artist', 'wrong'].includes(v)) {
             resolveAnswer(game.buzz.playerId, v !== 'wrong', null, false, v === 'wrong' ? null : v);
           }
           break;

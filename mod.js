@@ -325,7 +325,7 @@
       if (r && r.type === 'artistEarly') { title = `${s.buzzer.name} 只對歌手`; sub = '±0'; }
       else if (r && r.type !== 'correct') { title = `${s.buzzer.name} ${r.type === 'timeout' ? '超過時間' : '答錯了'}`; tone = 'bad'; sub = r.points ? `-${fmt(-r.points)}` : ''; }
       else if (s.settings.mode === 'judge') {
-        title = s.answerLocked ? `${s.buzzer.name} 搶到了，已鎖定` : `${s.buzzer.name} 搶到了，剩 ${answerLeft(s)} 秒`;
+        title = s.answerExpired ? `${s.buzzer.name} 時間到` : s.answerLocked ? `${s.buzzer.name} 搶到了，已鎖定` : `${s.buzzer.name} 搶到了，剩 ${answerLeft(s)} 秒`;
       }
       else title = `${s.buzzer.name} 搶到了`;
     } else if (phase === 'reveal') {
