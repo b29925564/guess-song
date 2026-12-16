@@ -434,6 +434,7 @@
     $('me-score').textContent = fmt(me.score);
     // 側欄的三格：只有一個人時不顯示名次；大廳和結算不顯示題號
     $('me-rank').textContent = me.rank;
+    $('me-rank-total').textContent = `/ ${s.players.length}`;
     $('me-rank-box').hidden = s.players.length <= 1;
     const inRound = s.totalRounds && !['lobby', 'gameover'].includes(s.phase);
     $('round-box').hidden = !inRound;
