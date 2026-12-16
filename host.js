@@ -346,6 +346,7 @@
   // 遊戲設定、偏好設定開成對話框，不把大廳撐長；關掉後焦點回到開它的按鈕（瀏覽器會自動做）
   $('setup-btn').addEventListener('click', () => { if (!openDialog()) $('setup-dialog').showModal(); });
   $('prefs-btn').addEventListener('click', () => { if (!openDialog()) $('prefs-dialog').showModal(); });
+  $('pm-prefs').addEventListener('click', () => { if (!openDialog()) $('prefs-dialog').showModal(); });
   $('pm-skip').addEventListener('click', () => { autoPaused = false; socket.emit('host:skip'); });
   $('pm-end').addEventListener('click', confirmEnd);
 
@@ -477,6 +478,15 @@
     const k = normKey(e);
     if ((k === 'Enter' || k === ' ') && t.closest && t.closest('button, summary, a, input')) return;
     if (t.type === 'range' && k.startsWith('Arrow')) return;
+    // 暫停選單：上下方向鍵在選項之間移動（像遊戲選單）
+    if ((k === 'ArrowDown' || k === 'ArrowUp') && !openDialog() && !$('paused-overlay').hidden) {
+      const items = [...document.querySelectorAll('.pause-actions button')].filter((b) => !b.hidden && b.getClientRects().length);
+      const i = items.indexOf(document.activeElement);
+      const n = i < 0 ? 0 : (i + (k === 'ArrowDown' ? 1 : -1) + items.length) % items.length;
+      items[n].focus({ preventScroll: true });
+      e.preventDefault();
+      return;
+    }
     const act = Object.keys(keymap).find((a) => keymap[a] === k);
     if (act && !openDialog() && runAction(act)) e.preventDefault();
   });
@@ -1053,6 +1063,7 @@
     $('skip-btn').innerHTML = `${s.phase === 'reveal' ? '下一題' : '跳過這題'}${kb('skip')}`;
     $('pm-skip').innerHTML = $('skip-btn').innerHTML;
     $('pm-invite').innerHTML = `加入遊戲${kb('invite')}`;
+    $('resume-btn').innerHTML = `繼續遊戲${kb('pause')}`;
     renderScorebar();
   }
 
@@ -1266,13 +1277,6 @@
       hostCtrl = ctrlModSeen ? 'hide' : 'show';
       applyHostCtrl();
     }
-    // 偏好設定只有一份：暫停時搬進暫停選單，其他時候放在大廳的「更多設定」
-    const prefsHome = s.paused && phase !== 'lobby' ? $('prefs-pause') : $('prefs-home');
-    if ($('prefs').parentElement !== prefsHome) prefsHome.appendChild($('prefs'));
-    // 「還原預設按鍵」在偏好設定對話框裡放在「完成」左邊；搬進暫停選單時跟著快捷鍵走
-    const kr = $('keys-reset'), inDlg = prefsHome === $('prefs-home');
-    const krHome = inDlg ? document.querySelector('#prefs-dialog > .dlg-actions') : document.querySelector('#prefs .keys');
-    if (kr.parentElement !== krHome) { if (inDlg) krHome.prepend(kr); else krHome.append(kr); }
 
     LoadViz.run(phase === 'loading');
     if (phase === 'lobby') { showScreen('lobby'); renderLobby(); }

@@ -29,14 +29,16 @@
   function show(view) {
     document.querySelectorAll('.view').forEach((v) => v.classList.toggle('active', v.id === view));
   }
-  function connectError(msg, retry = false) {
+  // 連線畫面：大字狀態＋一行灰字（分段的地方用陣列，每段不拆開換行）
+  function connectState(title, sub = [], retry = false) {
     show('v-connect');
     $('actions').hidden = true;
-    $('c-status').textContent = '';
-    $('c-error').textContent = msg;
-    $('c-error').hidden = false;
+    $('c-title').textContent = title;
+    $('c-sub').innerHTML = sub.map((t) => `<span class="nb">${esc(t)}</span>`).join('');
+    $('c-sub').hidden = !sub.length;
     $('c-retry').hidden = !retry;
   }
+  const RESCAN = ['要再主持', '請掃描大螢幕上的主持人 QR Code'];
 
   // ---------- 連線 ----------
   const net = UI.client({
@@ -46,14 +48,12 @@
     onOffline: (off) => { $('offline').hidden = !off || !accepted; },
     onUnavailable: () => {
       if (accepted) return false; // 大螢幕可能只是重新整理，繼續重連
-      connectError(`找不到房間「${room}」。請確認大螢幕的畫面還開著，再試一次。`, true);
+      connectState('找不到大螢幕', ['確認大螢幕的畫面還開著'], true);
       return true;
     },
   });
   $('c-retry').addEventListener('click', () => {
-    $('c-error').hidden = true;
-    $('c-retry').hidden = true;
-    $('c-status').textContent = '連線中…';
+    connectState('連線中…');
     net.connect();
   });
 
@@ -62,7 +62,7 @@
     if (msg.t === 'modResult') {
       if (msg.ok) { accepted = true; if (state) render(); return; }
       net.stop();
-      connectError(msg.error || '大螢幕沒有接受這個主持人連結');
+      connectState('連結已失效', ['在大螢幕按「主持人連結」', '再掃描一次']);
     } else if (msg.t === 'mod') {
       clockOffset = msg.s.serverNow - Date.now();
       state = msg.s;
@@ -70,7 +70,10 @@
     } else if (msg.t === 'kicked') {
       accepted = false;
       net.stop();
-      connectError(msg.msg || '已經不是主持人了');
+      const m = msg.msg || '';
+      if (m.includes('新的主持人連結')) connectState('連結已更新', ['請掃描大螢幕上新的主持人 QR Code']);
+      else if (m.includes('另一支手機')) connectState('已經不是主持人', ['另一支手機接手主持了']);
+      else connectState('已經不是主持人', RESCAN);
     }
   }
 
@@ -240,7 +243,7 @@
     net.send({ t: 'leave' });
     accepted = false;
     setTimeout(() => net.stop(), 300);
-    connectError('你已經不是主持人了。要再當主持人，請掃描大螢幕上的主持人 QR Code。');
+    connectState('已放棄主持', RESCAN);
   });
 
   // ---------- 畫面 ----------
@@ -266,10 +269,14 @@
     });
     const ps = s.players;
     $('p-count').textContent = `${ps.length} 組`;
-    $('p-names').textContent = ps.length ? ps.map((p) => p.name).join('、') : '還沒有人加入';
-    const how = st.mode === 'choice' ? `手機四選一，作答 ${st.answerSeconds} 秒` : `口頭回答，你來判定，作答 ${st.answerSeconds} 秒`;
-    const extras = [st.hint === 'on' ? '播到一半顯示歌手' : '', st.autoNext === 'on' ? '自動下一題' : ''].filter(Boolean);
-    $('set-sum').textContent = [`${st.rounds} 題`, `每題 ${st.clipSeconds} 秒`, { hook: '播精華段落', start: '從頭播', random: '隨機段落' }[st.clipFrom] || '', how, ...extras].join('，');
+    // 玩家：玩家色的小圓點＋名字
+    const pnHtml = ps.length ? ps.map((p) => `<li style="--c:${p.color}"><i aria-hidden="true"></i>${esc(p.name)}</li>`).join('') : '<li class="empty">還沒有人加入</li>';
+    if ($('p-names').dataset.h !== pnHtml) { $('p-names').dataset.h = pnHtml; $('p-names').innerHTML = pnHtml; }
+    // 遊戲設定：數字三格＋文字兩格（像玩家側欄的分數格）
+    const cell = (k, v, u = '', w = false) => `<div${w ? ' class="w"' : ''}><dt>${k}</dt><dd>${v}${u ? `<small>${u}</small>` : ''}</dd></div>`;
+    $('set-sum').innerHTML = cell('題數', st.rounds, '題') + cell('每題', st.clipSeconds, '秒') + cell('作答時限', st.answerSeconds, '秒')
+      + cell('播放', { hook: '精華段落', start: '從頭播', random: '隨機段落' }[st.clipFrom] || '', '', true)
+      + cell('作答方式', st.mode === 'choice' ? '手機四選一' : '口頭回答', '', true);
     // 玩家沒變就不重畫名牌（改曲風等設定時，流光才不會閃一下從頭跑）
     const plHtml = ps.length
       ? ps.map((p, i) => `<li class="pcap" style="--c:${p.color};--d:${-i * 1.3}s"><span class="p-name">${esc(p.name)}</span><button class="kick" data-kick="${esc(p.id)}" data-name="${esc(p.name)}" aria-label="把 ${esc(p.name)} 移出遊戲">移出</button></li>`).join('')
@@ -402,12 +409,11 @@
       show('v-loading');
       const L = s.loading;
       const known = !!(L && L.total);
-      $('ld-bar').hidden = !known;
-      if (known) {
-        $('ld-fill').style.transform = `scaleX(${L.done / L.total})`;
-        $('ld-bar').setAttribute('aria-valuenow', String(Math.round((L.done / L.total) * 100)));
-      }
-      $('ld-count').textContent = known ? `準備進度 ${L.done} / ${L.total}` : '';
+      const f = known ? L.done / L.total : 0;
+      $('ld-bar').style.setProperty('--p', f.toFixed(3));
+      $('ld-bar').setAttribute('aria-valuenow', String(Math.round(f * 100)));
+      $('ld-count').innerHTML = known ? `${L.done}<small>/ ${L.total}</small>` : '';
+      $('ld-genre').textContent = genreOf(s.settings.genre).name;
     } else if (s.phase === 'gameover') {
       show('v-over');
       const top = s.players.filter((p) => p.score === (s.players[0] || {}).score && p.correct === (s.players[0] || {}).correct);
@@ -455,7 +461,7 @@
 
   // ---------- 開始 ----------
   if (!room || !key) {
-    connectError('請用手機掃描大螢幕上的主持人 QR Code。在大螢幕的大廳按「主持人連結」就會出現。');
+    connectState('掃描主持人 QR Code', ['在大螢幕按「主持人連結」', '用手機相機掃描']);
   } else {
     net.connect();
   }
