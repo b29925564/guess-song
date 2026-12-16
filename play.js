@@ -458,7 +458,7 @@
         const L = s.loading, known = !!(L && L.total), f = known ? L.done / L.total : 0;
         const g = s.genreName || '';
         setWait('正在挑選歌曲', esc(g), '', { mode: 'ld' });
-        $('ld-ring').style.setProperty('--p', f.toFixed(3));
+        $('ld-ring').style.setProperty('--ld-p', f.toFixed(3));
         $('ld-ring').setAttribute('aria-valuenow', String(Math.round(f * 100)));
         $('ld-n').innerHTML = known ? `${L.done}<small>/ ${L.total}</small>` : '';
         break;

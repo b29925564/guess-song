@@ -410,7 +410,7 @@
       const L = s.loading;
       const known = !!(L && L.total);
       const f = known ? L.done / L.total : 0;
-      $('ld-bar').style.setProperty('--p', f.toFixed(3));
+      $('ld-bar').style.setProperty('--ld-p', f.toFixed(3));
       $('ld-bar').setAttribute('aria-valuenow', String(Math.round(f * 100)));
       $('ld-count').innerHTML = known ? `${L.done}<small>/ ${L.total}</small>` : '';
       $('ld-genre').textContent = genreOf(s.settings.genre).name;
