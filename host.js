@@ -696,8 +696,8 @@
   // 外焰紅橘、只有最靠焰心的一小段帶彩色（沿邊緣慢慢流動），焰尖切得鋒利；整體每 2.8 秒慢慢漲落一次。
   // 只燒在最外圈（約畫面高 7%），用濾色疊上去不擋字；為了省電視效能用 0.6 倍解析度畫、中間直接跳過。
   // 減少動態效果：停在一個不動的樣子
-  const HeatFire = (() => {
-    const cv = $('heat-fire');
+  // 玩法說明動畫（howto.js）的白熱化那一段也用同一支火焰，所以做成工廠函式
+  const makeHeatFire = (cv) => {
     const g = cv.getContext('webgl', { premultipliedAlpha: true, alpha: true, antialias: false });
     let on = false, raf = 0, uR, uT, uB;
     const still = () => document.documentElement.classList.contains('rm') || matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -759,7 +759,9 @@
         else setTimeout(() => { if (!on) cv.hidden = true; }, 900); // 淡出後才藏起來
       },
     };
-  })();
+  };
+  window.makeHeatFire = makeHeatFire;
+  const HeatFire = makeHeatFire($('heat-fire'));
 
   // ---------- 音浪（跟著正在播的歌跳） ----------
   // 題目音樂接到 Web Audio 的分析器上，量 40 個頻段（低音在左）。
