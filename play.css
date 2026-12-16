@@ -247,7 +247,6 @@ html.lg-on .buzz.lg .buzz-face { background: transparent; border: 0; transform: 
   .pause-disc { width: 6rem; height: 6rem; }
 }
 
-.offline { position: fixed; top: 0; inset-inline: 0; background: var(--bad); color: var(--on-status); text-align: center; padding: max(0.6rem, env(safe-area-inset-top)) 1rem 0.6rem; font-weight: 700; z-index: var(--z-alert); }
 
 @media (prefers-contrast: more) {
   .buzz-face { box-shadow: inset 0 0 0 3px var(--on-color); }

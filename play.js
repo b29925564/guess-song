@@ -99,7 +99,7 @@
       const show = off && (joined || everJoined);
       $('offline').hidden = !show;
       // 斷線橫幅蓋在最上面：左上角側欄按鈕和搶答舞台跟著往下讓開
-      document.documentElement.style.setProperty('--off-h', show ? `${$('offline').offsetHeight}px` : '0px');
+      document.documentElement.style.setProperty('--off-h', show ? `${$('offline').offsetTop + $('offline').offsetHeight}px` : '0px');
       if (!$('clash').hidden) placeClash();
     },
     onUnavailable: () => {
