@@ -334,6 +334,11 @@ body:has(#offline:not([hidden])) .bar { top: calc(max(0.6rem, env(safe-area-inse
 /* 兩欄太窄：正確／選錯只留圖示（綠框紅字仍在），文字給螢幕閱讀器 */
 .ans-choices .mk-t { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 #m-setup .m-opts .seg button { padding-inline: 0.55em; }
+/* 選項膠囊撐滿右邊，每列右緣對齊 */
+#m-setup .m-opts .opt > .seg { flex: 1 1 12rem; min-width: 0; display: flex; }
+#m-setup .m-opts .opt > .seg button { flex: 1 1 auto; }
+/* 清單內捲動：下面還有內容時底部淡出 */
+#scores.more, #o-list.more, #players.more { -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 2.75rem), transparent); mask-image: linear-gradient(to bottom, #000 calc(100% - 2.75rem), transparent); }
 
 /* 很窄的手機（320）：判定鈕字放不下一行時才換行 */
 @media (max-width: 21rem) { body:not(.big-text) #judge button > span { white-space: normal; } }

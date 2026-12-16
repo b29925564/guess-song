@@ -334,7 +334,7 @@
       if (rv.winner) {
         const what = rv.kind === 'both' ? '歌名和歌手都答對' : rv.kind === 'title' ? '答對歌名' : rv.kind === 'artist' ? '答對歌手' : '回答正確';
         title = `${rv.winner.name} ${what}`; tone = 'good';
-      } else { title = '這題沒有人答對'; sub = ''; }
+      } else { title = '無人答對'; sub = ''; }
     }
     $('r-phase').innerHTML = phrase(title);
     $('r-phase').className = 'r-phase' + (tone ? ' ' + tone : '');
@@ -454,16 +454,21 @@
         const t = `${s.buzzer.name} 搶到了，剩 ${left} 秒`;
         if ($('r-phase').textContent !== t) $('r-phase').innerHTML = phrase(t);
       }
-      // 最後 5 秒開放只猜歌手
-      const awLeft = s.clipMs - played;
-      if (s.phase === 'playing' && !s.paused && s.artistWindowMs && awLeft <= s.artistWindowMs && awLeft > 0) {
-        const t = `最後 ${Math.max(1, Math.ceil(awLeft / 1000))} 秒 可以只猜歌手`;
-        if ($('r-sub').textContent !== t) $('r-sub').textContent = t;
-      }
     }
     requestAnimationFrame(tick);
   }
   requestAnimationFrame(tick);
+
+  // 清單內捲動時，下面還有內容就把底部淡出，被切到一半的那列看起來是「還有更多」而不是破圖
+  const moreFade = (el) => {
+    if (!el) return;
+    const f = () => el.classList.toggle('more', el.scrollHeight - el.scrollTop - el.clientHeight > 2);
+    el.addEventListener('scroll', f, { passive: true });
+    new ResizeObserver(f).observe(el);
+    new MutationObserver(f).observe(el, { childList: true, subtree: true });
+    f();
+  };
+  ['scores', 'o-list', 'players'].forEach((id) => moreFade($(id)));
 
   // ---------- 開始 ----------
   if (!room || !key) {
