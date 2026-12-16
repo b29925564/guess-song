@@ -952,7 +952,7 @@
       const prev = prevScores.get(p.id);
       const bump = prev !== undefined && p.score > prev;
       const tag = !p.connected ? '離線' : ''; // 這題答錯的人只暗掉，不另外寫字
-      const cls = [locked.has(p.id) ? 'locked' : '', p.connected ? '' : 'offline', bump ? 'bump' : ''].join(' ');
+      const cls = [locked.has(p.id) ? 'locked' : '', p.connected ? '' : 'is-off', bump ? 'bump' : ''].join(' ');
       return `<li class="pcap ${cls}" style="--c:${p.color};--d:${-i * 1.3}s"><span class="rank">第 ${i + 1}</span><span class="name">${esc(p.name)}</span><span class="score">${fmt(p.score)}</span>${tag ? `<span class="tag">${tag}</span>` : ''}</li>`;
     }).join('');
     prevScores = new Map(state.players.map((p) => [p.id, p.score]));
@@ -1222,7 +1222,7 @@
         li.className = 'pcap';
         li.style.setProperty('--c', p.color);
         li.style.setProperty('--d', `${-i * 1.3}s`);
-        if (!p.connected) li.classList.add('offline');
+        if (!p.connected) li.classList.add('is-off');
         const gain = animate && id === w.id ? `<span class="gain">+${fmt(p.score - was)}</span>` : '';
         li.innerHTML = `<span class="rank">${i + 1}</span><span class="name"></span>${gain}<span class="moved"></span><span class="score">${fmt(was)}</span>`;
         li.querySelector('.name').textContent = p.name;

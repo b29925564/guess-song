@@ -146,7 +146,7 @@ kbd { font-size: 0.8rem; } /* 電視上按鍵標示也不小於最小字級 */
   display: flex; flex-wrap: wrap; align-items: center; gap: 0.1rem 0.5rem; min-width: 8rem; max-width: 100%; min-height: 2.6rem;
   padding: 0.35rem 0.9rem;
 }
-.scorebar li.locked, .scorebar li.offline { opacity: 0.6; }
+.scorebar li.locked, .scorebar li.is-off { opacity: 0.6; }
 .scorebar li.bump { animation: bump 600ms var(--ease-out); }
 @keyframes bump { 30% { transform: translateY(-0.3rem); } }
 .scorebar .rank { color: var(--muted); font-size: 0.8rem; font-variant-numeric: tabular-nums; }
@@ -374,7 +374,7 @@ body.has-pad .screen { padding-bottom: 4rem; }
 
 @media (prefers-contrast: more) {
   .genre, .seg button[aria-pressed="false"] { border: 2px solid var(--line); }
-  .scorebar li.locked, .scorebar li.offline { opacity: 1; }
+  .scorebar li.locked, .scorebar li.is-off { opacity: 1; }
 }
 
 /* tvOS：控制項取得焦點時呈現 Liquid Glass 的高光（從房間另一頭也看得出焦點在哪） */
@@ -511,7 +511,7 @@ html.kb-nav .seg button[aria-pressed="true"]:focus-visible { background: var(--t
 .lb .moved.fall { color: var(--bad); }
 .lb .gain .ic, .lb .moved .ic { margin-inline-end: 0.1em; }
 .lb .gain.on, .lb .moved.on { opacity: 1; }
-.lb li.offline { opacity: 0.6; }
+.lb li.is-off { opacity: 0.6; }
 
 /* 窄而高（手機直拿）：一欄，歌名在上、排行榜在下，封面收起來 */
 @media (max-width: 44rem) {
