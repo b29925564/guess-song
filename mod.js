@@ -270,7 +270,7 @@
     const ps = s.players;
     $('p-count').textContent = `${ps.length} 組`;
     // 玩家：玩家色的小圓點＋名字
-    const pnHtml = ps.length ? ps.map((p) => `<li style="--c:${p.color}"><i aria-hidden="true"></i>${esc(p.name)}</li>`).join('') : '<li class="empty">還沒有人加入</li>';
+    const pnHtml = ps.length ? ps.map((p) => `<li style="--c:${p.color}"><i aria-hidden="true"></i><span>${esc(p.name)}</span></li>`).join('') : '<li class="empty">還沒有人加入</li>';
     if ($('p-names').dataset.h !== pnHtml) { $('p-names').dataset.h = pnHtml; $('p-names').innerHTML = pnHtml; }
     // 遊戲設定：數字三格＋文字兩格（像玩家側欄的分數格）
     const cell = (k, v, u = '', w = false) => `<div${w ? ' class="w"' : ''}><dt>${k}</dt><dd>${v}${u ? `<small>${u}</small>` : ''}</dd></div>`;

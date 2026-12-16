@@ -969,10 +969,10 @@
     // 暫停選單蓋住整個畫面：後面的東西暫時不能被點到或用 Tab、手把移過去
     for (const el of [document.querySelector('.stage-head'), $('scorebar'), document.querySelector('.deck'), $('reveal'), $('buzz-overlay'), $('countdown')]) el.inert = !!s.paused;
     $('invite-key').textContent = keyName(keymap.invite);
-    $('judge-yes').innerHTML = `${icon('check')}歌名對${kb('yes')}`;
-    $('judge-both').innerHTML = `${icon('check')}歌名和歌手都對${kb('both')}`;
-    $('judge-artist').innerHTML = `${icon('check')}只對歌手${s.buzzArtistOk ? '' : '（不加不扣）'}${kb('artist')}`;
-    $('judge-no').innerHTML = `${icon('x')}答錯${kb('no')}`;
+    $('judge-yes').innerHTML = `歌名對${kb('yes')}`;
+    $('judge-both').innerHTML = `歌名和歌手都對${kb('both')}`;
+    $('judge-artist').innerHTML = `只對歌手${kb('artist')}`;
+    $('judge-no').innerHTML = `答錯${kb('no')}`;
     $('judge-lock').innerHTML = s.answerLocked ? `${icon('lock')}已鎖定` : `${icon('lock')}鎖定倒數${kb('lock')}`;
     $('judge-lock').disabled = !!s.answerLocked;
 
@@ -1004,9 +1004,7 @@
       const judge = s.settings.mode === 'judge';
       const res = s.lastResult;
       const k = s.heatScale || 1;
-      $('buzz-sub').textContent = !judge ? ''
-        : s.answerLocked ? '已鎖定倒數，等主持人判定'
-        : s.buzzArtistOk ? '最後 5 秒搶到：說出歌名或歌手都可以' : `請大聲說出歌名，連歌手也說對再加 ${fmt(50 * k)} 分`;
+      $('buzz-sub').textContent = ''; // 說明文字不寫：怎麼回答、鎖定了沒，畫面本身（倒數圈）看得出來
       $('answer-ring').hidden = !!res;
       $('answer-ring').classList.toggle('locked', !!s.answerLocked);
       if (s.answerLocked) {
@@ -1022,8 +1020,8 @@
       r.hidden = !res;
       if (res) {
         r.classList.toggle('neutral', res.type === 'artistEarly');
-        r.innerHTML = res.type === 'artistEarly' ? '只對歌手，還沒到最後 5 秒，不加不扣'
-          : icon('x') + (res.type === 'timeout' ? (judge ? '超過時間，失去本題作答機會' : `超過時間，扣 ${fmt(-res.points)} 分`) : `答錯了，扣 ${fmt(-res.points)} 分`);
+        r.innerHTML = res.type === 'artistEarly' ? '只對歌手 ±0'
+          : res.type === 'timeout' ? (res.points ? `超過時間 -${fmt(-res.points)}` : '超過時間') : `答錯 -${fmt(-res.points)}`;
         $('buzz-sub').textContent = '';
       }
     }

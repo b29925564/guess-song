@@ -96,7 +96,8 @@ html.rm dialog.sb[open], html.rm dialog.sb[open]::backdrop { animation: none; }
 .wait.rv > .wait-sub { animation-delay: 0.16s; }
 @keyframes rv-rise { from { opacity: 0; transform: translateY(0.75rem); } }
 /* 暫停：液態玻璃圓（bg.js 的 .glass-pill）裡一個慢慢呼吸的暫停圖示 */
-.wait.pz { gap: 1.5rem; }
+.wait.pz, .wait.ld { gap: 1.5rem; }
+.wait.ld .wait-sub { margin-top: -0.6rem; font-size: 1.1rem; }   /* 進度圈下面的曲風名 */
 .pause-disc { width: 7.5rem; height: 7.5rem; border-radius: 50%; display: grid; place-items: center; color: var(--text); background: var(--card); }
 html.lg-on .pause-disc.lg { background: transparent; }
 .pause-disc .ic { width: 2.75rem; height: 2.75rem; animation: pz-breathe 2.4s ease-in-out infinite; }
@@ -221,6 +222,7 @@ html.lg-on .buzz.lg .buzz-face { background: transparent; border: 0; transform: 
   .wait.rv { gap: 1rem; }
   .wait-pts { font-size: 2.25rem; }
   .pause-disc { width: 5rem; height: 5rem; }
+  .ld-ring { width: 7rem; height: 7rem; } .ld-ring b { font-size: 2rem; }
   .view { padding-block: max(0.5rem, env(safe-area-inset-top)) max(0.5rem, env(safe-area-inset-bottom)); }
   .panel, #game .panel { padding: 0.5rem 0; gap: 0.8rem; }
   /* 側欄改兩欄：左邊名牌、分數、離開；右邊設定和玩法。真的放不下（展開玩法）時只有側欄裡面捲動 */

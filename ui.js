@@ -199,7 +199,7 @@ window.UI = (() => {
   // 畫面大小改變、字型載入完成時從原本字級重新量
   function fitText(el) {
     if (!el || !el.isConnected) return;
-    el.style.fontSize = '';
+    el.style.fontSize = ''; el.style.overflowWrap = '';
     const lines = Number(el.dataset.lines) || 2;
     const min = Number(el.dataset.min) || 0.55;
     const over = () => {
@@ -210,8 +210,19 @@ window.UI = (() => {
         || (box && el.offsetHeight > box.clientHeight + 1 && getComputedStyle(box).display === 'flex');
     };
     if (!el.offsetHeight) return;
+    // 先不拆英文單字（Christopher 不要斷成 Christo／pher），縮到最小還放不下才允許任意斷行
+    el.style.overflowWrap = 'normal';
     const base = parseFloat(getComputedStyle(el).fontSize);
+    // 可以排兩行的名字：先試著縮一點排成一行（「張三丰太極」不要斷成「張三丰太／極」），不行才換行
+    if (lines > 1) {
+      const oneLine = () => el.scrollWidth > el.clientWidth + 1 || el.offsetHeight > (parseFloat(getComputedStyle(el).lineHeight) || base * 1.2) * 1.5;
+      let k = 1;
+      while (oneLine() && k > 0.7) { k = Math.round((k - 0.05) * 100) / 100; el.style.fontSize = base * k + 'px'; }
+      if (!oneLine()) return;
+      el.style.fontSize = '';
+    }
     for (let k = 1; over() && k > min; ) { k = Math.round((k - 0.05) * 100) / 100; el.style.fontSize = base * k + 'px'; }
+    if (el.scrollWidth > el.clientWidth + 1) el.style.overflowWrap = 'anywhere';
   }
   function fitAll(root = document) { root.querySelectorAll('.fit').forEach(fitText); }
   let fitRaf = 0;

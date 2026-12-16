@@ -309,6 +309,7 @@
     $('wait-title').innerHTML = title;
     $('wait-sub').innerHTML = sub;
     $('pause-disc').hidden = opt.mode !== 'pz';
+    $('ld-ring').hidden = opt.mode !== 'ld';
     const who = $('wait-who');
     who.hidden = !opt.who;
     if (opt.who) { who.textContent = opt.who.name; who.style.setProperty('--c', opt.who.color); }
@@ -454,8 +455,12 @@
         setWait('已加入', s.hasMod ? '等主持人開始遊戲' : '等大螢幕開始遊戲');
         break;
       case 'loading': {
-        const L = s.loading;
-        setWait('正在挑選歌曲…', L && L.total ? `準備進度 ${L.done} / ${L.total}` : '馬上開始');
+        const L = s.loading, known = !!(L && L.total), f = known ? L.done / L.total : 0;
+        const g = s.genreName || '';
+        setWait('正在挑選歌曲', esc(g), '', { mode: 'ld' });
+        $('ld-ring').style.setProperty('--p', f.toFixed(3));
+        $('ld-ring').setAttribute('aria-valuenow', String(Math.round(f * 100)));
+        $('ld-n').innerHTML = known ? `${L.done}<small>/ ${L.total}</small>` : '';
         break;
       }
       case 'countdown':

@@ -32,14 +32,7 @@ body { min-height: 100dvh; display: flex; flex-direction: column; }
 .c-title { font-family: var(--display); font-size: 1.75rem; font-weight: 900; line-height: 1.3; }
 .c-sub { color: var(--muted); font-size: 1rem; line-height: 1.5; text-wrap: balance; }
 .c-sub[hidden] { display: none; }
-/* 準備中：金色進度圈，中間「已準備 / 總數」 */
-@property --p { syntax: "<number>"; inherits: false; initial-value: 0; }
-.ld-ring { --p: 0; position: relative; width: 10rem; height: 10rem; border-radius: 50%; display: grid; place-items: center;
-  background: conic-gradient(var(--accent) calc(var(--p) * 360deg), var(--surface-2) 0); transition: --p 0.5s ease-out; }
-.ld-ring::before { content: ""; position: absolute; inset: 0.55rem; border-radius: 50%; background: radial-gradient(circle at 50% 30%, #2a1416, #100708 75%); }
-:root[data-theme="light"] .ld-ring::before { background: var(--card); }
-.ld-ring b { position: relative; font-family: var(--display); font-size: 2.6rem; font-weight: 900; line-height: 1; font-variant-numeric: tabular-nums; }
-.ld-ring small { font-size: 1.1rem; font-weight: 700; color: var(--muted); margin-inline-start: 0.1em; }
+/* 準備中的進度圈 .ld-ring 在 common.css（玩家手機也用） */
 .ld-genre { margin-top: -0.6rem; font-size: 1.1rem; color: var(--muted); }
 @media (max-height: 30rem) { .ld-ring { width: 7rem; height: 7rem; } .ld-ring b { font-size: 2rem; } }
 
@@ -75,8 +68,9 @@ body { min-height: 100dvh; display: flex; flex-direction: column; }
 .set-sum dt { font-size: 0.8rem; color: var(--muted); }
 .set-sum dd { margin: 0; font-size: 1.15rem; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
 .set-sum small { font-size: 0.8rem; font-weight: 700; color: var(--muted); margin-inline-start: 0.15em; }
-.p-dots { display: flex; flex-wrap: wrap; gap: 0.35rem 0.9rem; margin: 0 0.4rem 0 0; padding: 0; list-style: none; max-height: 3.3rem; overflow: hidden; }
-.p-dots li { display: flex; align-items: center; gap: 0.4rem; font-weight: 700; overflow-wrap: anywhere; }
+.p-dots { display: flex; flex-wrap: wrap; gap: 0.35rem 0.9rem; margin: 0 0.4rem 0 0; padding: 0; list-style: none; max-height: 1.6rem; overflow: hidden; }   /* 只排一行，其他人在「管理」裡 */
+.p-dots li { display: flex; align-items: center; gap: 0.4rem; font-weight: 700; min-width: 0; max-width: 7.5em; }
+.p-dots li span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .p-dots i { flex: none; width: 0.7rem; height: 0.7rem; border-radius: 50%; background: var(--c); box-shadow: 0 0 0.45rem var(--c); }
 .p-dots .empty { color: var(--muted); font-weight: 400; }
 .m-panel { width: min(100% - 1.5rem, 32rem); max-height: 92dvh; }
@@ -87,7 +81,8 @@ body { min-height: 100dvh; display: flex; flex-direction: column; }
 .m-opts .seg button { padding-inline: 0.7em; }
 .m-panel { position: relative; }
 /* 手機放不下七個設定時（像 iOS 的表單）：標題和「完成」固定，只有選項清單自己捲 */
-#m-setup[open] { overflow: hidden; }
+#m-setup[open], #m-players[open] { overflow: hidden; }
+#m-players .players { min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 3px; margin: -3px; }   /* 十組放不下：只有名單自己捲，「完成」一直看得到 */
 #m-setup .m-opts { min-height: 0; overflow-y: auto; overscroll-behavior: contain; align-content: flex-start; }
 /* 「完成」放在標題列右邊（像 iOS 表單），省一整列 */
 #m-setup .panel-actions { position: absolute; top: calc(var(--pad) - 0.3rem); inset-inline-end: var(--pad); }

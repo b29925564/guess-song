@@ -392,3 +392,12 @@ html.lg-on .offline.lg { background: transparent; border-color: transparent; box
 @media (prefers-reduced-motion: reduce) { .offline, .offline .ic, .offline .off-dots i { animation: none; } }
 html.rm .offline, html.rm .offline .ic, html.rm .offline .off-dots i { animation: none; }
 @media (prefers-contrast: more) { .offline { background: var(--surface); -webkit-backdrop-filter: none; backdrop-filter: none; border: 2px solid var(--line); box-shadow: none; } }
+
+/* 準備中：金色進度圈，中間「已準備 / 總數」 */
+@property --p { syntax: "<number>"; inherits: false; initial-value: 0; }
+.ld-ring { --p: 0; position: relative; width: 10rem; height: 10rem; border-radius: 50%; display: grid; place-items: center;
+  background: conic-gradient(var(--accent) calc(var(--p) * 360deg), var(--surface-2) 0); transition: --p 0.5s ease-out; }
+.ld-ring::before { content: ""; position: absolute; inset: 0.55rem; border-radius: 50%; background: radial-gradient(circle at 50% 30%, #2a1416, #100708 75%); }
+:root[data-theme="light"] .ld-ring::before { background: var(--card); }
+.ld-ring b { position: relative; font-family: var(--display); font-size: 2.6rem; font-weight: 900; line-height: 1; font-variant-numeric: tabular-nums; }
+.ld-ring small { font-size: 1.1rem; font-weight: 700; color: var(--muted); margin-inline-start: 0.1em; }
