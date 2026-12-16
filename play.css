@@ -378,3 +378,72 @@ html.lg-on .buzz.lg .buzz-face { background: transparent; border: 0; transform: 
 @keyframes cl-out { to { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .clash *, .clash { animation: none !important; } }
 html.rm .clash *, html.rm .clash { animation: none !important; }
+
+/* 結算名次：和搶答結果同一套舞台（鋪滿玩家色、漫畫字），所有名次同一個版面。
+   動態只給前三名：第 1 名數字砸下＋全畫面震＋兩道光來回掃＋速度線慢轉＋皇冠掉下來＋彩帶；
+   第 2 名數字砸下＋小震＋一道光；第 3 名數字掉下來果凍彈；第 4 名以後底色暗一點、只淡入 */
+.final { position: fixed; inset: 0; z-index: calc(var(--z-bar) - 1); overflow: hidden; overflow: clip; display: grid; place-items: center; pointer-events: none; --ink: #0b0708;
+  --top: max(max(1rem, env(safe-area-inset-top)), var(--bar-b, 0px) + 0.5rem); padding-top: var(--top); padding-bottom: max(1rem, env(safe-area-inset-bottom)); }
+.final[hidden] { display: none; }
+.fn-flood { position: absolute; left: 50%; top: 50%; width: 60vmax; aspect-ratio: 1; translate: -50% -50%; border-radius: 50%; scale: 4.2;
+  background: radial-gradient(circle, color-mix(in srgb, var(--cc) 55%, #000) 0 30%, color-mix(in srgb, var(--cc) 20%, #000) 100%); }
+.final.r4 .fn-flood { background: radial-gradient(circle, color-mix(in srgb, var(--cc) 28%, #000) 0 30%, color-mix(in srgb, var(--cc) 10%, #000) 100%); }
+.fn-stage { position: relative; width: min(100vw - max(1.1rem, env(safe-area-inset-left)) - max(1.1rem, env(safe-area-inset-right)), (100dvh - var(--top) - max(1rem, env(safe-area-inset-bottom))) * 9 / 17); aspect-ratio: 9 / 17; container-type: inline-size; }
+.fn-art { position: absolute; inset: 0; }
+.fn-speed { position: absolute; left: 50%; top: 40%; width: 300%; aspect-ratio: 1; translate: -50% -50%; opacity: 0.35;
+  background: repeating-conic-gradient(rgba(255,255,255,.55) 0deg 1.2deg, transparent 1.2deg 7deg);
+  -webkit-mask: radial-gradient(circle, transparent 0 12%, #000 24%); mask: radial-gradient(circle, transparent 0 12%, #000 24%); }
+.fn-beam { position: absolute; inset: -20% -60%; opacity: 0; filter: blur(6px); transform-origin: var(--ox) 100%;
+  background: conic-gradient(from calc(var(--a) - 20deg) at var(--ox) 100%, transparent 0deg, color-mix(in srgb, var(--cc) 40%, #fff) 20deg, transparent 40deg); }
+.fn-b1 { --ox: 22%; --a: 20deg; } .fn-b2 { --ox: 78%; --a: -20deg; }
+.final.r2 .fn-b1 { --ox: 50%; --a: 0deg; }
+.final:not(.r1) .fn-b2, .final.r3 .fn-beam, .final.r4 .fn-beam, .final.r4 .fn-speed,
+.final:not(.r1) .fn-crown, .final:not(.r1) .fn-conf { display: none; }
+.fn-crown { position: absolute; left: 50%; top: 13%; width: 38cqw; translate: -50% -50%; rotate: -8deg; color: var(--accent);
+  filter: drop-shadow(1.2cqw 0 0 var(--ink)) drop-shadow(-1.2cqw 0 0 var(--ink)) drop-shadow(0 1.2cqw 0 var(--ink)) drop-shadow(0 -1.2cqw 0 var(--ink)) drop-shadow(1.8cqw 1.6cqw 0 color-mix(in srgb, var(--cc) 70%, #000)); }
+.fn-crown svg { display: block; width: 100%; height: auto; }
+.fn-word { position: absolute; inset: 0; margin: 0; font: 900 0/1 var(--display); color: #fff; }
+.fn-word span { position: absolute; left: var(--x); top: var(--y); font-size: var(--s); rotate: var(--r); translate: -50% -50%; line-height: 1; white-space: nowrap; font-variant-numeric: tabular-nums;
+  text-shadow: 5px 0 0 var(--ink), -5px 0 0 var(--ink), 0 5px 0 var(--ink), 0 -5px 0 var(--ink), 4px 4px 0 var(--ink), -4px 4px 0 var(--ink), 4px -4px 0 var(--ink), -4px -4px 0 var(--ink),
+    .06em .05em 0 var(--cc), calc(.06em + 5px) calc(.05em + 5px) 0 var(--ink); }
+.fn-di { z-index: 1; --s: 26cqw; --x: 19%; --y: 27%; --r: -12deg; }
+.fn-num { --s: 112cqw; --x: 52%; --y: 42%; --r: -4deg; }
+.fn-num.two { --s: 66cqw; letter-spacing: -.04em; }
+.fn-ming { --s: 28cqw; --x: 83%; --y: 58%; --r: 10deg; }
+.fn-conf { position: absolute; inset: 0; }
+.fn-conf i { position: absolute; top: -6%; left: var(--x); width: 2.6cqw; height: 4.6cqw; background: var(--k); border-radius: 1px; opacity: 0; }
+.fn-who { position: absolute; left: 4%; right: 4%; bottom: 5%; display: flex; flex-direction: column; align-items: center; gap: 0.5rem; }
+.fn-name { max-width: 100%; margin: 0; padding: 0.5rem 1rem; font-size: 1.3rem; line-height: 1.25; text-align: center; }
+.fn-name span { display: block; overflow-wrap: anywhere; }
+.fn-score { margin: 0; font: 900 1.75rem/1.2 var(--display); color: var(--text); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.fn-score small { font: 400 1rem/1 var(--font); color: var(--muted); margin-left: 0.25em; }
+@media (max-height: 37rem) { .fn-name { font-size: 1.1rem; padding: 0.35rem 0.8rem; } .fn-score { font-size: 1.5rem; } }
+
+.final.go .fn-flood { animation: fn-flood .7s cubic-bezier(.2,.7,.2,1) both; }
+@keyframes fn-flood { from { scale: 0; } }
+.final.go .fn-num { animation: fn-slam .5s .25s cubic-bezier(.2,1.6,.4,1) both; }
+@keyframes fn-slam { 0% { scale: 3; opacity: 0; } 60% { opacity: 1; } 100% { scale: 1; } }
+.final.go .fn-di { animation: cl-pop .4s .7s cubic-bezier(.2,1.6,.4,1) both; }
+.final.go .fn-ming { animation: cl-pop .4s .82s cubic-bezier(.2,1.6,.4,1) both; }
+.final.go .fn-who { animation: fn-rise .5s 1s cubic-bezier(.2,1.3,.4,1) both; }
+@keyframes fn-rise { from { opacity: 0; translate: 0 30%; } }
+.final.r1.go .fn-stage { animation: ms-shake .45s .55s linear both; }
+.final.r1.go .fn-speed { animation: cl-speed 1.2s .2s ease-out both, fn-spin 24s 1.4s linear infinite; }
+.final.r1.go .fn-beam { animation: fn-beam-in .6s .5s ease-out forwards, fn-sweep 3.2s 1.1s ease-in-out infinite alternate; }
+.final.r1.go .fn-b2 { animation-delay: .5s, 1.9s; }
+.final.r1.go .fn-crown { animation: fn-crown .9s 1.05s cubic-bezier(.3,1.6,.5,1) both, fn-bob 2.4s 2s ease-in-out infinite; }
+.final.r1.go .fn-conf i { animation: fn-fall var(--t) var(--dl) linear infinite; }
+.final.r2.go .fn-stage { animation: cl-shake .35s .55s linear both; }
+.final.r2.go .fn-speed, .final.r3.go .fn-speed { animation: cl-speed 1.2s .2s ease-out both; }
+.final.r2.go .fn-b1 { animation: fn-beam-in .6s .5s ease-out forwards; }
+.final.r3.go .fn-num { animation: fn-jelly .7s .25s both; }
+@keyframes fn-jelly { 0% { opacity: 0; translate: -50% -140%; } 35% { opacity: 1; translate: -50% -50%; scale: 1.25 .75; } 55% { scale: .88 1.12; } 75% { scale: 1.05 .95; } 100% { translate: -50% -50%; scale: 1; } }
+.final.r4.go .fn-flood, .final.r4.go .fn-word span, .final.r4.go .fn-who { animation: cl-fade .4s ease-out both; }
+@keyframes fn-spin { from { rotate: 4deg; } to { rotate: 364deg; } }
+@keyframes fn-beam-in { to { opacity: .42; } }
+@keyframes fn-sweep { from { rotate: -14deg; } to { rotate: 14deg; } }
+@keyframes fn-crown { 0% { opacity: 0; translate: -50% -260%; rotate: -30deg; } 50% { opacity: 1; } 70% { translate: -50% -40%; rotate: -4deg; } 85% { translate: -50% -62%; } 100% { translate: -50% -50%; rotate: -8deg; } }
+@keyframes fn-bob { 0%, 100% { translate: -50% -50%; } 50% { translate: -50% -58%; } }
+@keyframes fn-fall { 0% { opacity: 0; transform: none; } 8% { opacity: 1; } 100% { opacity: 1; transform: translate(var(--sw), 200cqw) rotate(var(--rt)); } }
+@media (prefers-reduced-motion: reduce) { .final *, .final { animation: none !important; } .fn-conf { display: none; } }
+html.rm .final *, html.rm .final { animation: none !important; } html.rm .fn-conf { display: none; }

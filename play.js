@@ -303,9 +303,47 @@
   // 搶答結果的舞台放在左上角側欄按鈕的下方
   function placeClash() {
     const top = $('menu-btn');
-    if (top) $('clash').style.setProperty('--bar-b', `${Math.round(top.getBoundingClientRect().bottom)}px`);
+    if (!top) return;
+    const b = `${Math.round(top.getBoundingClientRect().bottom)}px`;
+    $('clash').style.setProperty('--bar-b', b);
+    $('final').style.setProperty('--bar-b', b);
   }
-  addEventListener('resize', () => { if (!$('clash').hidden) placeClash(); });
+  addEventListener('resize', () => { if (!$('clash').hidden || !$('final').hidden) placeClash(); });
+
+  // 結算名次畫面：同一局只播一次動畫（分數或名次變了才重播）
+  let finalKey = '';
+  const CONFETTI = ['#6cc9fd', '#bcb2fd', '#fe98ca', '#fea572', '#2cdcaf', '#e89cf9', '#f5d64a', '#fda1a0', '#98bffe', '#92d36c'];
+  function setFinal(me) {
+    const el = $('final');
+    if (!me) {
+      if (!el.hidden) { el.hidden = true; el.className = 'final'; finalKey = ''; }
+      return;
+    }
+    $('menu-btn').classList.add('glass');
+    const key = `${me.rank}-${me.score}-${me.color}-${me.name}`;
+    if (key === finalKey) return;
+    finalKey = key;
+    const conf = $('fn-conf');
+    if (!conf.childElementCount) {
+      conf.innerHTML = Array.from({ length: 18 }, (_, i) => {
+        const side = i % 2 ? 1 : -1;
+        return `<i style="--x:${(i * 53) % 100}%;--k:${CONFETTI[i % 10]};--t:${(2.6 + (i % 5) * 0.45).toFixed(2)}s;--dl:${(1.2 + (i * 0.37) % 2.6).toFixed(2)}s;--sw:${side * (6 + (i % 4) * 4)}cqw;--rt:${side * (300 + i * 40)}deg"></i>`;
+      }).join('');
+    }
+    const r = me.rank;
+    el.style.setProperty('--cc', me.color);
+    $('fn-num').textContent = r;
+    $('fn-num').classList.toggle('two', r > 9);
+    $('fn-name').textContent = me.name;
+    $('fn-score').textContent = me.score < 0 ? `−${fmt(-me.score)}` : fmt(me.score);
+    $('final-say').textContent = `${r === 1 ? '你是冠軍' : `你是第 ${r} 名`}，總分 ${me.score < 0 ? '負 ' + fmt(-me.score) : fmt(me.score)} 分`;
+    placeClash();
+    el.className = 'final r' + Math.min(r, 4);
+    el.hidden = false;
+    UI.fitText($('fn-name'));
+    void el.offsetWidth;
+    el.classList.add('go');
+  }
   function setClash(kind, color = '', key = '', say = '', brief = false, extra = '') {
     const el = $('clash');
     // 搶答結果蓋住背景時，側欄按鈕的玻璃（畫在背景上）會被蓋掉：這段時間改用毛玻璃底
@@ -420,7 +458,7 @@
         break;
       }
       case 'gameover':
-        setWait(me.rank === 1 ? '你是冠軍！' : `你是第 ${me.rank} 名`, `總分 ${fmt(me.score)} 分`, me.rank === 1 ? 'good' : '');
+        setWait('');
         break;
       default:
         setWait('');
@@ -440,6 +478,7 @@
       setClash(clash, s.buzzer.color, key,
         clash === 'win' ? '你搶到了，請回答' : `${s.buzzer.name} 搶到了`, clash === 'win' && !judgeMode, clash === 'win' && judgeMode ? 'oral' : '');
     } else setClash('');
+    setFinal(s.phase === 'gameover' ? me : null);
 
     // 公布答案時，歌名上面放專輯封面；圖片載不到就收起來
     const art = $('rv-art');

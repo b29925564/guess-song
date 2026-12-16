@@ -120,6 +120,21 @@
         <button id="lock-btn" class="lkw" type="button" hidden>鎖定</button>
       </div>
     </div>
+
+    <!-- 結算：鋪滿自己的玩家色，漫畫字「第 N 名」＋名牌＋總分。所有名次同一個版面，前三名有動態（越前面越隆重） -->
+    <div id="final" class="final" hidden>
+      <p id="final-say" class="vh" role="status"></p>
+      <div class="fn-flood" aria-hidden="true"></div>
+      <div class="fn-stage">
+        <div class="fn-art" aria-hidden="true">
+          <div class="fn-speed"></div><div class="fn-beam fn-b1"></div><div class="fn-beam fn-b2"></div>
+          <div id="fn-conf" class="fn-conf"></div>
+          <div class="fn-crown"><svg viewBox="0 0 256 256" fill="currentColor" focusable="false"><path d="M239.75,90.81c0,.11,0,.21-.07.32L217,195a16,16,0,0,1-15.72,13H54.71A16,16,0,0,1,39,195L16.32,91.13c0-.11-.05-.21-.07-.32A16,16,0,0,1,44,77.39l33.67,36.29,35.8-80.29a1,1,0,0,0,0-.1,16,16,0,0,1,29.06,0,1,1,0,0,0,0,.1l35.8,80.29L212,77.39a16,16,0,0,1,27.71,13.42Z"/></svg></div>
+          <p class="fn-word"><span class="fn-di">第</span><span id="fn-num" class="fn-num"></span><span class="fn-ming">名</span></p>
+        </div>
+        <div class="fn-who" aria-hidden="true"><p class="pcap fn-name"><span id="fn-name" class="fit" data-lines="1" data-min="0.55"></span></p><p class="fn-score"><span id="fn-score"></span><small>分</small></p></div>
+      </div>
+    </div>
   </main>
 
   <!-- 側欄：從左邊滑出來的玻璃面板。點 ✕、旁邊暗處或按 Esc 收起來 -->
