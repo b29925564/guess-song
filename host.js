@@ -1253,18 +1253,126 @@
   let lbBefore = new Map();
   let lbScoreKey = '';
 
-  function renderGameover() {
-    const ps = state.players;
-    // 只比分數：同分同名次；最高分不只一人就是平手
-    const rank = (p) => 1 + ps.filter((q) => q.score > p.score).length;
-    const tops = ps.filter((p) => rank(p) === 1);
-    $('champion').textContent = tops.length > 1 ? `${tops.map((p) => p.name).join('、')} 平手` : (tops[0] ? tops[0].name : '');
-    $('final-list').innerHTML = ps.map((p, i) => `
-      <li class="pcap" style="--c:${p.color};--d:${-i * 1.3}s">
-        <span class="pos">${rank(p)}${rank(p) === 1 ? '<small> 冠軍</small>' : ''}</span><span class="name fit">${esc(p.name)}</span><span class="score">${fmt(p.score)} 分</span>
-      </li>`).join('');
-    requestAnimationFrame(() => UI.fitAll($('gameover')));
-  }
+  // ---------- 結算：從最後一名往上揭曉，冠軍最隆重 ----------
+  // 每個名次先是虛線空位；第 4 名以後一個個滑進來、分數往上數；第 3 名掉下來果凍彈；第 2 名放大砸下、名單小震；
+  // 冠軍的空位金框心跳一下，接著砸下：白光一閃、全畫面震、探照燈、黃金皇冠掉在名次上、彩屑、「恭喜 X！」一字一字跳出。
+  // 「再玩一局」等冠軍出來後才出現。減少動態效果時直接顯示結果（皇冠靜止）
+  const FO = (() => {
+    let timers = [], key = '', running = false, crownEls = [];
+    const later = (ms, f) => timers.push(setTimeout(f, ms));
+    const reduce = () => document.documentElement.classList.contains('rm') || (motionPref === 'system' && matchMedia('(prefers-reduced-motion: reduce)').matches);
+    function count(el, to, ms) {
+      const t0 = performance.now();
+      const f = (now) => {
+        if (!el.isConnected) return;
+        const t = Math.min(1, (now - t0) / ms);
+        el.textContent = `${fmt(Math.round(to * (1 - Math.pow(1 - t, 3))))} 分`;
+        if (t < 1) requestAnimationFrame(f);
+      };
+      requestAnimationFrame(f);
+    }
+    // 皇冠放在 body 上（名單會捲動、畫面會震，放在裡面會被切掉），位置跟著冠軍那一列
+    function placeCrowns() {
+      const rows = [...$('final-list').querySelectorAll('li.is-champ')];
+      crownEls.forEach((c, i) => {
+        const r = rows[i] && rows[i].getBoundingClientRect();
+        if (!r) return;
+        c.style.left = `${r.left}px`; c.style.top = `${r.top}px`;
+      });
+    }
+    function clear() {
+      timers.forEach(clearTimeout); timers = [];
+      running = false;
+      FinalFX.stop();
+      crownEls.forEach((c) => c.remove()); crownEls = [];
+      $('gameover').classList.remove('fo-run', 'fo-go1', 'fo-sh2');
+      document.documentElement.classList.remove('fo-on');
+    }
+    function done() {
+      running = false;
+      $('gameover').classList.remove('fo-run');
+      document.documentElement.classList.remove('fo-on');
+      // 字跳出來時放大過，中途若重新量過字級（字型載入、視窗改變）會被量小，結束後再量一次
+      UI.fitText($('final-title'));
+      if (state.phase === 'gameover') $('again-btn').focus({ preventScroll: true });
+    }
+    function render(entering) {
+      const ps = state.players;
+      // 只比分數：同分同名次；最高分不只一人就是平手
+      const rank = (p) => 1 + ps.filter((q) => q.score > p.score).length;
+      const k = ps.map((p) => `${p.id}:${p.score}:${p.name}:${p.color}`).join(',');
+      if (!entering && k === key) {
+        ps.forEach((p, i) => { const li = $('final-list').children[i]; if (li) li.classList.toggle('is-off', !p.connected); });
+        return;
+      }
+      clear();
+      key = k;
+      const tops = ps.filter((p) => rank(p) === 1);
+      const title = $('final-title');
+      const name = tops.length > 1 ? `${tops.map((p) => p.name).join('、')} 平手` : (tops[0] ? tops[0].name : '');
+      // 標題一個字一個 span，冠軍出來時一字一字跳出
+      const chars = (t, from) => [...t].map((c, i) => `<span class="ch" style="--i:${from + i}">${c === ' ' ? '&nbsp;' : esc(c)}</span>`).join('');
+      title.innerHTML = `${chars('恭喜 ', 0)}<span id="champion">${chars(name, 3)}</span>${chars('！', 3 + [...name].length)}`;
+      title.setAttribute('aria-label', `恭喜 ${name}！`);
+      const list = $('final-list');
+      list.innerHTML = ps.map((p, i) => `
+        <li class="pcap${rank(p) === 1 ? ' is-champ' : ''}${p.connected ? '' : ' is-off'}" style="--c:${p.color};--d:${-i * 1.3}s">
+          <span class="pos">${rank(p)}</span><span class="name fit">${esc(p.name)}</span><span class="score">${fmt(p.score)} 分</span>
+        </li>`).join('');
+      const lis = [...list.children];
+      const still = !entering || reduce();
+      crownEls = lis.filter((li) => li.classList.contains('is-champ')).map(() => {
+        const c = document.createElement('div'); c.className = 'fo-crown'; c.setAttribute('aria-hidden', 'true');
+        if (still) c.classList.add('on');
+        document.body.appendChild(c); return c;
+      });
+      requestAnimationFrame(() => {
+        UI.fitAll($('gameover'));
+        // 名單放得下就不要捲軸（才不會切掉砸下來時放大的那一列）
+        list.classList.toggle('fo-scroll', list.scrollHeight > list.clientHeight + 1);
+        placeCrowns();
+        FinalFX.crowns(crownEls, still);
+      });
+      if (still) { $('gameover').classList.add('fo-static'); return; }
+      $('gameover').classList.remove('fo-static');
+      $('gameover').classList.add('fo-run');
+      document.documentElement.classList.add('fo-on');
+      running = true;
+      lis.forEach((li) => { li.classList.add('fo-hold'); li.querySelector('.score').textContent = '0 分'; });
+      const champ = tops[0] || ps[0];
+      FinalFX.start(champ ? champ.color : '', () => list.querySelector('li.is-champ'));
+      let t = 500;
+      const rest = ps.map((p, i) => i).filter((i) => rank(ps[i]) > 1).reverse();
+      for (const i of rest) {
+        const r = rank(ps[i]), li = lis[i];
+        const cls = r === 2 ? 'fo-in2' : r === 3 ? 'fo-in3' : 'fo-in';
+        if (r <= 3) t += 250;
+        later(t, () => {
+          li.classList.remove('fo-hold'); li.classList.add(cls);
+          if (r === 2) { $('gameover').classList.remove('fo-sh2'); void $('gameover').offsetWidth; $('gameover').classList.add('fo-sh2'); }
+          count(li.querySelector('.score'), ps[i].score, r <= 3 ? 600 : 500);
+        });
+        t += r <= 3 ? 650 : (ps.length > 6 ? 260 : 420);
+      }
+      const champs = lis.filter((li) => li.classList.contains('is-champ'));
+      t += 250;
+      later(t, () => champs.forEach((li) => li.classList.add('fo-wait')));
+      t += 1300;
+      later(t, () => {
+        champs.forEach((li) => { li.classList.remove('fo-hold', 'fo-wait'); li.classList.add('fo-in1'); count(li.querySelector('.score'), ps[lis.indexOf(li)].score, 900); });
+        crownEls.forEach((c) => c.classList.add('drop'));
+        $('gameover').classList.add('fo-go1');
+        FinalFX.champ();
+        sfx.correct();
+      });
+      later(t + Math.max(2000, 1500 + 70 * [...name].length), done);
+    }
+    window.addEventListener('resize', () => { if (crownEls.length) { placeCrowns(); FinalFX.redraw(); } });
+    if (window.ResizeObserver) new ResizeObserver(() => { if (crownEls.length) placeCrowns(); }).observe($('final-list'));
+    return { render, clear, running: () => running };
+  })();
+
+  function renderGameover(entering) { FO.render(entering); }
 
   function render(old) {
     const s = state;
@@ -1277,9 +1385,10 @@
     }
 
     LoadViz.run(phase === 'loading');
+    if (phase !== 'gameover' && prevPhase === 'gameover') FO.clear();
     if (phase === 'lobby') { showScreen('lobby'); renderLobby(); }
     else if (phase === 'loading') { showScreen('loading'); renderLoading(prevPhase !== 'loading'); }
-    else if (phase === 'gameover') { showScreen('gameover'); renderGameover(); }
+    else if (phase === 'gameover') { showScreen('gameover'); renderGameover(prevPhase !== 'gameover'); }
     else { showScreen('stage'); renderStage(); }
 
     // 排行榜：剛進入公布答案時，從這題之前的分數動到現在；其他時候記下「這題之前」的分數
@@ -1311,7 +1420,7 @@
     if (s.paused && !was.paused) $('resume-btn').focus({ preventScroll: true });
     else if (!s.paused && was.paused && phase !== 'lobby' && hostCtrl === 'show') $('pause-btn').focus({ preventScroll: true });
     else if (phase === 'reveal' && was.phase !== 'reveal' && hostCtrl === 'show') $('next-btn').focus({ preventScroll: true });
-    else if (phase === 'gameover' && was.phase !== 'gameover') $('again-btn').focus({ preventScroll: true });
+    else if (phase === 'gameover' && was.phase !== 'gameover' && !FO.running()) $('again-btn').focus({ preventScroll: true });
 
     // 存檔：重新整理或關掉再開，可以從同一題接著玩
     const snap = engine.snapshot();
