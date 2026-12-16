@@ -90,6 +90,8 @@ html.rm dialog.sb[open], html.rm dialog.sb[open]::backdrop { animation: none; }
 @keyframes pts-pop { 40% { transform: scale(1.14); } }
 /* 公布答案：結果、封面、歌名歌手三組，組內緊（8／4）、組間 32；依序浮上來 */
 .wait.rv { gap: 2rem; }
+/* 公布答案：內容回到整個螢幕正中（抵銷上方讓給側欄按鈕的 3.75rem），再往上挪到視覺中心 */
+.wait.rv { margin-bottom: calc(3.75rem + 6dvh); }
 .wait.rv .answer-artist { margin-top: 0.25rem; }
 .wait.rv > :not([hidden]) { animation: rv-rise 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
 .wait.rv > .rv-art { animation-delay: 0.08s; }
@@ -219,7 +221,7 @@ html.lg-on .buzz.lg .buzz-face { background: transparent; border: 0; transform: 
 
 /* 橫向手機：搶答鈕依高度縮小，選項變兩欄 */
 @media (max-height: 32rem) {   /* 矮（手機橫拿）：依可用高度決定，不看方向 */
-  .wait.rv { gap: 1rem; }
+  .wait.rv { gap: 1rem; margin-bottom: 0; }   /* 橫放本來就置中 */
   .wait-pts { font-size: 2.25rem; }
   .pause-disc { width: 5rem; height: 5rem; }
   .ld-ring { width: 7rem; height: 7rem; } .ld-ring b { font-size: 2rem; }
