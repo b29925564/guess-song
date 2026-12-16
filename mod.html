@@ -99,7 +99,10 @@
         <button id="j-title" class="btn-yes" type="button"><span>歌名對</span><small id="j-title-pts"></small></button>
         <button id="j-both" class="btn-yes" type="button"><span>歌名和歌手都對</span><small id="j-both-pts"></small></button>
         <button id="j-artist" class="btn-yes btn-part" type="button"><span>只對歌手</span><small id="j-artist-pts"></small></button>
-        <button id="j-wrong" class="btn-no" type="button"><span>答錯</span><small id="j-wrong-pts">-50</small></button>
+        <div class="j-pair">
+          <button id="j-wrong" class="btn-no" type="button"><span>答錯</span><small id="j-wrong-pts">-50</small></button>
+          <button id="j-late" class="btn-no btn-late" type="button" hidden><span>超過時間</span><small id="j-late-pts">-50</small></button>
+        </div>
       </div>
 
       <section class="group" aria-labelledby="sc-label">

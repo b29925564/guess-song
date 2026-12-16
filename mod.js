@@ -130,6 +130,7 @@
   $('j-both').addEventListener('click', () => cmd('judge', 'both'));
   $('j-artist').addEventListener('click', () => cmd('judge', 'artist'));
   $('j-wrong').addEventListener('click', () => cmd('judge', 'wrong'));
+  $('j-late').addEventListener('click', () => cmd('judge', 'timeout'));
   $('lock-btn').addEventListener('click', () => cmd('lock'));
 
   // ---------- 改判：判錯了換成另一種判定，分數自動補差額 ----------
@@ -349,6 +350,11 @@
       $('j-both-pts').textContent = ptsText(Math.round((150 + b) * k));
       $('j-artist-pts').textContent = ptsText(s.buzzArtistOk ? Math.round(50 * k) : 0);
       $('j-wrong-pts').textContent = ptsText(-Math.round(50 * k));
+      $('j-late-pts').textContent = ptsText(-Math.round(50 * k));
+    }
+    // 時間到：「答錯」旁邊多一顆「超過時間」（玩家真的沒說才按）
+    $('j-late').hidden = !(judging && s.answerExpired);
+    if (judging) {
     }
     // 鎖定倒數：玩家說完了，先停住時間再慢慢判定
     $('lock-btn').hidden = !judging || !!s.answerLocked;
