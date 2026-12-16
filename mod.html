@@ -31,9 +31,10 @@
   <main class="content">
     <!-- 連線 -->
     <section id="v-connect" class="view active" aria-labelledby="c-title">
-      <h1 id="c-title" class="view-title">連到大螢幕</h1>
-      <p id="c-status" class="c-status" role="status">連線中…</p>
-      <p id="c-error" class="error" role="alert" hidden></p>
+      <div class="c-box" role="status">
+        <h1 id="c-title" class="c-title">連線中…</h1>
+        <p id="c-sub" class="c-sub" hidden></p>
+      </div>
       <button id="c-retry" class="btn-primary" type="button" hidden>再試一次</button>
     </section>
 
@@ -47,24 +48,24 @@
       </section>
       <!-- 其他設定和玩家名單開成面板，這一頁在小手機上也不用捲動 -->
       <section class="group" aria-labelledby="g-set">
-        <div class="row-card">
-          <div class="row-text"><h2 id="g-set" class="label">遊戲設定</h2><p id="set-sum" class="row-sum"></p></div>
-          <button id="set-btn" class="btn-ghost" type="button" aria-haspopup="dialog">調整</button>
+        <div class="sum-card">
+          <div class="sum-head"><h2 id="g-set" class="label">遊戲設定</h2><button id="set-btn" class="btn-ghost" type="button" aria-haspopup="dialog">調整</button></div>
+          <dl id="set-sum" class="set-sum"></dl>
         </div>
       </section>
       <section class="group" aria-labelledby="g-players">
-        <div class="row-card">
-          <div class="row-text"><h2 id="g-players" class="label">玩家 <span id="p-count" class="count"></span></h2><p id="p-names" class="row-sum"></p></div>
-          <button id="p-btn" class="btn-ghost" type="button" aria-haspopup="dialog">管理</button>
+        <div class="sum-card">
+          <div class="sum-head"><h2 id="g-players" class="label">玩家 <span id="p-count" class="count"></span></h2><button id="p-btn" class="btn-ghost" type="button" aria-haspopup="dialog">管理</button></div>
+          <ul id="p-names" class="p-dots"></ul>
         </div>
       </section>
     </section>
 
     <!-- 準備中 -->
     <section id="v-loading" class="view" aria-labelledby="ld-title">
-      <h1 id="ld-title" class="view-title">正在挑選歌曲…</h1>
-      <div id="ld-bar" class="timebar" role="progressbar" aria-labelledby="ld-title" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div id="ld-fill" class="fill"></div></div>
-      <p id="ld-count" class="opt-note" role="status"></p>
+      <h1 id="ld-title" class="c-title">正在挑選歌曲</h1>
+      <div id="ld-bar" class="ld-ring" role="progressbar" aria-labelledby="ld-title" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><b id="ld-count"></b></div>
+      <p id="ld-genre" class="ld-genre"></p>
     </section>
 
     <!-- 遊戲中 -->
