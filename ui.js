@@ -194,5 +194,29 @@ window.UI = (() => {
     for (const w of [400, 700, 900]) for (const f of ["Outfit UI", "Swei Marker"]) document.fonts.load(`${w} 1em "${f}"`, t).catch(() => {});
   }
 
-  return { store, esc, fmt, icon, applyTheme, bindAppearance, confirm: confirmDialog, client, peerOpts, peerParam, params, cleanCode, preloadGlyphs };
+  // 名字很長時：字縮小到放得下（最多 data-lines 行，預設 2），整個名字都看得到，不截斷也不超出名牌。
+  // 畫面大小改變、字型載入完成時從原本字級重新量
+  function fitText(el) {
+    if (!el || !el.isConnected) return;
+    el.style.fontSize = '';
+    const lines = Number(el.dataset.lines) || 2;
+    const min = Number(el.dataset.min) || 0.55;
+    const over = () => {
+      const cs = getComputedStyle(el);
+      const lh = parseFloat(cs.lineHeight) || parseFloat(cs.fontSize) * 1.2;
+      const box = el.parentElement;
+      return el.scrollWidth > el.clientWidth + 1 || el.offsetHeight > lh * lines + 1
+        || (box && el.offsetHeight > box.clientHeight + 1 && getComputedStyle(box).display === 'flex');
+    };
+    if (!el.offsetHeight) return;
+    const base = parseFloat(getComputedStyle(el).fontSize);
+    for (let k = 1; over() && k > min; ) { k = Math.round((k - 0.05) * 100) / 100; el.style.fontSize = base * k + 'px'; }
+  }
+  function fitAll(root = document) { root.querySelectorAll('.fit').forEach(fitText); }
+  let fitRaf = 0;
+  const refit = () => { cancelAnimationFrame(fitRaf); fitRaf = requestAnimationFrame(() => fitAll()); };
+  addEventListener('resize', refit);
+  if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener('loadingdone', refit);
+
+  return { store, esc, fmt, icon, applyTheme, bindAppearance, confirm: confirmDialog, client, peerOpts, peerParam, params, cleanCode, preloadGlyphs, fitText, fitAll };
 })();

@@ -894,9 +894,10 @@
     $('player-count').textContent = `${ps.length} / ${MAX_PLAYERS} 組`;
     // 每位玩家一個名牌，沒人的位子用虛線框補滿到人數上限，一眼看出還能加幾個人
     // 玩家沒變就不重畫名牌（點曲風等其他設定時，流光才不會閃一下從頭跑）
-    const lpHtml = ps.map((p, i) => `<li class="pcap" style="--c:${p.color};--d:${-i * 1.3}s"><span class="p-name">${esc(p.name)}</span><button data-kick="${esc(p.id)}" data-name="${esc(p.name)}" aria-label="把 ${esc(p.name)} 移出遊戲">${icon('x')}</button></li>`).join('')
+    const lpHtml = ps.map((p, i) => `<li class="pcap" style="--c:${p.color};--d:${-i * 1.3}s"><span class="p-name fit">${esc(p.name)}</span><button data-kick="${esc(p.id)}" data-name="${esc(p.name)}" aria-label="把 ${esc(p.name)} 移出遊戲">${icon('x')}</button></li>`).join('')
       + '<li class="slot" aria-hidden="true"></li>'.repeat(Math.max(0, MAX_PLAYERS - ps.length));
     if (lpHtml !== lobbyPlayersHtml) { lobbyPlayersHtml = lpHtml; $('lobby-players').innerHTML = lpHtml; }
+    UI.fitAll($('lobby-players'));
     const btn = $('start-btn');
     btn.disabled = ps.length === 0;
     const err = $('lobby-error');
@@ -988,7 +989,8 @@
     ov.hidden = !showBuzz;
     if (showBuzz) {
       ov.style.setProperty('--c', s.buzzer.color);
-      $('buzz-name').textContent = `${s.buzzer.name}的回答機會`;
+      const bn = $('buzz-name'), bt = `${s.buzzer.name}的回答機會`;
+      if (bn.textContent !== bt) { bn.textContent = bt; requestAnimationFrame(() => UI.fitText(bn)); }
       const judge = s.settings.mode === 'judge';
       const res = s.lastResult;
       const k = s.heatScale || 1;
@@ -1249,9 +1251,10 @@
     $('champion').textContent = tops.length > 1 ? `${tops.map((p) => p.name).join('、')} 平手` : (tops[0] ? tops[0].name : '');
     $('final-list').innerHTML = ps.map((p, i) => `
       <li class="pcap" style="--c:${p.color};--d:${-i * 1.3}s">
-        <span class="pos">${rank(p)}${rank(p) === 1 ? '<small> 冠軍</small>' : ''}</span><span class="name">${esc(p.name)}</span>
+        <span class="pos">${rank(p)}${rank(p) === 1 ? '<small> 冠軍</small>' : ''}</span><span class="name fit">${esc(p.name)}</span>
         <span class="meta">答對 ${p.correct} 題</span><span class="score">${fmt(p.score)} 分</span>
       </li>`).join('');
+    requestAnimationFrame(() => UI.fitAll($('gameover')));
   }
 
   function render(old) {

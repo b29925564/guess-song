@@ -317,3 +317,14 @@ body:has(#offline:not([hidden])) .bar { top: calc(max(0.6rem, env(safe-area-inse
   body:not(.big-text) #ans .ans-head { position: absolute; top: 0.55rem; inset-inline-end: 0.55rem; }
   body:not(.big-text) #ans .ans-title { padding-inline-end: 7rem; }
 }
+
+/* 橫放的手機：內容放寬，四顆判定鈕排成一列；玩家名字很長、標題變兩行時，判定鈕也不會被下面的動作列蓋住 */
+@media (max-height: 28rem) and (min-aspect-ratio: 3/2) {
+  .content, .actions { max-width: 52rem; }
+  body:not(.big-text) #judge:not([hidden]) { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  /* 大廳：「遊戲設定」和「玩家」並排，不會被「開始遊戲」蓋住 */
+  #v-lobby.active { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-content: start; }
+  #v-lobby > * { grid-column: 1 / -1; }
+  #v-lobby > section.group:nth-last-of-type(-n+2) { grid-column: auto; }
+  #v-lobby .row-card { height: 100%; }
+}
