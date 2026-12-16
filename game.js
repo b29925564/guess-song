@@ -308,8 +308,8 @@ window.GameEngine = (() => {
         reveal(p ? { id: p.id, name: p.name, color: p.color } : null, points, kind);
         return;
       }
-      // 口頭回答時間到：不加不扣，只是失去這題的作答機會
-      const lost = timeout && game.settings.mode === 'judge' ? 0 : -pts(50);
+      // 答錯和超過時間都扣 50（兩種模式一樣；2026-12 使用者改：口頭回答超過時間也扣）
+      const lost = -pts(50);
       if (p) p.score += lost;
       if (choice !== null && choice !== undefined) game.wrongChoices.add(choice);
       game.lockedOut.add(playerId);
