@@ -46,7 +46,12 @@
 
     <section class="panel" id="panel">
       <div id="wait" class="wait" role="status">
-        <p id="wait-title" class="wait-title"></p>
+        <div id="pause-disc" class="pause-disc glass-pill" aria-hidden="true" hidden><svg class="ic" focusable="false"><use href="#i-pause"/></svg></div>
+        <div class="wait-head">
+          <p id="wait-who" class="wait-who pcap" hidden></p>
+          <p id="wait-title" class="wait-title"></p>
+          <p id="wait-pts" class="wait-pts" hidden></p>
+        </div>
         <img id="rv-art" class="rv-art" alt="" hidden>
         <p id="wait-sub" class="wait-sub"></p>
       </div>

@@ -79,8 +79,30 @@ html.rm dialog.sb[open], html.rm dialog.sb[open]::backdrop { animation: none; }
 .wait .answer { display: block; color: var(--text); font-family: var(--display); font-size: 1.75rem; font-weight: 900; line-height: 1.3; overflow-wrap: anywhere; }
 .wait .answer-artist { display: block; font-size: 1.1rem; font-weight: 400; color: var(--muted); }
 /* 公布答案：歌名上面放專輯封面（和電視一樣）；畫面矮時跟著縮，不會擠出捲軸 */
-.rv-art { width: min(62vw, 30dvh, 15rem); aspect-ratio: 1; object-fit: cover; border-radius: var(--r-card); box-shadow: var(--shadow); background: var(--surface-2); margin: 0.4rem 0 0.2rem; flex: none; }
+.rv-art { width: min(62vw, 30dvh, 15rem); aspect-ratio: 1; object-fit: cover; border-radius: var(--r-card); box-shadow: var(--shadow); background: var(--surface-2); flex: none; }
 .rv-art[hidden] { display: none; }
+/* 標題組：名牌（別人答對）、標題、加分大字，組內間距 8 */
+.wait-head { display: flex; flex-direction: column; align-items: center; gap: 0.5rem; }
+.wait-head > p { margin: 0; }
+.wait-who { font-size: 1.1rem; padding: 0.5rem 1rem; max-width: 100%; overflow-wrap: anywhere; }
+.wait-pts { font-family: var(--display); font-weight: 900; font-size: 3.25rem; line-height: 1; color: var(--good); font-variant-numeric: tabular-nums; display: inline-block; }
+.wait-pts.pop { animation: pts-pop 0.45s cubic-bezier(0.3, 1.6, 0.5, 1); }
+@keyframes pts-pop { 40% { transform: scale(1.14); } }
+/* 公布答案：結果、封面、歌名歌手三組，組內緊（8／4）、組間 32；依序浮上來 */
+.wait.rv { gap: 2rem; }
+.wait.rv .answer-artist { margin-top: 0.25rem; }
+.wait.rv > :not([hidden]) { animation: rv-rise 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.wait.rv > .rv-art { animation-delay: 0.08s; }
+.wait.rv > .wait-sub { animation-delay: 0.16s; }
+@keyframes rv-rise { from { opacity: 0; transform: translateY(0.75rem); } }
+/* 暫停：液態玻璃圓（bg.js 的 .glass-pill）裡一個慢慢呼吸的暫停圖示 */
+.wait.pz { gap: 1.5rem; }
+.pause-disc { width: 7.5rem; height: 7.5rem; border-radius: 50%; display: grid; place-items: center; color: var(--text); background: var(--card); }
+html.lg-on .pause-disc.lg { background: transparent; }
+.pause-disc .ic { width: 2.75rem; height: 2.75rem; animation: pz-breathe 2.4s ease-in-out infinite; }
+@keyframes pz-breathe { 50% { opacity: 0.45; } }
+@media (prefers-reduced-motion: reduce) { .wait-pts.pop, .wait.rv > *, .pause-disc .ic { animation: none; } }
+html.rm .wait-pts.pop, html.rm .wait.rv > *, html.rm .pause-disc .ic { animation: none; }
 .rules { margin: 0; padding: 0 1rem 0.9rem; list-style: none; text-align: start; color: var(--muted); font-size: 1rem; display: flex; flex-direction: column; gap: 0.3rem; }
 
 /* 大廳：選顏色、玩法 */
@@ -189,6 +211,9 @@ html.lg-on .buzz.lg .buzz-face { background: transparent; border: 0; transform: 
 
 /* 橫向手機：搶答鈕依高度縮小，選項變兩欄 */
 @media (max-height: 32rem) {   /* 矮（手機橫拿）：依可用高度決定，不看方向 */
+  .wait.rv { gap: 1rem; }
+  .wait-pts { font-size: 2.25rem; }
+  .pause-disc { width: 5rem; height: 5rem; }
   .view { padding-block: max(0.5rem, env(safe-area-inset-top)) max(0.5rem, env(safe-area-inset-bottom)); }
   .panel, #game .panel { padding: 0.5rem 0; gap: 0.8rem; }
   /* 側欄改兩欄：左邊名牌、分數、離開；右邊設定和玩法。真的放不下（展開玩法）時只有側欄裡面捲動 */
@@ -217,6 +242,9 @@ html.lg-on .buzz.lg .buzz-face { background: transparent; border: 0; transform: 
   .colors legend { margin-bottom: 0.4rem; }
   .wait-title { font-size: 1.5rem; }
   .wait .answer { font-size: 1.5rem; }
+  .wait.rv { gap: 1.5rem; }
+  .wait-pts { font-size: 2.75rem; }
+  .pause-disc { width: 6rem; height: 6rem; }
 }
 
 .offline { position: fixed; top: 0; inset-inline: 0; background: var(--bad); color: var(--on-status); text-align: center; padding: max(0.6rem, env(safe-area-inset-top)) 1rem 0.6rem; font-weight: 700; z-index: var(--z-alert); }

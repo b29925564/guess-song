@@ -289,11 +289,37 @@
   });
 
   // ---------- 畫面 ----------
-  function setWait(title, sub = '', tone = '') {
+  // opt.who：名字放進那位玩家的流光名牌（別人答對）；opt.pts：標題下的大字加分，從 0 跑上去；opt.mode：'rv' 公布答案、'pz' 暫停
+  let ptsKey = '';
+  let ptsRaf = 0;
+  function setWait(title, sub = '', tone = '', opt = {}) {
     const w = $('wait');
-    w.className = 'wait' + (tone ? ' ' + tone : '');
+    w.className = 'wait' + (tone ? ' ' + tone : '') + (opt.mode ? ' ' + opt.mode : '');
     $('wait-title').innerHTML = title;
     $('wait-sub').innerHTML = sub;
+    $('pause-disc').hidden = opt.mode !== 'pz';
+    const who = $('wait-who');
+    who.hidden = !opt.who;
+    if (opt.who) { who.textContent = opt.who.name; who.style.setProperty('--c', opt.who.color); }
+    const pts = $('wait-pts');
+    pts.hidden = opt.pts == null;
+    if (opt.pts == null) { ptsKey = ''; cancelAnimationFrame(ptsRaf); return; }
+    if (ptsKey === opt.key) return;
+    ptsKey = opt.key;
+    cancelAnimationFrame(ptsRaf);
+    pts.classList.remove('pop');
+    const n = opt.pts;
+    const still = document.documentElement.classList.contains('rm') || matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (still) { pts.textContent = `+${fmt(n)}`; return; }
+    pts.textContent = '+0';
+    const t0 = performance.now() + 350, D = 750;
+    const step = (t) => {
+      const k = Math.max(0, Math.min(1, (t - t0) / D));
+      pts.textContent = `+${fmt(Math.round(n * (1 - Math.pow(1 - k, 3))))}`;
+      if (k < 1) ptsRaf = requestAnimationFrame(step);
+      else { void pts.offsetWidth; pts.classList.add('pop'); }
+    };
+    ptsRaf = requestAnimationFrame(step);
   }
 
   // 搶答結果畫面：kind = 'win' | 'lose' | ''；同一次搶答只播一次動畫
@@ -410,7 +436,7 @@
     let clash = '';
     switch (s.paused ? 'paused' : s.phase) {
       case 'paused':
-        setWait('已暫停');
+        setWait('已暫停', '', '', { mode: 'pz' });
         break;
       case 'lobby':
         setWait('已加入', s.hasMod ? '等主持人開始遊戲' : '等大螢幕開始遊戲');
@@ -451,10 +477,11 @@
         const r = s.reveal || {};
         showArt = r.artwork || '';
         const ans = `<span class="answer">${esc(r.title || '')}</span>${r.artist ? `<span class="answer-artist">${esc(r.artist)}</span>` : ''}`;
-        const what = r.kind === 'both' ? '歌名和歌手都答對' : r.kind === 'title' ? '答對歌名' : r.kind === 'artist' ? '答對歌手' : '回答正確';
-        if (r.winner && r.winner.id === me.id) setWait(`${icon('check')}${what}，<span class="nw">加 ${fmt(r.points)} 分</span>`, ans, 'good');
-        else if (r.winner) setWait(`${esc(r.winner.name)} ${what}`, ans);
-        else setWait('無人答對', ans);
+        // 自己答對：「正確解答」＋大字「+288」；口頭模式依答對的部分寫「歌名+歌手正確」「歌名正確」「歌手正確」
+        const what = r.kind === 'both' ? '歌名+歌手正確' : r.kind === 'title' ? '歌名正確' : r.kind === 'artist' ? '歌手正確' : '正確解答';
+        if (r.winner && r.winner.id === me.id) setWait(what, ans, 'good', { mode: 'rv', pts: r.points || 0, key: `${s.round}-${r.points}` });
+        else if (r.winner) setWait('回答正確', ans, '', { mode: 'rv', who: r.winner });
+        else setWait('無人答對', ans, '', { mode: 'rv' });
         break;
       }
       case 'gameover':
