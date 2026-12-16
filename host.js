@@ -238,7 +238,7 @@
     ['both', '判定歌名和歌手都對', 'b'],
     ['artist', '判定只對歌手', 'a'],
     ['no', '判定答錯', 'n'],
-    ['lock', '鎖定作答倒數', 'l'],
+    ['lock', '鎖定倒數（時間到後判超過時間）', 'l'],
     ['invite', '加入遊戲', 'i'],
     ['fullscreen', '全螢幕', 'f'],
   ];
@@ -339,6 +339,7 @@
   $('judge-artist').addEventListener('click', () => socket.emit('host:judge', 'artist'));
   $('judge-no').addEventListener('click', () => socket.emit('host:judge', 'wrong'));
   $('judge-lock').addEventListener('click', () => socket.emit('host:lock'));
+  $('judge-late').addEventListener('click', () => socket.emit('host:judge', 'timeout'));
   $('unlock-btn').addEventListener('click', () => { ensureCtx(); $('unlock').hidden = true; syncAudio(true); });
   $('invite-btn').addEventListener('click', openInvite);
   // 暫停選單蓋住整個畫面，所以必要的動作在選單裡也都有
@@ -457,7 +458,10 @@
       case 'both': if (judging) { socket.emit('host:judge', 'both'); return true; } return false;
       case 'artist': if (judging) { socket.emit('host:judge', 'artist'); return true; } return false;
       case 'no': if (judging) { socket.emit('host:judge', 'wrong'); return true; } return false;
-      case 'lock': if (judging && !s.answerLocked) { socket.emit('host:lock'); return true; } return false;
+      case 'lock':
+        if (judging && s.answerExpired) { socket.emit('host:judge', 'timeout'); return true; } // 時間到後同一顆鍵＝超過時間
+        if (judging && !s.answerLocked) { socket.emit('host:lock'); return true; }
+        return false;
       case 'invite': if (s.phase !== 'loading') { openInvite(); return true; } return false;
       case 'fullscreen': toggleFullscreen(); return true;
       default: return false;
@@ -976,8 +980,12 @@
     $('judge-both').innerHTML = `歌名和歌手都對${kb('both')}`;
     $('judge-artist').innerHTML = `只對歌手${kb('artist')}`;
     $('judge-no').innerHTML = `答錯${kb('no')}`;
-    $('judge-lock').innerHTML = s.answerLocked ? `${icon('lock')}${s.answerExpired ? '時間到' : '已鎖定'}` : `${icon('lock')}鎖定倒數${kb('lock')}`;
+    $('judge-lock').innerHTML = s.answerLocked ? `${icon('lock')}已鎖定` : `${icon('lock')}鎖定倒數${kb('lock')}`;
     $('judge-lock').disabled = !!s.answerLocked;
+    // 時間到：鎖定鍵用不到了，同一個位置換成「超過時間」（玩家真的沒說才按）
+    $('judge-lock').hidden = !!s.answerExpired;
+    $('judge-late').hidden = !s.answerExpired;
+    $('judge-late').innerHTML = `超過時間${kb('lock')}`;
 
     Viz.run(['countdown', 'playing', 'answering'].includes(s.phase));
     HeatFire.run(!!s.heat && ['playing', 'answering'].includes(s.phase) && !s.paused);

@@ -239,6 +239,14 @@ body:not(.big-text) #scores, body:not(.big-text) #o-list { min-height: 0; overfl
 /* 只對歌手：綠框（部分答對），和實心綠的「答對」分開，一樣有打勾和文字 */
 .btn-part { background: var(--card); border: 2px solid var(--good); color: var(--text); }
 .btn-part .ic { color: var(--good); }
+/* 超過時間：紅框（和實心紅的「答錯」分開），時間到才出現在「答錯」右邊，兩顆各佔一半 */
+.btn-late { background: var(--card); border: 2px solid var(--bad); color: var(--text); }
+.j-pair { display: flex; gap: 0.75rem; }
+.j-pair > button { flex: 1 1 0; min-width: 0; }
+.j-pair > [hidden] { display: none; }
+body:not(.big-text) #judge .j-pair { flex: 0 1 3.6rem; min-height: 2.75rem; }
+body:not(.big-text) #judge .j-pair > button { flex: 1 1 0; min-height: 0; }
+@media (max-height: 37rem) { .j-pair { gap: 0.5rem; } }
 
 /* 判定時：上面已經寫「某某 搶到了」，「某某 的答案是」只給螢幕閱讀器；四顆判定鈕依剩下的空間縮放（最小 44pt），
    不會被下面浮動的動作列（暫停／跳過這題／結束遊戲）蓋住 */
@@ -335,6 +343,7 @@ body:has(#offline:not([hidden])) .bar { top: calc(max(0.6rem, env(safe-area-inse
   body:not(.big-text) #judge .btn-yes, body:not(.big-text) #judge .btn-no { flex-direction: column; align-items: flex-start; justify-content: center; gap: 0.1rem; padding: 0.4rem 0.8rem 0.4rem 1rem; font-size: 0.95rem; min-height: 3.4rem; }
   body:not(.big-text) #judge button > span { white-space: nowrap; }
   body:not(.big-text) #judge .judge-q { grid-column: 1 / -1; }
+  body:not(.big-text) #judge .j-pair { display: contents; }
 }
 /* 四選一時答案卡多兩排選項：區塊間距縮一點，三組玩家的分數不用捲就看得到 */
 #v-round:has(.ans-choices li) { gap: 0.75rem; }
