@@ -329,12 +329,11 @@ html.rm .clock.beat, html.rm .aw-vert.beat { animation: none; }
 .final-title { font-family: var(--display); font-size: 2.4rem; font-weight: 900; line-height: 1.2; }
 .final-list { list-style: none; margin: 0; padding: 0; width: min(100%, 34rem); display: flex; flex-direction: column; gap: 0.5rem; }
 .final-list li {
-  display: grid; grid-template-columns: max-content minmax(0, 1fr) auto auto; align-items: center; gap: 0.8rem;
+  display: grid; grid-template-columns: max-content minmax(0, 1fr) auto; align-items: center; gap: 0.8rem;
   --pc-w: 0.14rem; min-height: 3.3rem; padding: 0.5rem 1.1rem; text-align: start;
 }
 .final-list .pos { font-size: 1.25rem; color: var(--muted); }
 .final-list .name { font-size: 1.2rem; overflow-wrap: anywhere; }
-.final-list .meta { font-family: var(--font); font-weight: 400; letter-spacing: 0; color: var(--muted); font-size: 0.8rem; }
 .final-list .score { font-size: 1.4rem; font-variant-numeric: tabular-nums; }
 .final-list .pos { white-space: nowrap; min-width: 3.6rem; }
 .final-list .pos small { font-size: 0.8rem; }

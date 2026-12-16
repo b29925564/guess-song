@@ -288,7 +288,7 @@
 
   function renderScores(listEl, s, final = false) {
     const locked = new Set(s.lockedOut || []);
-    const rank = (p) => 1 + s.players.filter((q) => q.score > p.score || (q.score === p.score && q.correct > p.correct)).length;
+    const rank = (p) => 1 + s.players.filter((q) => q.score > p.score).length;
     listEl.innerHTML = s.players.map((p, i) => {
       const tag = !p.connected ? '離線' : '';
       const out = !final && locked.has(p.id); // 這題答錯了：整列暗掉，不寫字
@@ -416,7 +416,7 @@
       $('ld-genre').textContent = genreOf(s.settings.genre).name;
     } else if (s.phase === 'gameover') {
       show('v-over');
-      const top = s.players.filter((p) => p.score === (s.players[0] || {}).score && p.correct === (s.players[0] || {}).correct);
+      const top = s.players.filter((p) => p.score === (s.players[0] || {}).score);
       $('o-champ').textContent = !s.players.length ? '' : top.length > 1 ? `${top.map((p) => p.name).join('、')} 平手` : `冠軍是 ${top[0].name}！`;
       renderScores($('o-list'), s, true);
     } else { show('v-round'); renderRound(s); }

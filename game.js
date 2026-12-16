@@ -84,7 +84,7 @@ window.GameEngine = (() => {
     function rankings() {
       return playersArr()
         .map((p) => ({ id: p.id, name: p.name, color: p.color, score: p.score, correct: p.correct, connected: p.connected }))
-        .sort((a, b) => b.score - a.score || b.correct - a.correct);
+        .sort((a, b) => b.score - a.score);
     }
 
     function publicState() {
@@ -145,7 +145,7 @@ window.GameEngine = (() => {
       const isAnswering = game.phase === 'answering' && game.buzz && game.buzz.playerId === p.id && !game.lastResult;
       return {
         ...base,
-        me: { id: p.id, name: p.name, color: p.color, score: p.score, rank: 1 + base.players.filter((r) => r.score > p.score || (r.score === p.score && r.correct > p.correct)).length },
+        me: { id: p.id, name: p.name, color: p.color, score: p.score, rank: 1 + base.players.filter((r) => r.score > p.score).length },
         locked: game.lockedOut.has(p.id),
         myTurn: isAnswering,
         choices: isAnswering && game.settings.mode === 'choice' && song ? song.choices : null,

@@ -1255,14 +1255,13 @@
 
   function renderGameover() {
     const ps = state.players;
-    // 同分同名次；最高分不只一人就是平手
-    const rank = (p) => 1 + ps.filter((q) => q.score > p.score || (q.score === p.score && q.correct > p.correct)).length;
+    // 只比分數：同分同名次；最高分不只一人就是平手
+    const rank = (p) => 1 + ps.filter((q) => q.score > p.score).length;
     const tops = ps.filter((p) => rank(p) === 1);
     $('champion').textContent = tops.length > 1 ? `${tops.map((p) => p.name).join('、')} 平手` : (tops[0] ? tops[0].name : '');
     $('final-list').innerHTML = ps.map((p, i) => `
       <li class="pcap" style="--c:${p.color};--d:${-i * 1.3}s">
-        <span class="pos">${rank(p)}${rank(p) === 1 ? '<small> 冠軍</small>' : ''}</span><span class="name fit">${esc(p.name)}</span>
-        <span class="meta">答對 ${p.correct} 題</span><span class="score">${fmt(p.score)} 分</span>
+        <span class="pos">${rank(p)}${rank(p) === 1 ? '<small> 冠軍</small>' : ''}</span><span class="name fit">${esc(p.name)}</span><span class="score">${fmt(p.score)} 分</span>
       </li>`).join('');
     requestAnimationFrame(() => UI.fitAll($('gameover')));
   }
