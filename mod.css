@@ -160,7 +160,6 @@ dialog.sheet { --pad: 0.9rem; }
 .leave { color: var(--bad); }
 .menu-actions .leave { min-height: var(--hit, 2.75rem); padding: 0 0.4rem; background: none; border: 0; font-size: 1rem; font-weight: 700; }   /* 放棄主持：紅字，不用膠囊 */
 
-.offline { position: fixed; top: 0; inset-inline: 0; background: var(--bad); color: var(--on-status); text-align: center; padding: max(0.6rem, env(safe-area-inset-top)) 1rem 0.6rem; font-weight: 700; z-index: var(--z-alert); }
 
 @media (prefers-contrast: more) {
   .m-genres button[aria-pressed="false"] { border-color: var(--line); }
@@ -269,8 +268,8 @@ body.inviting #ans-body { visibility: hidden; }
 .r-sub:empty { display: none; }
 
 /* 斷線橫幅出現時，整個畫面往下讓出橫幅的高度，不蓋住導覽列 */
-body:has(#offline:not([hidden])) { padding-top: calc(max(0.6rem, env(safe-area-inset-top)) + 2.2rem); }
-body:has(#offline:not([hidden])) .bar { top: calc(max(0.6rem, env(safe-area-inset-top)) + 3.2rem); }
+body:has(#offline:not([hidden])) { padding-top: calc(max(0.6rem, env(safe-area-inset-top)) + 2.5rem); }
+body:has(#offline:not([hidden])) .bar { top: calc(max(0.6rem, env(safe-area-inset-top)) + 3.25rem); }
 
 /* 四選一的選項排成兩欄，答案卡矮一半，分數列表放得下 */
 .ans-choices { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.4rem; margin-top: 0.2rem; }
