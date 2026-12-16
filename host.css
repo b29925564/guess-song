@@ -261,6 +261,8 @@ html.rm .clock.beat, html.rm .aw-vert.beat { animation: none; }
 .pause-actions button { position: relative; width: 100%; justify-content: center; }
 .pause-actions button kbd { position: absolute; inset-inline-end: 1em; margin: 0; }
 .pause-actions .pm-end { color: var(--bad); }
+/* 暫停時藏起分數列，不跟置中的「已暫停」擠在一起 */
+#stage:has(#paused-overlay:not([hidden])) .scorebar { visibility: hidden; }
 
 /* 搶答 */
 .buzz-overlay {
