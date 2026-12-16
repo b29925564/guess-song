@@ -124,19 +124,18 @@
         <div id="countdown" class="countdown" hidden aria-live="assertive"></div>
         <canvas id="heat-fire" class="heat-fire" hidden aria-hidden="true"></canvas>
 
+        <!-- 暫停選單：像遊戲的選單，大字「已暫停」，下面一排直的選項；偏好設定要點開才出來 -->
         <div id="paused-overlay" class="paused-overlay" hidden role="dialog" aria-modal="true" aria-labelledby="paused-title">
-          <div class="pause-menu sheet">
-            <div class="pause-head">
-              <h2 id="paused-title">已暫停</h2>
-              <div class="pause-actions">
-                <button id="resume-btn" class="btn-primary">繼續遊戲</button>
-                <button id="pm-invite" class="btn-ghost">加入遊戲</button>
-                <button id="fs-btn-2" class="btn-ghost fs-btn" type="button" hidden>全螢幕</button>
-                <button id="pm-skip" class="btn-ghost">跳過這題</button>
-                <button id="pm-end" class="btn-ghost">結束遊戲</button>
-              </div>
+          <div class="pause-menu">
+            <h2 id="paused-title">已暫停</h2>
+            <div class="pause-actions">
+              <button id="resume-btn" class="btn-primary">繼續遊戲</button>
+              <button id="pm-invite" class="btn-ghost">加入遊戲</button>
+              <button id="fs-btn-2" class="btn-ghost fs-btn" type="button" hidden>全螢幕</button>
+              <button id="pm-skip" class="btn-ghost">跳過這題</button>
+              <button id="pm-prefs" class="btn-ghost" type="button" aria-haspopup="dialog">偏好設定</button>
+              <button id="pm-end" class="btn-ghost pm-end">結束遊戲</button>
             </div>
-            <div id="prefs-pause"></div>
           </div>
         </div>
 
@@ -244,7 +243,7 @@
     <form method="dialog" class="dlg-actions"><button class="btn-primary">完成</button></form>
   </dialog>
   <dialog id="prefs-dialog" class="panel sheet" aria-labelledby="prefs-title">
-    <!-- 偏好設定（只存在這台電腦）：暫停時會搬到暫停選單裡，同一份控制項 -->
+    <!-- 偏好設定（只存在這台電腦）：大廳和暫停選單都是打開這個對話框 -->
     <div id="prefs-home">
       <div id="prefs" class="prefs">
         <h2 class="prefs-title" id="prefs-title">偏好設定</h2>

@@ -75,18 +75,17 @@ body { --hit: 2.3rem; min-height: 100dvh; }
 .opt { display: flex; flex-direction: column; gap: 0.35rem; }
 .opt-note { font-size: 0.8rem; color: var(--muted); }
 
-/* 偏好設定（大廳「更多設定」與暫停選單共用同一份） */
+/* 偏好設定（大廳和暫停選單都打開同一個對話框） */
 .prefs { margin-top: 0.8rem; display: flex; flex-direction: column; gap: 0.9rem; }
-.paused-overlay .prefs { margin-top: 1rem; padding-top: 0.9rem; border-top: 2px solid var(--line); }
 .prefs-title { font-size: 0.9rem; font-weight: 700; }
 .range { width: 7.5rem; height: var(--hit); accent-color: var(--accent-line); margin: 0; }
 .keys { display: flex; flex-direction: column; gap: 0.5rem; align-items: flex-start; }
 .keymap { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr)); gap: 0.5rem 1.2rem; width: 100%; }
 .keymap li { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; font-size: 0.85rem; }
-.key-btn { min-height: var(--hit); min-width: 5.5rem; padding: 0 0.7em; border-radius: var(--r-pill); border: 2px solid var(--line); background: var(--surface); font-size: 0.85rem; font-weight: 700; }
+.key-btn { min-height: var(--hit); min-width: var(--hit); padding: 0 0.2em; border-radius: var(--r-key); font-size: 0.85rem; font-weight: 700; } /* 只有鍵帽外框，沒有外層膠囊 */
 kbd { font-size: 0.8rem; } /* 電視上按鍵標示也不小於最小字級 */
-.key-btn kbd { margin: 0; }
-.key-btn[aria-pressed="true"] { border-color: var(--accent-line); }
+.key-btn kbd { margin: 0; font-size: 1rem; padding: 0.15em 0.5em; }
+.key-btn[aria-pressed="true"] { color: var(--accent-line); }
 .seg button { min-height: 2rem; min-width: var(--hit); padding: 0.2em 0.8em; font-size: 0.85rem; }
 
 .join { display: flex; flex-direction: column; gap: 1.1rem; min-height: 0; background: var(--card); border: 2px solid var(--line); border-radius: var(--r-card); padding: 1rem 1.1rem; }
@@ -182,12 +181,12 @@ kbd { font-size: 0.8rem; } /* 電視上按鍵標示也不小於最小字級 */
 
 .timebar { width: min(100%, 30rem); height: 0.45rem; background: var(--surface-2); border-radius: var(--r-pill); overflow: hidden; }
 
-/* 左上（題數下面）：剩幾秒的圓形液態玻璃，最後 5 秒數字變紅、每秒彈一下；
-   口頭模式最後 5 秒，直寫的「可以只猜歌手」玻璃膠囊接在圓形下面，一起靠左 */
-.stage-side { position: absolute; inset-inline-start: 0; top: 0; z-index: var(--z-stage); display: flex; flex-direction: column; align-items: center; gap: 1rem; pointer-events: none; }
+/* 剩幾秒的大圓形液態玻璃在左邊、垂直置中，最後 5 秒數字變紅、每秒彈一下；
+   口頭模式最後 5 秒，直寫的「可以只猜歌手」玻璃膠囊在右邊、垂直置中，和圓形左右對稱 */
+.stage-side { position: absolute; inset: 0; z-index: var(--z-stage); display: flex; align-items: center; justify-content: space-between; gap: 1rem; pointer-events: none; }
 .stage-side[hidden], .stage-side [hidden] { display: none; }
-.clock { width: 4.6rem; height: 4.6rem; border-radius: 50%; display: grid; place-items: center; background: var(--card); border: 2px solid var(--line); }
-.clock b { font-family: var(--display); font-weight: 900; font-size: 2rem; line-height: 1; font-variant-numeric: tabular-nums; translate: 0 -0.07em; /* 數字字身偏下，往上一點才看起來置中 */ }
+.clock { flex: none; width: 7.4rem; height: 7.4rem; border-radius: 50%; display: grid; place-items: center; background: var(--card); border: 2px solid var(--line); }
+.clock b { font-family: var(--display); font-weight: 900; font-size: 3.4rem; line-height: 1; font-variant-numeric: tabular-nums; translate: 0 -0.07em; /* 數字字身偏下，往上一點才看起來置中 */ }
 .clock.hot b { color: var(--bad); }
 .aw-vert {
   writing-mode: vertical-rl; text-orientation: upright;
@@ -202,19 +201,21 @@ html.lg-on .lg.beat { animation: none; }
 @keyframes side-beat { from { scale: 1.14; } to { scale: 1; } }
 @media (prefers-reduced-motion: reduce) { .clock.beat, .aw-vert.beat { animation: none; } }
 html.rm .clock.beat, html.rm .aw-vert.beat { animation: none; }
-/* 不寬的畫面：音浪佔滿寬度，圓形和提示改排在音浪上面一列（提示橫寫） */
-@media (max-width: 64rem) {
+/* 讀秒和提示出現時，音浪讓出左右兩邊，不跟它們疊在一起 */
+.stage-side:not([hidden]) + .deck .viz { width: min(100% - 14rem, 40rem); }
+/* 很窄的畫面：音浪佔滿寬度，圓形和提示改排在音浪上面一列（提示橫寫） */
+@media (max-width: 44rem) {
+  .stage-side:not([hidden]) + .deck .viz { width: 100%; }
   .stage-main { grid-template-rows: auto minmax(0, 1fr); align-content: center; }
-  .stage-side { position: static; flex-direction: row; gap: 0.6rem; }
-  .clock { width: 3.4rem; height: 3.4rem; }
-  .clock b { font-size: 1.5rem; }
+  .stage-side { position: static; justify-content: center; gap: 0.6rem; }
+  .clock { width: 4.6rem; height: 4.6rem; }
+  .clock b { font-size: 2rem; }
   .aw-vert { writing-mode: horizontal-tb; width: auto; min-height: 2.3em; padding: 0 1.1em; border-radius: var(--r-pill); font-size: 1rem; letter-spacing: 0.04em; }
 }
 /* 矮的畫面（手機橫拿）：縮小一點，直寫提示才放得下 */
-@media (min-width: 64.01rem) and (max-height: 34rem) {
-  .stage-side { gap: 0.6rem; }
-  .clock { width: 3.6rem; height: 3.6rem; }
-  .clock b { font-size: 1.6rem; }
+@media (min-width: 44.01rem) and (max-height: 34rem) {
+  .clock { width: 5.4rem; height: 5.4rem; }
+  .clock b { font-size: 2.5rem; }
   .aw-vert { font-size: 1rem; }
 }
 
@@ -250,13 +251,16 @@ html.rm .clock.beat, html.rm .aw-vert.beat { animation: none; }
 .deck.waiting > * { opacity: 0; transform: translateY(1.2rem); transition: none; }
 
 .paused-overlay {
-  position: fixed; inset: 0; z-index: var(--z-overlay); display: flex; align-items: flex-start; justify-content: center;
-  background: var(--scrim); overflow: auto; padding: 2.1rem 2.8rem;
+  position: fixed; inset: 0; z-index: var(--z-overlay); display: grid; place-items: center;
+  background: var(--scrim); padding: max(1rem, env(safe-area-inset-top)) max(1.5rem, env(safe-area-inset-right)) max(1rem, env(safe-area-inset-bottom)) max(1.5rem, env(safe-area-inset-left));
 }
-.pause-menu { width: min(100%, 60rem); margin: auto 0; border-radius: calc(var(--r-hit) + 1.2rem); padding: 1.2rem; color: var(--text); }
-.pause-head { display: flex; flex-direction: column; align-items: flex-start; gap: 0.6rem; }
-.pause-head h2 { font-family: var(--display); font-size: 1.3rem; font-weight: 900; line-height: 1.3; }
-.pause-actions { display: flex; flex-wrap: wrap; gap: 0.6rem; }
+/* 像遊戲選單：大字「已暫停」置中，下面一排同寬的選項；按鍵標示靠右 */
+.pause-menu { display: flex; flex-direction: column; align-items: stretch; gap: 0.6rem; width: min(100%, 19rem); color: var(--text); }
+.pause-menu h2 { font-family: var(--display); font-size: 1.75rem; font-weight: 900; line-height: 1.3; text-align: center; margin-bottom: 0.4rem; }
+.pause-actions { display: flex; flex-direction: column; gap: 0.6rem; }
+.pause-actions button { position: relative; width: 100%; justify-content: center; }
+.pause-actions button kbd { position: absolute; inset-inline-end: 1em; margin: 0; }
+.pause-actions .pm-end { color: var(--bad); }
 
 /* 搶答 */
 .buzz-overlay {
@@ -447,7 +451,7 @@ body.has-pad .screen { padding-bottom: 4rem; }
 }
 /* 只有觸控、沒有實體鍵盤的裝置用不到快捷鍵，偏好設定裡就不放 */
 @media (hover: none) and (pointer: coarse) {
-  .keys { display: none; }
+  .keys, #keys-reset { display: none; }
 }
 /* 又窄又矮（320×568 這類）或非常矮：再省一點高度。「曲風」標題只給螢幕閱讀器 */
 @media (max-width: 44rem) and (max-height: 37rem), (max-height: 22rem) {
@@ -529,9 +533,11 @@ body.has-pad .screen { padding-bottom: 4rem; }
 /* 主持人按鈕隱藏時（偏好設定，主持人連線會自動切換）：只收起主持人手機也能做的操作 */
 .no-host-ctrl #pause-btn, .no-host-ctrl #skip-btn, .no-host-ctrl #end-btn, .no-host-ctrl #next-btn { display: none; }
 #host-ctrl { align-self: flex-start; }
-/* 矮的畫面（手機橫放）：暫停選單多了一列設定也要一頁放得下 */
+/* 矮的畫面（手機橫放）：暫停選單六個選項排兩欄，一頁放得下 */
 @media (max-height: 30rem) {
-  .paused-overlay { padding-block: 0.8rem; }
+  .pause-menu { width: min(100%, 30rem); gap: 0.4rem; }
+  .pause-menu h2 { font-size: 1.5rem; margin-bottom: 0; }
+  .pause-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; }
 }
 /* 偏好設定和暫停選單一樣寬，五個設定排得進一列，不會把對話框撐到要捲動 */
 #prefs-dialog { width: min(92vw, 60rem); }
