@@ -565,6 +565,7 @@
       const dir = down[12] || ay < -0.6 ? [0, -1] : down[13] || ay > 0.6 ? [0, 1]
         : down[14] || ax < -0.6 ? [-1, 0] : down[15] || ax > 0.6 ? [1, 0] : null;
       const used = dir || down.some((d, i) => d && !prev.buttons[i]);
+      if (used) UI.kbNav();
       if (used && padIndex !== pad.index) { padIndex = pad.index; renderPadHint(); } // 提示跟著正在用的那支手把
       [0, 1, 9].forEach((i) => { if (down[i] && !prev.buttons[i]) padPress(i); });
       if (dir && (!prev.dir || t >= padRepeatAt)) {
@@ -1369,6 +1370,12 @@
       const side = $('stage-side');
       const showSide = s.phase === 'playing';
       if (side.hidden === showSide) side.hidden = !showSide;
+      // 圓形和直寫提示的下緣對齊音浪的基準線（音浪柱子的底，canvas 高度 70% 處）
+      if (showSide) {
+        const v = $('viz').getBoundingClientRect(), m = side.parentElement.getBoundingClientRect();
+        const base = `${Math.round(v.top + v.height * 0.7 - m.top)}px`;
+        if (side.style.getPropertyValue('--side-base') !== base) side.style.setProperty('--side-base', base);
+      }
       const clipLeft = Math.max(0, s.clipMs - played);
       const sec = String(Math.ceil(clipLeft / 1000));
       const clock = $('clock');

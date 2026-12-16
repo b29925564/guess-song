@@ -619,7 +619,7 @@ void main() {
     });
     document.addEventListener('focusin', (e) => {
       const el = pick(e);
-      if (!el || !el.matches(':focus-visible')) return;
+      if (!el || !el.matches(':focus-visible') || !document.documentElement.classList.contains('kb-nav')) return;
       const m = sp(el); m.hover = 1; if (moving()) wiggle(m, 60); kick();
     });
     document.addEventListener('focusout', (e) => { const el = pick(e); if (el && !el.matches(':hover')) { sp(el).hover = 0; kick(); } });

@@ -143,6 +143,8 @@ h1, h2, h3, p { margin: 0; }
 button { font: inherit; color: inherit; cursor: pointer; border: 0; background: none; }
 button:disabled { cursor: not-allowed; }
 :focus-visible { outline: 3px solid var(--accent-line); outline-offset: 3px; }
+/* 焦點框只在用鍵盤或手把移動焦點後出現（ui.js 加 html.kb-nav）；程式自動移焦點、滑鼠點擊都不顯示 */
+html:not(.kb-nav) :focus-visible { outline: none; }
 [hidden] { display: none !important; }
 /* 淺色模式暫時藏起來：外觀選項只在 ui.js 的 LIGHT_MODE 打開時顯示 */
 html:not(.light-ok) [data-light-only] { display: none !important; }

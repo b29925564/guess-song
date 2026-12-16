@@ -230,5 +230,11 @@ window.UI = (() => {
   addEventListener('resize', refit);
   if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener('loadingdone', refit);
 
-  return { store, esc, fmt, icon, applyTheme, bindAppearance, confirm: confirmDialog, client, peerOpts, peerParam, params, cleanCode, preloadGlyphs, fitText, fitAll };
+  // ---------- 焦點框：用鍵盤（Tab、方向鍵）或手把移動焦點後才顯示，滑鼠或手指一點就收起來 ----------
+  const NAV_KEYS = new Set(['Tab', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight']);
+  const kbNav = (on = true) => document.documentElement.classList.toggle('kb-nav', on);
+  addEventListener('keydown', (e) => { if (NAV_KEYS.has(e.key) && e.target.type !== 'range') kbNav(); }, true);
+  addEventListener('pointerdown', () => kbNav(false), true);
+
+  return { kbNav, store, esc, fmt, icon, applyTheme, bindAppearance, confirm: confirmDialog, client, peerOpts, peerParam, params, cleanCode, preloadGlyphs, fitText, fitAll };
 })();
