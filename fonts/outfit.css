@@ -1,0 +1,10 @@
+/* 拉丁文字用 Outfit（SIL OFL 1.1，見 fonts/OFL-Outfit.txt；檔案來自 @fontsource/outfit）。
+   獅尾麥克黑體的彎撇號 ’、間隔號 · 等西文標點是全形寬，英文歌名會出現空洞，所以英文字母、數字和西文標點改用 Outfit，中文仍用獅尾。
+   — 和 … 不在範圍內，中文句子裡的破折號、刪節號維持全形。
+   ascent／descent 改成和獅尾一樣（880／120），行高、按鈕裡的文字位置才不會因為 Outfit 排在字型清單第一個而改變。 */
+@font-face{font-family:'Outfit UI';font-style:normal;font-weight:400;font-display:swap;src:url(outfit-400.woff2) format('woff2');unicode-range:U+20-7E,U+A0-FF,U+131,U+152-153,U+2018-201E;ascent-override:88%;descent-override:12%;line-gap-override:0%}
+@font-face{font-family:'Outfit UI';font-style:normal;font-weight:400;font-display:swap;src:url(outfit-400-ext.woff2) format('woff2');unicode-range:U+100-130,U+132-151,U+154-24F,U+1E00-1EFF;ascent-override:88%;descent-override:12%;line-gap-override:0%}
+@font-face{font-family:'Outfit UI';font-style:normal;font-weight:700;font-display:swap;src:url(outfit-700.woff2) format('woff2');unicode-range:U+20-7E,U+A0-FF,U+131,U+152-153,U+2018-201E;ascent-override:88%;descent-override:12%;line-gap-override:0%}
+@font-face{font-family:'Outfit UI';font-style:normal;font-weight:700;font-display:swap;src:url(outfit-700-ext.woff2) format('woff2');unicode-range:U+100-130,U+132-151,U+154-24F,U+1E00-1EFF;ascent-override:88%;descent-override:12%;line-gap-override:0%}
+@font-face{font-family:'Outfit UI';font-style:normal;font-weight:900;font-display:swap;src:url(outfit-900.woff2) format('woff2');unicode-range:U+20-7E,U+A0-FF,U+131,U+152-153,U+2018-201E;ascent-override:88%;descent-override:12%;line-gap-override:0%}
+@font-face{font-family:'Outfit UI';font-style:normal;font-weight:900;font-display:swap;src:url(outfit-900-ext.woff2) format('woff2');unicode-range:U+100-130,U+132-151,U+154-24F,U+1E00-1EFF;ascent-override:88%;descent-override:12%;line-gap-override:0%}
