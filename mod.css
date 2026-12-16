@@ -88,11 +88,17 @@ body { min-height: 100dvh; display: flex; flex-direction: column; }
 .ans-body.is-hidden { cursor: pointer; border-radius: var(--r-tile); -webkit-tap-highlight-color: transparent; }
 .ans-body.is-hidden > * { filter: blur(0.55em); opacity: 0.7; user-select: none; -webkit-user-select: none; pointer-events: none; }
 .ans-body.is-hidden:focus-visible { outline: 2px solid var(--accent-line); outline-offset: 4px; }
+/* 遮住時「顯示答案」移到模糊區正中間 */
+#ans { position: relative; }
+#ans:has(.ans-body.is-hidden) .ans-head { position: static; }
+#ans:has(.ans-body.is-hidden) #ans-toggle { position: absolute; left: 50%; top: 50%; translate: -50% -50%; z-index: 1; }
 html.rm .ans-body > * { transition: none; }
 @media (prefers-reduced-motion: reduce) { .ans-body > * { transition: none; } }
 .ans-choices { list-style: none; margin: 0.4rem 0 0; padding: 0; display: flex; flex-direction: column; gap: 0.4rem; }
 .ans-choices li { display: flex; align-items: center; flex-wrap: wrap; gap: 0.2rem 0.6rem; padding: 0.4rem 0.6rem; border-radius: var(--r-tile); background: var(--bg-2); }
 .ans-choices li.right { outline: 2px solid var(--good); }
+.ans-choices li.out { opacity: 0.45; }   /* 有人選錯的選項：暗掉 */
+.scores li.out { opacity: 0.45; }         /* 這題已答錯的玩家：暗掉，不寫字 */
 .ans-choices .k { width: 1.7rem; height: 1.7rem; border-radius: 50%; display: grid; place-items: center; background: var(--surface-2); font-size: 0.85rem; font-weight: 700; flex: none; }
 .c-text { flex: 1; min-width: 6rem; }
 .mark { font-size: 0.8rem; font-weight: 700; color: var(--good); }
@@ -256,7 +262,7 @@ body.inviting #ans-body { visibility: hidden; }
 
 /* 鎖定倒數：在狀態列右邊（和「改判」同一個位置），不佔判定鈕的空間 */
 .btn-lock { border-color: var(--accent-line); }
-.btn-lock .ic { color: var(--accent); }
+
 
 /* 標題分段換行（mod.js 的 phrase）：一段放得下就整段一起換行 */
 .nb { display: inline-block; }
