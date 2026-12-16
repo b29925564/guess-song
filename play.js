@@ -239,12 +239,23 @@
       const mine = c.color === s.me.color;
       const taken = !mine && used.has(c.color);
       const label = mine ? `${c.name}，目前的顏色` : taken ? `${c.name}，${used.get(c.color).name} 在用` : c.name;
-      return `<button data-color="${c.color}" style="--sw:${c.color}" aria-label="${esc(label)}" aria-pressed="${mine}" ${taken ? 'disabled' : ''}>${mine ? icon('check') : taken ? icon('x') : ''}</button>`;
+      // 還能選＝一顆糖果球；自己的＝球外面一圈玻璃；被選走＝空的灰玻璃（bg.js 的 .marble）
+      return `<button data-color="${c.color}" class="${mine || taken ? 'marble' : ''}" style="--c:${c.color}" aria-label="${esc(label)}" aria-pressed="${mine}" ${taken ? 'disabled' : ''}>${taken ? '' : '<span class="ball" aria-hidden="true"></span>'}</button>`;
     }).join('');
   }
 
   // 「遊戲規則」：第一次展開；玩過一次之後收起來，但一直找得到（這裡和選單裡都有）
   $('rules').open = store.get('gsp-rules-seen', '0') !== '1';
+  // 大廳放不下展開的規則時，只有規則清單裡面捲動，整頁不捲
+  function fitRules() {
+    const ul = $('rules').querySelector('.rules');
+    ul.style.maxHeight = ''; ul.style.overflowY = '';
+    if (!$('rules').open || $('lobby-extra').hidden) return;
+    const over = document.scrollingElement.scrollHeight - innerHeight;
+    if (over > 0) { ul.style.maxHeight = `${Math.max(64, ul.offsetHeight - over - 2)}px`; ul.style.overflowY = 'auto'; }
+  }
+  $('rules').addEventListener('toggle', fitRules);
+  addEventListener('resize', () => requestAnimationFrame(fitRules));
 
   // ---------- 搶答 ----------
   const buzzBtn = $('buzz');
@@ -405,6 +416,7 @@
     const me = s.me;
     document.body.style.setProperty('--c', me.color);
     $('me-name').textContent = me.name;
+    $('lobby-me-name').textContent = me.name;
     $('me-score').textContent = fmt(me.score);
     // 側欄的三格：只有一個人時不顯示名次；大廳和結算不顯示題號
     $('me-rank').textContent = me.rank;
@@ -522,6 +534,7 @@
     $('choices').hidden = !showChoices;
     const inLobby = s.phase === 'lobby' && !s.paused;
     $('lobby-extra').hidden = !inLobby;
+    if (inLobby) requestAnimationFrame(fitRules);
     if (inLobby) renderColors(s);
     if (s.phase !== 'lobby' && s.phase !== 'gameover' && store.get('gsp-rules-seen', '0') !== '1') { store.set('gsp-rules-seen', '1'); $('rules').open = false; }
 

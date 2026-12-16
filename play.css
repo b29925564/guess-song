@@ -107,19 +107,26 @@ html.rm .wait-pts.pop, html.rm .wait.rv > *, html.rm .pause-disc .ic { animation
 
 /* 大廳：選顏色、玩法 */
 .lobby-extra { width: 100%; max-width: 24rem; display: flex; flex-direction: column; gap: 1.2rem; }
-.colors { border: 0; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.6rem; }
-.colors legend { margin-bottom: 0.6rem; }
-.color-list { display: grid; grid-template-columns: repeat(auto-fill, 2.75rem); gap: 0.75rem; }
+.lobby-me { align-self: center; display: flex; align-items: center; justify-content: center; min-height: 3.4rem; max-width: 100%; padding: 0.4rem 1.6rem; font-size: 1.3rem; }
+.lobby-me b { font-weight: 900; overflow-wrap: anywhere; text-align: center; }
+.colors { border: 0; margin: 0; padding: 0; }
+.color-list { display: grid; grid-template-columns: repeat(5, 3.25rem); justify-content: center; gap: 0.8rem 0.9rem; }
+/* 顏色：還能選的是一顆糖果球；自己選的外面多一圈玻璃（跟搶答鈕同一種，bg.js .marble）；被選走的是空的灰玻璃 */
 .color-list button {
-  width: 2.75rem; height: 2.75rem; border-radius: 50%; background: var(--sw);
-  color: var(--on-color); font-weight: 700; font-size: 1.2rem; border: 0;
-  box-shadow: inset 0 0 0 2px rgba(12, 6, 6, 0.4); /* 淺色背景上也看得出邊界 */
-  display: grid; place-items: center;
+  width: 3.25rem; height: 3.25rem; padding: 0; border: 0; border-radius: 50%; background: transparent; color: inherit;
+  display: grid; place-items: center; cursor: pointer;
 }
-.color-list button[aria-pressed="true"] { box-shadow: inset 0 0 0 2px rgba(12, 6, 6, 0.4), 0 0 0 3px var(--bg), 0 0 0 6px var(--text); }
-/* 別人選走的顏色：保留原本的顏色（變淡會看起來髒），上面打 ✕，按不下去 */
-.color-list button:disabled { opacity: 1; cursor: not-allowed; }
-.color-list button:disabled .ic { opacity: 0.8; }
+.color-list .ball {
+  width: 2.6rem; height: 2.6rem; border-radius: 50%; pointer-events: none;
+  background: radial-gradient(circle at 35% 30%, color-mix(in oklab, var(--c), white 45%), var(--c) 55%, color-mix(in oklab, var(--c), black 18%));
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45), inset 0 -2px 3px rgba(0, 0, 0, 0.18);
+  transition: scale 350ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.color-list button[aria-pressed="true"] .ball { scale: 0.86; }
+.color-list .marble { background: color-mix(in oklab, var(--c), transparent 80%); box-shadow: inset 0 0 0 3px var(--c); }
+.color-list .marble:disabled { --c: var(--line); opacity: 1; cursor: not-allowed; }
+html.lg-on .color-list .marble.lg { background: transparent; box-shadow: none; }
+@media (prefers-contrast: more) { .color-list .ball { box-shadow: inset 0 0 0 2px rgba(12, 6, 6, 0.5); } }
 .rules-box { background: var(--card); border: 2px solid var(--line); border-radius: var(--r-card); }
 .rules-box summary { min-height: 2.75rem; display: flex; align-items: center; padding: 0 1rem; font-weight: 700; cursor: pointer; }
 .rules-box summary::after { content: ""; margin-inline-start: auto; color: var(--muted); } /* 箭頭圖示和轉動在 common.css */
@@ -239,7 +246,9 @@ html.lg-on .buzz.lg .buzz-face { background: transparent; border: 0; transform: 
   .panel { gap: 1rem; padding: 0.6rem 0; }
   .lobby-extra { gap: 0.9rem; }
   .color-list { gap: 0.6rem 0.75rem; }
-  .colors legend { margin-bottom: 0.4rem; }
+  .lobby-me { min-height: 2.9rem; font-size: 1.15rem; }
+  .color-list button { width: 2.9rem; height: 2.9rem; }
+  .color-list .ball { width: 2.3rem; height: 2.3rem; }
   .wait-title { font-size: 1.5rem; }
   .wait .answer { font-size: 1.5rem; }
   .wait.rv { gap: 1.5rem; }
@@ -474,3 +483,14 @@ html.rm .clash *, html.rm .clash { animation: none !important; }
 @keyframes fn-fall { 0% { opacity: 0; transform: none; } 8% { opacity: 1; } 100% { opacity: 1; transform: translate(var(--sw), 200cqw) rotate(var(--rt)); } }
 @media (prefers-reduced-motion: reduce) { .final *, .final { animation: none !important; } .fn-conf { display: none; } }
 html.rm .final *, html.rm .final { animation: none !important; } html.rm .fn-conf { display: none; }
+
+/* 矮螢幕（手機橫拿、小手機）：顏色球縮到最小點擊尺寸 2.75rem；夠寬時十顆排一列 */
+@media (max-height: 32rem) {
+  .color-list button { width: 2.75rem; height: 2.75rem; }
+  .color-list .ball { width: 2.2rem; height: 2.2rem; }
+  .lobby-me { min-height: 2.75rem; font-size: 1.1rem; padding: 0.3rem 1.3rem; }
+}
+@media (max-height: 32rem) and (min-width: 36rem) {
+  .lobby-extra { max-width: 40rem; }
+  .color-list { grid-template-columns: repeat(10, 2.75rem); gap: 0.6rem; }
+}
