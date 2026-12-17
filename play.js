@@ -325,6 +325,7 @@
     $('ld-ring').hidden = opt.mode !== 'ld';
     const who = $('wait-who');
     who.hidden = !opt.who;
+    who.parentElement.classList.toggle('row', !!opt.who);
     if (opt.who) { who.textContent = opt.who.name; who.style.setProperty('--c', opt.who.color); }
     const pts = $('wait-pts');
     pts.hidden = opt.pts == null;
@@ -466,7 +467,7 @@
         setWait('已暫停', '', '', { mode: 'pz' });
         break;
       case 'lobby':
-        setWait('已加入', s.hasMod ? '等主持人開始遊戲' : '等大螢幕開始遊戲');
+        setWait('已加入', '等待主持人開始遊戲');
         break;
       case 'loading': {
         const L = s.loading, known = !!(L && L.total), f = known ? L.done / L.total : 0;
