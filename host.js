@@ -833,6 +833,7 @@
     return { connect, run };
   };
   window.gameSfx = (n) => { ensureCtx(); if (sfx[n]) sfx[n](); }; // 遊戲規則動畫用同一套音效、同一個音效音量
+  window.gameAudio = { ctx: () => { ensureCtx(); return actx; }, sfx: () => sfxVol, music: () => musicVol }; // 遊戲規則動畫自己合成的音效、講話聲、試聽音樂也跟著這兩個音量
   window.makeViz = (box) => mkViz(box, false); // 遊戲規則動畫（howto.js）用同一套音浪，模擬的動畫
   const Viz = mkViz($('viz'), true);
   const LoadViz = mkViz($('loading-viz'), false);
@@ -1183,8 +1184,8 @@
     return { start, tick, stop };
   })();
 
-  const LB = (() => {
-    const box = $('lb');
+  // 排行榜做成工廠：公布答案用 #lb，遊戲規則動畫（howto.js）用自己的一份
+  const mkLB = (box, labelEl) => {
     const ROW = 3.1, GAP = 0.5; // 以 em 計，乘上 --k
     // 只完整顯示前 V 名；第 V+1 名起是往下漸淡的陰影（第 V+1 列只露出上面 FADE 比例，從 55% 淡到 0），一看就知道下面還有人
     const V = 5, FADE = 0.75;
@@ -1200,7 +1201,7 @@
     // 人多或畫面矮：整個排行榜等比縮小到放得下（不捲動）。超過 V 組時多留一列給漸淡的陰影（被擠出前五的人會在那裡完整停一下）
     function fit() {
       const board = box.parentElement;
-      const avail = board.clientHeight - $('lb-label').offsetHeight - parseFloat(getComputedStyle(board).rowGap || 0);
+      const avail = board.clientHeight - labelEl.offsetHeight - parseFloat(getComputedStyle(board).rowGap || 0);
       const n = Math.max(1, Math.min(V, rows.length));
       const h = n * ROW + (n - 1) * GAP + (rows.length > V ? GAP + ROW + 0.4 : 0);
       k = Math.max(0.45, Math.min(1, avail / (h * remPx())));
@@ -1405,7 +1406,9 @@
     }
     if (window.ResizeObserver) new ResizeObserver(() => { if (rows.length) fit(); }).observe(box.parentElement);
     return { show, stop, has: () => rows.length > 0 };
-  })();
+  };
+  const LB = mkLB($('lb'), $('lb-label'));
+  window.makeLB = mkLB;
   let lbBefore = new Map();
   let lbScoreKey = '';
 

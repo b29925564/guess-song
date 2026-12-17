@@ -156,14 +156,13 @@ html.rm .howto *, html.rm .howto *::before { animation-duration: 0.01ms !importa
   animation: hw-stamp 0.45s cubic-bezier(0.3, 1.4, 0.5, 1) both; }
 @keyframes hw-stamp { 0% { opacity: 0; scale: 2.6; } 60% { opacity: 1; scale: 0.94; } 100% { scale: 1; } }
 /* 白熱化：公布答案時的「目前排名」（host.css .reveal-board／.lb，同一套名牌），放大到舞台上 */
-.hw-rb { position: absolute; left: 50%; top: 4.8em; width: 24em; translate: -50% 0; display: block; transition: opacity 0.5s, scale 0.6s; }
-.howto .hw-rb .label { margin: 0 0 0.5em; font-size: 1.05em; }
-.howto .hw-rb .lb { font-size: 1.3em; }
-.howto .hw-rb .lb li { will-change: auto; transition: opacity 0.5s; }
+.hw-rb { position: absolute; left: 50%; top: 4.8em; width: 18.5em; height: 19.6em; translate: -50% 0; scale: 1.3; transform-origin: 50% 0; transition: opacity 0.5s; }
+.howto .hw-rb .label { margin: 0; }
+.howto .hw-rb .lb li { transition: opacity 0.5s; }
 .hw-in { animation: hw-in 0.5s var(--dl, 0s) cubic-bezier(0.2, 1.3, 0.4, 1) both; }
 .howto .hw-rb li.hw-off { opacity: 0.2; }
 .howto .hw-rb li.hw-lit { animation: hw-bump 0.6s cubic-bezier(0.2, 1.6, 0.4, 1); }
-.hw-rb.out { opacity: 0; scale: 0.92; }
+.hw-rb.out { opacity: 0; }
 .hw-spot-tgt { position: absolute; pointer-events: none; }
 .hw-gap { position: absolute; left: 18.1em; top: 4.1em; translate: 0 -50%; margin: 0; white-space: nowrap; font: 900 2.6em/1.2 var(--display); animation: hw-cpop 0.5s cubic-bezier(0.2, 1.6, 0.4, 1) both; }
 .hw-gap em { font-style: normal; color: var(--accent); }
@@ -185,6 +184,53 @@ html.rm .howto *, html.rm .howto *::before { animation-duration: 0.01ms !importa
 .hw-inv-b { pointer-events: none; }
 /* 白熱化逆轉：×1.5 標籤、名牌換位置 */
 .hw-x15 { position: absolute; z-index: 4; margin: 0; font: 900 1.75em/1.3 var(--display); color: var(--accent); white-space: nowrap; animation: hw-cpop 0.45s cubic-bezier(0.2, 1.6, 0.4, 1) both; }
-.howto .hw-rb .lb li { transition: opacity 0.5s, top 0.8s cubic-bezier(0.3, 1.3, 0.5, 1); }
-.howto .hw-rb .lb li.hw-win { z-index: 2; }
 .hw-fade { opacity: 0 !important; transition: opacity 0.4s !important; }
+/* 逆轉那一刻：整個畫面震一下、大標放大閃金光 */
+.howto.hw-shake .hw-stage { animation: hw-shake 0.6s cubic-bezier(0.3, 0.6, 0.4, 1); }
+@keyframes hw-shake { 10% { translate: calc(-50% - 0.6em) calc(-50% + 0.3em); } 25% { translate: calc(-50% + 0.5em) calc(-50% - 0.4em); } 40% { translate: calc(-50% - 0.35em) calc(-50% + 0.2em); } 60% { translate: calc(-50% + 0.2em) -50%; } }
+.hw-hl span.hw-wow { color: var(--accent); animation: hw-wow 0.7s cubic-bezier(0.2, 1.6, 0.4, 1) both; text-shadow: 0 0 0.3em rgba(255, 190, 80, 0.6); }
+@keyframes hw-wow { 0% { opacity: 0; scale: 2.2; } 60% { opacity: 1; scale: 0.95; } 100% { scale: 1; } }
+/* 別離開：iPhone 的 Safari 工具列、分頁總覽、主畫面。.hw-ios 照手機頁 393px 寬排，再整個縮進手機框（howto.js fitIos） */
+.hw-app { position: absolute; inset: 0; z-index: 2; overflow: hidden; transform-origin: 0 0; background: var(--bg);
+  transition: transform 0.55s cubic-bezier(0.3, 0.9, 0.3, 1), border-radius 0.55s, opacity 0.45s; }
+.hw-ios { position: absolute; left: 0; top: 0; width: 393px; transform-origin: 0 0; pointer-events: none; color: #fff;
+  font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", var(--body), sans-serif; line-height: 1.2; }
+.hw-ios svg { display: block; }
+.ios-bar::before { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 122px; background: rgba(22, 22, 24, 0.94); border-top: 0.5px solid rgba(255, 255, 255, 0.14); }
+.ios-url { position: absolute; left: 12px; right: 12px; bottom: 70px; height: 44px; display: flex; align-items: center; gap: 8px; padding: 0 12px; border-radius: 13px; background: #3a3a3c; }
+.ios-url svg { width: 19px; height: 19px; flex: none; }
+.ios-url b { flex: 1; text-align: center; font-size: 16px; font-weight: 500; }
+.ios-tools { position: absolute; left: 0; right: 0; bottom: 24px; height: 40px; display: flex; justify-content: space-around; align-items: center; color: #0a84ff; }
+.ios-tools svg { width: 25px; height: 25px; }
+.ios-tools .dim { color: #545458; }
+.ios-hb { position: absolute; left: 50%; bottom: 8px; width: 134px; height: 5px; margin-left: -67px; border-radius: 3px; background: #fff; }
+/* 分頁總覽：網頁縮成左上那張卡片，右邊還有一張新分頁 */
+.ios-tabs { background: #1c1c1e; opacity: 0; transition: opacity 0.4s; }
+.ios-card2 { position: absolute; left: 205px; top: 70px; width: 170px; height: 294px; border-radius: 14px; background: #2c2c2e; }
+.ios-card2 i, .ios-mylab { position: absolute; top: 304px; left: 0; width: 170px; text-align: center; font: 500 13px/1.2 inherit; font-style: normal; }
+.ios-mylab { left: 18px; top: 374px; }
+.ios-tabbar { position: absolute; left: 0; right: 0; bottom: 0; height: 86px; display: flex; justify-content: space-between; align-items: flex-start; padding: 16px 22px 0; box-sizing: border-box; font-size: 17px; background: rgba(22, 22, 24, 0.94); }
+.ios-tabbar svg { width: 24px; height: 24px; color: #0a84ff; }
+.ios-blue { color: #0a84ff; font-weight: 600; }
+.to-tabs .hw-app { transform: translate(4.58%, 10.3%) scale(0.4326); border-radius: 2.2em; }
+.to-tabs .ios-tabs { opacity: 1; }
+/* 主畫面：往上滑時網頁縮小飛走，主畫面從後面浮上來 */
+.ios-home { background: radial-gradient(120% 80% at 20% 10%, #7b4bd6, transparent 60%), radial-gradient(120% 90% at 90% 90%, #0fa3a8, transparent 60%), #24307a;
+  opacity: 0; transition: opacity 0.45s; }
+.ios-home .ios-grid, .ios-home .ios-dock { scale: 1.1; transition: scale 0.55s cubic-bezier(0.3, 0.9, 0.3, 1); }
+.to-home .ios-home .ios-grid, .to-home .ios-home .ios-dock { scale: 1; }
+.ios-time { position: absolute; left: 44px; top: 18px; font-size: 16px; font-weight: 600; }
+.ios-grid { position: absolute; left: 22px; right: 22px; top: 84px; display: grid; grid-template-columns: repeat(4, 1fr); row-gap: 22px; justify-items: center; }
+.ios-app { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.ios-app i { font-style: normal; font-size: 11.5px; }
+.ios-ic { width: 62px; height: 62px; border-radius: 15px; display: grid; place-items: center; background: linear-gradient(160deg, color-mix(in srgb, var(--ic) 80%, #fff), var(--ic)); }
+.ios-ic svg { width: 34px; height: 34px; }
+.ios-dock { position: absolute; left: 12px; right: 12px; bottom: 20px; height: 92px; border-radius: 32px; display: flex; justify-content: space-around; align-items: center; background: rgba(255, 255, 255, 0.22); }
+.to-home .hw-app { transform: translate(37.5%, 70%) scale(0.25); border-radius: 4em; opacity: 0; }
+.to-home .ios-home { opacity: 1; }
+/* 往上滑的手指 */
+.hw-swipe { position: absolute; z-index: 5; width: 2.4em; height: 2.4em; margin: -1.2em 0 0 -1.2em; border-radius: 50%; pointer-events: none;
+  background: rgba(255, 255, 255, 0.55); border: 0.18em solid #fff; box-shadow: 0 0.2em 0.8em rgba(0, 0, 0, 0.4); animation: hw-swipe 0.8s cubic-bezier(0.4, 0, 0.2, 1) both; }
+@keyframes hw-swipe { 0% { opacity: 0; } 15% { opacity: 1; translate: 0 0; } 85% { opacity: 1; } 100% { opacity: 0; translate: 0 -8em; } }
+.hw-bub .hw-bi { display: inline-block; width: 1.1em; height: 1.1em; vertical-align: -0.18em; margin-inline-end: 0.3em; color: #0a84ff; }
+.hw-bub .hw-bi svg { width: 100%; height: 100%; display: block; }
