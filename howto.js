@@ -179,23 +179,27 @@
       at(4800, () => setPhone(P.b, buzzed(P.h, P.b)));
       at(5600, () => note('其他人還能繼續搶'));
     } },
-    // 2026-12 使用者要加：前一組說出的歌手大家都聽到了，其他組可以撿便宜；別人作答時不要出聲，不然會幫到別組
-    { label: '別出聲', dur: 9400, run() {
+    // 2026-12 使用者要加：最後 5 秒前只說歌手（±0、出局），大家都聽到了，別組可以撿便宜搶歌名
+    { label: '還能搶', dur: 8000, run() {
       sc.innerHTML = '<p class="hw-hl"></p>' + threePhones(11, BUB_GAP);
       mountPhones(); allPlaying();
-      hl('只說歌手 別人還能搶歌名');
+      hl('最後 5 秒前只說歌手');
       at(600, () => { press(P.b); PL.forEach((p) => setPhone(p, buzzed(P.b, p))); });
       at(1000, () => overBub(0, '周杰倫！'));
       at(2000, () => { setPhone(P.b, st(P.b, { locked: true, lastResult: { playerId: 'b', type: 'artistEarly', points: 0 } })); setPhone(P.m, st(P.m)); setPhone(P.h, st(P.h)); });
-      at(2700, () => { press(P.m); setPhone(P.m, buzzed(P.m, P.m)); setPhone(P.h, buzzed(P.m, P.h)); });
-      at(3100, () => overBub(1, '晴天！', 'hw-steal'));
-      at(3700, () => { $('hw-steal').classList.add('keep'); note('前一組說的答案 大家都聽到了'); });
-      at(5300, () => {
-        hl('別人作答時記得閉嘴');
-        sc.querySelectorAll('.hw-bub, .hw-note').forEach((el) => el.remove());
-      });
-      at(5900, () => overBub(2, '我知道 是七里香', 'hw-blurt'));
-      at(6900, () => { $('hw-blurt').classList.add('warn'); add(`<span class="hw-voidtag" style="left:${26.8 / 1.75}em;top:${6.2 / 1.75}em">會幫到別組</span>`); });
+      at(2600, () => hl('別人還能搶歌名'));
+      at(3300, () => { press(P.m); setPhone(P.m, buzzed(P.m, P.m)); setPhone(P.h, buzzed(P.m, P.h)); });
+      at(3700, () => overBub(1, '晴天！', 'hw-steal'));
+      at(4400, () => { $('hw-steal').classList.add('keep'); note('前一組說的答案 大家都聽到了'); });
+    } },
+    // 別人作答時不要出聲，不然會幫到別組
+    { label: '別出聲', dur: 6400, run() {
+      sc.innerHTML = '<p class="hw-hl"></p>' + threePhones(11, BUB_GAP);
+      mountPhones();
+      PL.forEach((p) => setPhone(p, buzzed(P.m, p)));
+      hl('別人作答時記得閉嘴');
+      at(1000, () => overBub(2, '我知道 是七里香', 'hw-blurt'));
+      at(2000, () => { $('hw-blurt').classList.add('warn'); add(`<span class="hw-voidtag" style="left:${26.8 / 1.75}em;top:${6.2 / 1.75}em">會幫到別組</span>`); });
     } },
     { label: '白熱化', dur: 7000, run() {
       sc.innerHTML = '<div class="hw-heat"><span class="t1">白熱化階段</span><span class="t2">最後一題最高 <em class="hw-300">300</em> 分</span>'
