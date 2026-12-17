@@ -289,7 +289,7 @@ html.lg-on .buzz.lg .buzz-face { background: transparent; border: 0; transform: 
 .cl-art { position: absolute; inset: 0; }
 /* 三種畫面共用一個舞台，各自只留自己的元素 */
 .clash:not(.lose) .cl-dim, .clash:not(.lose) .cl-tape, .clash:not(.lose) .cl-sh,
-.clash:not(.win) [class^="cw-"], .clash:not(.miss) [class^="ms-"], .clash:not(.early) [class^="ae-"] { display: none; }
+.clash:not(.win) [class^="cw-"], .clash:not(.miss) [class^="ms-"], .clash:not(.early) [class^="ae-"], .clash:not(.gone) [class^="ng-"] { display: none; }
 
 /* 搶到 */
 .cw-beam { position: absolute; inset: -30% -60%; background: conic-gradient(from 160deg at 50% 4%, transparent 0deg, rgba(255,246,220,0) 3deg, color-mix(in srgb, var(--cc) 45%, #fff) 20deg, rgba(255,246,220,0) 37deg, transparent 40deg); filter: blur(6px); opacity: 0.85; }
@@ -370,7 +370,7 @@ html.lg-on .buzz.lg .buzz-face { background: transparent; border: 0; transform: 
 /* 過早只對歌手（還沒到最後 5 秒，不加不扣、這題不能再搶）：琥珀色底、三個點冒出來、問號砸下來，
    「過早／只對歌手」漫畫字和 ±0。舞台不鎖 9:17，撐滿側欄按鈕下方到底部的空間（寬最多＝高的 0.6 倍），字跟著放大 */
 .clash.early .clash-flood { background: radial-gradient(circle, #4a3208 0 32%, #1c1203 100%); }
-.clash.early .clash-stage { aspect-ratio: auto; height: calc(100dvh - var(--top) - max(1rem, env(safe-area-inset-bottom)));
+.clash.early .clash-stage, .clash.gone .clash-stage { aspect-ratio: auto; height: calc(100dvh - var(--top) - max(1rem, env(safe-area-inset-bottom)));
   width: min(100vw - max(1.1rem, env(safe-area-inset-left)) - max(1.1rem, env(safe-area-inset-right)), (100dvh - var(--top) - max(1rem, env(safe-area-inset-bottom))) * 0.6); }
 .ae-speed { position: absolute; left: 50%; top: 16%; width: 260%; aspect-ratio: 1; translate: -50% -50%; opacity: .28;
   background: repeating-conic-gradient(from 7deg, rgba(255,214,120,.7) 0deg 1deg, transparent 1deg 23deg, rgba(255,214,120,.5) 23deg 23.6deg, transparent 23.6deg 41deg);
@@ -392,6 +392,31 @@ html.lg-on .buzz.lg .buzz-face { background: transparent; border: 0; transform: 
 .ae-word span:nth-child(6) { --s: 28cqw; --x: 87%; --y: 68%; --r: 10deg; }
 .ae-pts { position: absolute; left: 50%; top: 86%; translate: -50% -50%; rotate: -4deg; margin: 0; font: 900 30cqw/1 var(--display); color: #ffd58a; white-space: nowrap;
   text-shadow: 4px 0 0 var(--ink), -4px 0 0 var(--ink), 0 4px 0 var(--ink), 0 -4px 0 var(--ink), 3px 3px 0 var(--ink), -3px 3px 0 var(--ink), 3px -3px 0 var(--ink), -3px -3px 0 var(--ink), .06em .06em 0 #4a3208, calc(.06em + 4px) calc(.06em + 4px) 0 var(--ink); }
+
+/* 此題已無搶答機會：灰藍底、搶答鈴砸下來被紅色斜線劃掉、「此題已無／搶答機會」兩行漫畫字。舞台同過早只對歌手（撐滿高度） */
+.clash.gone .clash-flood { background: radial-gradient(circle, #33404f 0 32%, #11161d 100%); }
+.ng-speed { position: absolute; left: 50%; top: 25%; width: 260%; aspect-ratio: 1; translate: -50% -50%; opacity: .28;
+  background: repeating-conic-gradient(from 7deg, rgba(170,195,225,.7) 0deg 1deg, transparent 1deg 23deg, rgba(170,195,225,.5) 23deg 23.6deg, transparent 23.6deg 41deg);
+  -webkit-mask: radial-gradient(circle, transparent 0 9%, #000 18%, transparent 60%); mask: radial-gradient(circle, transparent 0 9%, #000 18%, transparent 60%); }
+.ng-bell { position: absolute; left: 50%; top: 25%; width: 76cqw; translate: -50% -50%; rotate: -8deg; }
+.ng-bell svg { display: block; width: 100%; height: auto; overflow: visible; }
+.ng-word { position: absolute; inset: 0; margin: 0; font: 900 0/1 var(--display); }
+.ng-word span { position: absolute; left: var(--x); top: var(--y); font-size: 25cqw; rotate: var(--r); translate: -50% -50%; color: #fff; line-height: 1;
+  text-shadow: 5px 0 0 var(--ink), -5px 0 0 var(--ink), 0 5px 0 var(--ink), 0 -5px 0 var(--ink), 4px 4px 0 var(--ink), -4px 4px 0 var(--ink), 4px -4px 0 var(--ink), -4px -4px 0 var(--ink),
+    .06em .05em 0 #8fa6c4, calc(.06em + 5px) calc(.05em + 5px) 0 var(--ink); }
+.ng-word span:nth-child(1) { --x: 14%; --y: 61%; --r: -7deg; } .ng-word span:nth-child(2) { --x: 38%; --y: 63%; --r: 4deg; }
+.ng-word span:nth-child(3) { --x: 62%; --y: 61%; --r: -4deg; } .ng-word span:nth-child(4) { --x: 86%; --y: 63%; --r: 8deg; }
+.ng-word span:nth-child(5) { --x: 14%; --y: 82%; --r: 6deg; } .ng-word span:nth-child(6) { --x: 38%; --y: 84%; --r: -5deg; }
+.ng-word span:nth-child(7) { --x: 62%; --y: 82%; --r: 5deg; } .ng-word span:nth-child(8) { --x: 86%; --y: 84%; --r: -8deg; }
+.clash.gone.go .ng-bell { animation: ng-slam .45s .2s cubic-bezier(.2,1.5,.4,1) both; }
+@keyframes ng-slam { 0% { opacity: 0; scale: 2.6; rotate: -30deg; } 50% { opacity: 1; } 100% { scale: 1; rotate: -8deg; } }
+.clash.gone.go .ng-slash { stroke-dasharray: 200; animation: ng-cut .3s .75s ease-out both; }
+@keyframes ng-cut { from { stroke-dashoffset: 200; } }
+.clash.gone.go .ng-speed { animation: ms-crack .7s .85s ease-out both; }
+.clash.gone.go .clash-stage { animation: cl-thud .35s .85s linear both; }
+.clash.gone.go .ng-word span { animation: cl-pop .4s 1s cubic-bezier(.2,1.6,.4,1) both; }
+.clash.gone.go .ng-word span:nth-child(2) { animation-delay: 1.07s; } .clash.gone.go .ng-word span:nth-child(3) { animation-delay: 1.14s; } .clash.gone.go .ng-word span:nth-child(4) { animation-delay: 1.21s; }
+.clash.gone.go .ng-word span:nth-child(5) { animation-delay: 1.34s; } .clash.gone.go .ng-word span:nth-child(6) { animation-delay: 1.41s; } .clash.gone.go .ng-word span:nth-child(7) { animation-delay: 1.48s; } .clash.gone.go .ng-word span:nth-child(8) { animation-delay: 1.55s; }
 
 /* 沒搶到 */
 .cl-dim { position: absolute; inset: -100vmax; background: rgba(0,0,0,.42); }

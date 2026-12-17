@@ -486,7 +486,7 @@
         break;
       case 'playing':
         if (s.locked && artistEarlyRound === s.round) { setWait('過早只對歌手', '±0'); clash = 'early'; }
-        else if (s.locked) { setWait(icon('x') + '這題你已經答錯', '', 'bad'); if (miss) clash = 'miss'; }
+        else if (s.locked) { setWait('此題已無搶答機會'); clash = miss ? 'miss' : 'gone'; }
         else { showBuzz = true; buzzBtn.removeAttribute('aria-disabled'); face.textContent = '搶答'; }
         break;
       case 'answering':
@@ -525,7 +525,9 @@
         setWait('');
     }
 
-    if (clash === 'early') {
+    if (clash === 'gone') {
+      setClash('gone', '#8fa6c4', `${s.round}-gone`, '此題已無搶答機會');
+    } else if (clash === 'early') {
       setClash('early', '#f0a92c', `${s.round}-early`, '過早只對歌手，不加不扣，這題不能再搶');
     } else if (clash === 'miss') {
       const timeout = miss.type === 'timeout';

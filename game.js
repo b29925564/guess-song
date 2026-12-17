@@ -27,6 +27,10 @@ window.GameEngine = (() => {
   const HEAT_GAP = 200;
   const HEAT_MAX = 300;
   const HEAT_INTRO_MS = 1800;
+  // 開場：按下開始遊戲後，電視上選到的曲風字飛到畫面中間（0.75 秒）、停 0.8 秒、再飛進左上角的曲風膠囊（0.7 秒），
+  // 落定後才數 3、2、1。載入歌曲的時間算在裡面：第一題的倒數至少多 1.5 秒（停留＋飛走），載入很快時再補到從按下起 2.25 秒
+  const GENRE_INTRO_MS = 2250;
+  const GENRE_INTRO_MIN = 1500;
   // 主持人手機可以下的指令（和大螢幕上的按鈕一樣）
   const MOD_ACTIONS = new Set(['start', 'settings', 'judge', 'skip', 'end', 'lobby', 'kick', 'pause', 'resume', 'rejudge', 'adjust', 'invite', 'lock']);
   const JUDGE_KINDS = ['title', 'both', 'artist', 'wrong'];
@@ -46,6 +50,8 @@ window.GameEngine = (() => {
       playedMs: 0,
       playStartedAt: 0,
       phaseEndsAt: 0,
+      introMs: 0,       // 第一題開場曲風飛入動畫佔用的倒數時間
+      introFrom: 0,
       message: '',
       error: '',
       timer: null,
@@ -71,7 +77,7 @@ window.GameEngine = (() => {
     const playersArr = () => [...game.players.values()];
     const heatScale = () => (game.heat ? (game.settings.mode === 'judge' ? 1.5 : 2) : 1);
     const pts = (n) => Math.round(n * heatScale());
-    const countdownMs = () => COUNTDOWN_MS + (game.heat ? HEAT_INTRO_MS : 0);
+    const countdownMs = () => COUNTDOWN_MS + (game.heat ? HEAT_INTRO_MS : 0) + game.introMs;
     function heatTriggered() {
       const ps = rankings();
       return ps.length >= 2 && ps[0].score - ps[1].score < HEAT_GAP;
@@ -111,6 +117,7 @@ window.GameEngine = (() => {
         lastResult: game.lastResult,
         // 白熱化階段：heatScale 是這題分數的倍數（文字裡的 +50、扣 50 都要乘上它）
         heat: !!game.heat, heatMax: HEAT_MAX, heatScale: heatScale(), heatIntroMs: game.heat ? HEAT_INTRO_MS : 0,
+        introMs: game.phase === 'countdown' ? game.introMs : 0,
         phaseEndsAt: game.phaseEndsAt,
         playedMs: game.playedMs + (game.phase === 'playing' ? Date.now() - game.playStartedAt : 0),
         clipMs: clipMs(),
@@ -199,6 +206,7 @@ window.GameEngine = (() => {
       applySettings(settings);
       if (!game.players.size) { game.error = '還沒有玩家。請先用手機掃描 QR Code 加入，再開始遊戲。'; broadcast(); return; }
       game.phase = 'loading';
+      game.introFrom = Date.now();
       game.error = '';
       game.message = '';
       game.loadProgress = null;
@@ -244,10 +252,13 @@ window.GameEngine = (() => {
         broadcast();
         return;
       }
+      game.introMs = game.roundIndex === 0 && game.introFrom ? Math.max(GENRE_INTRO_MIN, game.introFrom + GENRE_INTRO_MS - Date.now()) : 0;
+      game.introFrom = 0;
       game.phase = 'countdown';
-      game.phaseEndsAt = Date.now() + countdownMs();
+      const ms = countdownMs();
+      game.phaseEndsAt = Date.now() + ms;
       broadcast();
-      after(countdownMs(), startPlaying);
+      after(ms, startPlaying);
     }
 
     function startPlaying() {
@@ -477,6 +488,7 @@ window.GameEngine = (() => {
       game.paused = false;
       game.message = ''; // 「已接上剛才的遊戲」這類通知，在繼續遊戲後就過時了
       if (game.phase === 'countdown') {
+        game.introMs = 0; // 開場暫停過：繼續時直接數 3、2、1，不再飛一次
         game.phaseEndsAt = Date.now() + countdownMs();
         broadcast();
         after(countdownMs(), startPlaying);

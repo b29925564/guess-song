@@ -98,7 +98,7 @@
       </div>
     </section>
 
-    <!-- 搶答結果：搶到＝自己的顏色＋「請回答」；沒搶到＝搶到的人的顏色壓暗＋封鎖線；答錯／時間到＝紅色＋大叉；過早只對歌手＝琥珀色＋「…?」 -->
+    <!-- 搶答結果：搶到＝自己的顏色＋「請回答」；沒搶到＝搶到的人的顏色壓暗＋封鎖線；答錯／時間到＝紅色＋大叉；過早只對歌手＝琥珀色＋「…?」；此題已無搶答機會＝灰藍＋劃掉的鈴 -->
     <div id="clash" class="clash" hidden>
       <p id="clash-say" class="vh" role="status"></p>
       <div class="clash-flood" aria-hidden="true"></div>
@@ -128,6 +128,10 @@
           <div class="ae-huh"><span class="ae-dot"></span><span class="ae-dot"></span><span class="ae-dot"></span><span class="ae-q">?</span></div>
           <p class="ae-word"><span>過</span><span>早</span><span>只</span><span>對</span><span>歌</span><span>手</span></p>
           <p class="ae-pts">±0</p>
+          <!-- 此題已無搶答機會（重新整理或重連後這題已經不能搶）：灰藍底、搶答鈴被紅色斜線劃掉、漫畫字 -->
+          <div class="ng-speed"></div>
+          <div class="ng-bell"><svg viewBox="0 0 100 80" focusable="false"><g transform="translate(4 4)" fill="#8fa6c4" stroke="#0b0708" stroke-width="5" stroke-linejoin="round"><path d="M14 52a36 36 0 0 1 72 0z"/><rect x="6" y="52" width="88" height="11" rx="5.5"/><circle cx="50" cy="11" r="5"/></g><g fill="#fff" stroke="#0b0708" stroke-width="5" stroke-linejoin="round"><path d="M14 52a36 36 0 0 1 72 0z"/><rect x="6" y="52" width="88" height="11" rx="5.5"/><circle cx="50" cy="11" r="5"/></g><path class="ng-slash" d="M10 74L92 4" stroke="#0b0708" stroke-width="17" stroke-linecap="round" fill="none"/><path class="ng-slash" d="M10 74L92 4" stroke="#ff5c6c" stroke-width="8" stroke-linecap="round" fill="none"/></svg></div>
+          <p class="ng-word"><span>此</span><span>題</span><span>已</span><span>無</span><span>搶</span><span>答</span><span>機</span><span>會</span></p>
         </div>
         <!-- 搶到的人自己鎖定作答倒數（口頭回答）：漫畫對話框，按之前一直輕輕彈跳 -->
         <button id="lock-btn" class="lkw" type="button" hidden>鎖定</button>
