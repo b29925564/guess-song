@@ -427,6 +427,7 @@
       renderScores($('o-list'), s, true);
     } else { show('v-round'); renderRound(s); }
     renderActions(s);
+    fitJudge();
     if (!s.judgeEdit && $('m-rejudge').open) $('m-rejudge').close();
     if ($('m-adjust').open) renderAdjust();
 
@@ -435,6 +436,18 @@
     prevPhase = s.phase;
   }
 
+  // 判定鈕放不下（標題換行、名字很長、字放大）就改排 2×2，不被下面的動作列蓋住
+  function fitJudge() {
+    const b = document.body;
+    b.classList.remove('j-tight');
+    if ($('judge').hidden || b.classList.contains('big-text') || !$('v-round').classList.contains('active')) return;
+    const act = $('actions');
+    const limit = act.hidden ? innerHeight : act.getBoundingClientRect().top;
+    const last = Math.max(...[...$('judge').querySelectorAll('button:not([hidden])')].map((x) => x.getBoundingClientRect().bottom));
+    if (last > limit - 4 || document.scrollingElement.scrollHeight > innerHeight + 1) b.classList.add('j-tight');
+  }
+  addEventListener('resize', fitJudge);
+  if (document.fonts) document.fonts.ready.then(fitJudge);
   const answerLeft = (s) => Math.max(0, Math.ceil((s.answerLocked ? s.answerLeftMs : s.answerDeadline - (Date.now() + clockOffset)) / 1000));
   // 播放進度條
   function tick() {
@@ -447,7 +460,7 @@
       $('r-bar').setAttribute('aria-valuenow', String(Math.round(frac * 100)));
       if (s.phase === 'answering' && s.settings.mode === 'judge' && s.buzzer && !s.lastResult && !s.paused && !s.answerLocked) {
         const t = `${s.buzzer.name} 搶到了，剩 ${answerLeft(s)} 秒`;
-        if ($('r-phase').textContent !== t) $('r-phase').innerHTML = phrase(t);
+        if ($('r-phase').textContent !== t) { $('r-phase').innerHTML = phrase(t); fitJudge(); }
       }
       if (s.phase === 'answering' && s.settings.mode === 'choice' && s.answerDeadline && !s.lastResult && !s.paused) {
         const left = Math.max(0, Math.ceil((s.answerDeadline - (Date.now() + clockOffset)) / 1000));
