@@ -125,8 +125,8 @@
       if (/[\s，。！？!?、…·\-]/.test(ch)) { k += ch === ' ' ? 90 : 60; continue; }
       const f = base * (0.88 + Math.random() * 0.38);
       at(k, () => (soft
-        ? blip('noise', 0, 0, 0.07, 0.07, { type: 'bandpass', q: 5, f0: f * 3.2, f1: f * 2.6 })
-        : blip('square', f * 1.12, f * 0.9, 0.065, 0.05, { type: 'bandpass', q: 2.5, f0: f * 2.8, f1: f * 2.2 })));
+        ? blip('noise', 0, 0, 0.08, 0.2, { type: 'bandpass', q: 3, f0: f * 3.2, f1: f * 2.6 })
+        : (blip('square', f * 1.12, f * 0.9, 0.075, 0.2, { type: 'lowpass', q: 4, f0: f * 5, f1: f * 2.5 }), blip('triangle', f * 2.24, f * 1.8, 0.06, 0.12))));
       k += 78;
     }
   }
@@ -145,7 +145,7 @@
       else if (n.matches('.hw-cmp')) n.querySelectorAll('.hw-res').forEach((r) => at((parseFloat(r.style.getPropertyValue('--dl')) || 0) * 1000, FX.pop));
     }));
   }).observe(sc, { childList: true });
-  // 背景音樂：〈晴天〉試聽。lvl 1＝像遊戲裡播題目、0.35＝說明時當背景、0.15＝有人在講話
+  // 背景音樂：〈晴天〉試聽，只在示範大家搶答（播題目）的時候放，有人搶到就停（使用者要求）
   let SONG = 'https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/20/d0/e7/20d0e7db-9c12-795a-d738-2fc3dde4ac9a/mzaf_10317517925583301645.plus.aac.p.m4a';
   const mus = new Audio();
   mus.loop = true; mus.preload = 'auto';
@@ -307,7 +307,7 @@
     } },
     { label: '作答', dur: 9000, y: -2.38, run() {
       sc.innerHTML = H(3.7) + phone(P.b, 10.5, 13, 8.5);
-      mountPhones(); setPhone(P.b, buzzed(P.b, P.b)); music(0.15);
+      mountPhones(); setPhone(P.b, buzzed(P.b, P.b)); music(0);
       hl('大聲說出答案');
       at(1200, () => add('<div class="hw-bub" id="hw-first" style="left:15.43em;top:5.71em">晴天！</div>'));
       at(2200, () => add('<div class="hw-bub" style="left:15.43em;top:8.57em">周杰倫唱的</div>'));
@@ -359,7 +359,7 @@
       music(1);
       hl('答錯扣 50 分');
       at(900, () => add('<p class="hw-ans">（正確答案是〈晴天〉）</p>'));
-      at(1900, () => { snd('buzz'); music(0.15); press(P.m); PL.forEach((p) => setPhone(p, buzzed(P.m, p))); });
+      at(1900, () => { snd('buzz'); music(0); press(P.m); PL.forEach((p) => setPhone(p, buzzed(P.m, p))); });
       at(2700, () => overBub(1, '七里香！', 'hw-wrong', 7.8));
       at(3900, () => {
         snd('wrong'); FX.scratch();
@@ -374,9 +374,9 @@
         setPhone(P.b, st(P.b)); setPhone(P.h, st(P.h)); setPhone(P.m, st(P.m, { locked: true, round: 4 }));
       });
       at(7000, () => note('其他人還能繼續搶'));
-      at(8000, () => { snd('buzz'); music(0.15); press(P.h); setPhone(P.h, buzzed(P.h, P.h)); setPhone(P.b, buzzed(P.h, P.b)); });
+      at(8000, () => { snd('buzz'); music(0); press(P.h); setPhone(P.h, buzzed(P.h, P.h)); setPhone(P.b, buzzed(P.h, P.b)); });
       at(8800, () => overBub(2, '晴天！', 'hw-right', 7.8));
-      at(9900, () => { music(0.6); $('hw-right').classList.add('keep'); setPhone(P.h, rv(P.h, P.h, '晴天', 140, 'title')); setPhone(P.b, rv(P.b, P.h, '晴天', 140, 'title')); });
+      at(9900, () => { music(0); $('hw-right').classList.add('keep'); setPhone(P.h, rv(P.h, P.h, '晴天', 140, 'title')); setPhone(P.b, rv(P.b, P.h, '晴天', 140, 'title')); });
       at(10700, () => { snd('correct'); gain(2, 140, 'hw-right', 7.8); });
     } },
     // 最後 5 秒前只說歌手：±0、出局。下一組搶到的人可以順便說歌手，歌名歌手都對就多拿 50
@@ -385,13 +385,13 @@
       mountPhones(); allPlaying();
       music(1);
       hl('最後 5 秒前只說歌手');
-      at(600, () => { snd('buzz'); music(0.15); press(P.b); PL.forEach((p) => setPhone(p, buzzed(P.b, p))); });
+      at(600, () => { snd('buzz'); music(0); press(P.b); PL.forEach((p) => setPhone(p, buzzed(P.b, p))); });
       at(1000, () => overBub(0, '周杰倫！'));
       at(2000, () => { snd('tick'); music(1); setPhone(P.b, st(P.b, { locked: true, lastResult: { playerId: 'b', type: 'artistEarly', points: 0 } })); setPhone(P.m, st(P.m)); setPhone(P.h, st(P.h)); });
       at(3000, () => hl('下一組可以順便猜歌手'));
-      at(3600, () => { snd('buzz'); music(0.15); press(P.m); setPhone(P.m, buzzed(P.m, P.m)); setPhone(P.h, buzzed(P.m, P.h)); });
+      at(3600, () => { snd('buzz'); music(0); press(P.m); setPhone(P.m, buzzed(P.m, P.m)); setPhone(P.h, buzzed(P.m, P.h)); });
       at(4100, () => overBub(1, '晴天 周杰倫！', 'hw-both'));
-      at(5200, () => { music(0.6); $('hw-both').classList.add('keep'); setPhone(P.m, rv(P.m, P.m, '晴天', 190, 'both')); setPhone(P.h, rv(P.h, P.m, '晴天', 190, 'both')); });
+      at(5200, () => { music(0); $('hw-both').classList.add('keep'); setPhone(P.m, rv(P.m, P.m, '晴天', 190, 'both')); setPhone(P.h, rv(P.h, P.m, '晴天', 190, 'both')); });
       at(6000, () => { snd('correct'); gain(1, 190, 'hw-both'); });
       at(6800, () => note('過早只說歌手 會幫到下一組'));
     } },
@@ -401,11 +401,11 @@
       sc.innerHTML = H(1) + threePhones(11, G, 8);
       mountPhones();
       // 小聲討論的在最左邊、搶到的在最右邊，兩個泡泡才不會疊在一起
-      PL.forEach((p) => setPhone(p, buzzed(P.h, p))); music(0.15);
+      PL.forEach((p) => setPhone(p, buzzed(P.h, p))); music(0);
       hl('別組作答時記得小心討論別被聽到');
       at(1000, () => { overBub(0, '好像是七里香 周杰倫……？', 'hw-blurt', 5.8, G); $('hw-blurt').classList.add('whisper'); });
       at(2400, () => overBub(2, '七里香 周杰倫！', 'hw-copy', 5.8, G));
-      at(3500, () => { music(0.6); $('hw-copy').classList.add('keep'); PL.forEach((p) => setPhone(p, rv(p, P.h, '七里香', 190, 'both'))); });
+      at(3500, () => { music(0); $('hw-copy').classList.add('keep'); PL.forEach((p) => setPhone(p, rv(p, P.h, '七里香', 190, 'both'))); });
       at(4300, () => { snd('correct'); gain(2, 190, 'hw-copy', 5.8, G); });
       at(5400, () => { snd('wrong'); stamp('會幫到別組'); });
     } },
@@ -457,9 +457,9 @@
         aim = () => phoneOf(P.m);
         hl('最後一題 第二名的小明搶到');
       });
-      at(11800, () => { snd('buzz'); music(0.15); press(P.m); PL.forEach((p) => setPhone(p, buzzed(P.m, p, { heat: true, heatScale: 1.5 }))); });
+      at(11800, () => { snd('buzz'); music(0); press(P.m); PL.forEach((p) => setPhone(p, buzzed(P.m, p, { heat: true, heatScale: 1.5 }))); });
       at(12500, () => overBub(1, '晴天 周杰倫！', 'hw-rev', 5.2));
-      at(13600, () => { music(0.6); $('hw-rev').classList.add('keep'); PL.forEach((p) => setPhone(p, rv(p, P.m, '晴天', 285, 'both'))); });
+      at(13600, () => { music(0); $('hw-rev').classList.add('keep'); PL.forEach((p) => setPhone(p, rv(p, P.m, '晴天', 285, 'both'))); });
       at(14200, () => {
         gain(1, 190, 'hw-rev', 5.2);
         hl('白熱化 分數 ×1.5');
@@ -557,7 +557,7 @@
     // 每一段整組（大標＋示範＋說明）在進度列下方到畫面底之間置中、略偏上（上：下＝2：3）；
     // y 是用 Playwright 量出每段所有元素出現過的範圍算的，改了版面要重量
     sc.style.translate = `0 ${SCENES[cur].y || 0}em`;
-    music(0.35);
+    music(0);
     SCENES[cur].run();
     if (cur < SCENES.length - 1) at(SCENES[cur].dur, () => go(cur + 1));
   }
