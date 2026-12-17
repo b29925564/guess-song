@@ -97,16 +97,35 @@
   const allPlaying = () => PL.forEach((p) => setPhone(p, st(p)));
   // 手機上方的說話泡泡（泡泡自己的字級是 1.75em，所以位置要除以 1.75）
   const BUB_GAP = 14.6;
-  const overBub = (i, text, id = '', top = 5.8) => add(`<div class="hw-bub down"${id ? ` id="${id}"` : ''} style="position:absolute;left:${(33.3 + (i - 1) * BUB_GAP) / 1.75}em;top:${top / 1.75}em;translate:-50% 0">${text}</div>`);
+  const overBub = (i, text, id = '', top = 5.8, gap = BUB_GAP) => add(`<div class="hw-bub down"${id ? ` id="${id}"` : ''} style="position:absolute;left:${(33.3 + (i - 1) * gap) / 1.75}em;top:${top / 1.75}em;translate:-50% 0">${text}</div>`);
 
   const yn = (t, ok) => `<span class="hw-chip">${t}<span class="${ok ? 'ok' : 'ng'}">${icon(ok ? 'check' : 'x')}</span></span>`;
   const pts = (v) => (v > 0 ? `<span class="hw-pts g">+${v}</span>` : v < 0 ? `<span class="hw-pts b">${v}</span>` : '<span class="hw-pts z">±0</span>');
   const ROWS = [[1, 1, 150], [1, 0, 100], [0, 1, 0], [0, 0, -50], [null, null, -50]];
   const row = (r, i, dl) => `<li class="hw-row" data-i="${i}" style="--dl:${dl}s"><span class="hw-said">${r[0] === null ? '<span class="hw-chip">超過時間沒說完</span>' : yn('歌名', r[0]) + yn('歌手', r[1])}</span>${pts(r[2])}</li>`;
 
+  // 大標的位置：每一段依下面示範的高度調，大標和示範之間只留一段固定的空隙
+  const H = (top = 0) => `<p class="hw-hl" style="top:${top}em"></p>`;
+  // 公布答案（手機上大字數上去的加分）
+  const rv = (me, winner, title, points, kind) => st(me, { phase: 'reveal', reveal: { title, artist: '周杰倫', artwork: '', winner: by(winner), points, kind } });
+  // 數字從 a 數到 b
+  function countUp(el, a, b, ms, fmtN, done) {
+    const t0 = performance.now();
+    const step = (t) => {
+      if (!el.isConnected) return;
+      const k = Math.min(1, (t - t0) / ms);
+      el.textContent = fmtN(Math.round(a + (b - a) * (1 - Math.pow(1 - k, 3))));
+      if (k < 1) requestAnimationFrame(step); else if (done) done();
+    };
+    requestAnimationFrame(step);
+  }
+  // 加分：在手機右上方彈出大字（字級 2.6em，位置要除以 2.6）
+  const gain = (i, v, top, gap = BUB_GAP) => add(`<span class="hw-gain" style="left:${(33.3 + (i - 1) * gap + 4.6) / 2.6}em;top:${top / 2.6}em">+${v}</span>`);
+  const stamp = (text) => add(`<p class="hw-stamp"><span>${text}</span></p>`);
+
   const SCENES = [
     { label: '搶答', dur: 6800, run() {
-      sc.innerHTML = '<p class="hw-hl"></p><div class="viz hw-viz" aria-hidden="true"><div class="viz-glow"></div><canvas class="viz-bars"></canvas></div>' + threePhones(15, 14, 8.5);
+      sc.innerHTML = H(0) + '<div class="viz hw-viz" aria-hidden="true"><div class="viz-glow"></div><canvas class="viz-bars"></canvas></div>' + threePhones(14.5, 14, 8.5);
       mountPhones(); allPlaying();
       viz = window.makeViz ? window.makeViz(q('.hw-viz')) : null;
       viz && viz.run(true);
@@ -125,7 +144,7 @@
       at(3600, () => hl('最快按的人作答'));
     } },
     { label: '作答', dur: 9000, run() {
-      sc.innerHTML = '<p class="hw-hl"></p>' + phone(P.b, 10.5, 13, 8.5);
+      sc.innerHTML = H(3.4) + phone(P.b, 10.5, 13, 8.5);
       mountPhones(); setPhone(P.b, buzzed(P.b, P.b));
       hl('大聲說出答案');
       at(1200, () => add('<div class="hw-bub" id="hw-first" style="left:15.43em;top:5.71em">晴天！</div>'));
@@ -136,120 +155,113 @@
       at(6600, () => hl('想清楚再說出口'));
     } },
     { label: '搶快', dur: 6600, run() {
-      sc.innerHTML = `<p class="hw-hl"></p><p class="hw-big hw-pop">+100</p><div class="hw-track"><div class="hw-bar"></div><span class="hw-mk">${icon('bell')}</span><div class="hw-ends"><span>音樂開始</span><span>音樂結束</span></div></div>`;
+      sc.innerHTML = H(3.6) + `<p class="hw-big hw-pop">+100</p><div class="hw-track"><div class="hw-bar"></div><span class="hw-mk">${icon('bell')}</span><div class="hw-ends"><span>音樂開始</span><span>音樂結束</span></div></div>`;
       hl('答對歌名 100 分');
       const big = q('.hw-big');
       at(1500, () => { hl('越早搶到加越多'); q('.hw-mk').style.left = '24%'; });
       at(2800, () => q('.hw-track').insertAdjacentHTML('beforeend', '<span class="hw-plus" style="left:24%">+38</span>'));
-      at(3500, () => {
-        let v = 100;
-        const step = () => {
-          if (!big.isConnected) return;
-          v = Math.min(138, v + 3); big.textContent = '+' + v;
-          if (v < 138) requestAnimationFrame(step);
-          else { big.classList.remove('hw-pop', 'bump'); void big.offsetWidth; big.classList.add('bump'); }
-        };
-        step();
-      });
+      at(3500, () => countUp(big, 100, 138, 500, (v) => '+' + v, () => { big.classList.remove('hw-pop', 'bump'); void big.offsetWidth; big.classList.add('bump'); }));
       at(3700, () => add('<p class="hw-cap">搶快加分最多 <em>+50</em></p>'));
     } },
     { label: '計分', dur: 7400, run() {
-      sc.innerHTML = `<p class="hw-hl"></p><ol class="hw-tb">${ROWS.map((r, i) => row(r, i, 0.5 + i * 0.55)).join('')}</ol>`;
+      sc.innerHTML = H(0.6) + `<ol class="hw-tb">${ROWS.map((r, i) => row(r, i, 0.5 + i * 0.55)).join('')}</ol>`;
       hl('最後 5 秒前搶到');
       at(3600, () => { note('說錯或沒說都算 ✕'); note('答對歌名再加搶快分', 0.6); });
     } },
-    { label: '最後 5 秒', dur: 6400, run() {
-      sc.innerHTML = `<p class="hw-hl"></p><ol class="hw-tb">${ROWS.map((r, i) => row(r, i, 0)).join('')}</ol>`;
+    // 其他列變暗 → 歌名✕歌手✓ 那一列金框 → ±0 數到 +50
+    { label: '最後 5 秒', dur: 6800, run() {
+      sc.innerHTML = H(3) + `<ol class="hw-tb" style="top:8em">${ROWS.map((r, i) => row(r, i, 0)).join('')}</ol>`;
       hl('最後 5 秒可以只猜歌手');
       at(1200, () => sc.querySelectorAll('.hw-row').forEach((r) => { if (r.dataset.i !== '2') r.classList.add('dim'); }));
-      at(1700, () => { const r = q('.hw-row[data-i="2"]'); r.classList.add('flip'); r.querySelector('.hw-pts').outerHTML = '<span class="hw-pts a">+50</span>'; });
+      at(2000, () => q('.hw-row[data-i="2"]').classList.add('flip'));
+      at(2800, () => {
+        const n = q('.hw-row[data-i="2"] .hw-pts');
+        n.className = 'hw-pts a';
+        countUp(n, 0, 50, 700, (v) => (v ? '+' + v : '±0'), () => { n.classList.add('bump'); });
+      });
     } },
     { label: '小秘訣', dur: 8400, run() {
       const opt = (said, d, v, color, what, best = '') => `<div class="hw-opt${best}"><div class="hw-bub down" style="--dl:${d}s">${said}</div><div class="hw-res" style="--dl:${d + 0.6}s"><b style="color:var(${color})">${v}</b><span>${what}</span></div></div>`;
-      sc.innerHTML = `<p class="hw-hl"></p><div class="hw-cmp">${opt('七里香？', 0.4, '-50', '--bad', '亂猜歌名')}${opt('……', 1.5, '-50', '--bad', '不說')}${opt('周杰倫！', 2.6, '±0', '--text', '只說歌手', ' best')}</div>`;
-      hl('不小心搶到 又不知道歌名');
+      sc.innerHTML = H(3.8) + `<div class="hw-cmp" style="top:8.6em">${opt('七里香？', 0.4, '-50', '--bad', '亂猜歌名')}${opt('……', 1.5, '-50', '--bad', '不說')}${opt('周杰倫！', 2.6, '±0', '--text', '只說歌手', ' best')}</div>`;
+      hl('不小心搶到 又不知道歌名？');
       at(3400, () => hl('猜歌手才是比較好的策略'));
       // 快結束時，在「只說歌手」正下方補一句提示
       at(5800, () => q('.hw-opt.best').insertAdjacentHTML('beforeend', '<p class="hw-tip">最後 5 秒猜對歌手<br>還有 <em>+50</em> 分</p>'));
     } },
-    { label: '答錯', dur: 10600, run() {
-      sc.innerHTML = '<p class="hw-hl"></p>' + threePhones(12, BUB_GAP, 8);
+    { label: '答錯', dur: 13000, run() {
+      sc.innerHTML = H(0) + threePhones(12.6, BUB_GAP, 8);
       mountPhones(); allPlaying();
       hl('答錯扣 50 分');
-      at(600, () => add('<p class="hw-ans">正確答案是〈晴天〉</p>'));
-      at(1700, () => { press(P.m); PL.forEach((p) => setPhone(p, buzzed(P.m, p))); });
-      at(2500, () => overBub(1, '七里香！', 'hw-wrong', 7.2));
-      at(3700, () => {
+      at(900, () => add('<p class="hw-ans">（正確答案是〈晴天〉）</p>'));
+      at(1900, () => { press(P.m); PL.forEach((p) => setPhone(p, buzzed(P.m, p))); });
+      at(2700, () => overBub(1, '七里香！', 'hw-wrong', 7.8));
+      at(3900, () => {
         $('hw-wrong').classList.add('warn', 'void');
         PL.forEach((p) => setPhone(p, buzzed(P.m, p, { myTurn: false, lastResult: { playerId: 'm', type: 'wrong', points: -50 } })));
       });
-      at(6200, () => {
+      // 小明換成遊戲裡「此題已無搶答機會」的畫面；其他兩組回到可以搶
+      at(6300, () => {
         hl('喪失本題作答機會');
-        sc.querySelectorAll('.hw-bub, .hw-ans').forEach((el) => el.remove());
-        setPhone(P.b, st(P.b)); setPhone(P.h, st(P.h)); setPhone(P.m, st(P.m, { locked: true }));
+        sc.querySelectorAll('.hw-bub').forEach((el) => el.remove());
+        sc.querySelectorAll('.hw-ans').forEach((el) => el.remove());
+        setPhone(P.b, st(P.b)); setPhone(P.h, st(P.h)); setPhone(P.m, st(P.m, { locked: true, round: 4 }));
       });
-      at(7300, () => { press(P.h); setPhone(P.h, buzzed(P.h, P.h)); });
-      at(7600, () => setPhone(P.b, buzzed(P.h, P.b)));
-      at(8300, () => note('其他人還能繼續搶'));
+      at(7000, () => note('其他人還能繼續搶'));
+      at(8000, () => { press(P.h); setPhone(P.h, buzzed(P.h, P.h)); setPhone(P.b, buzzed(P.h, P.b)); });
+      at(8800, () => overBub(2, '晴天！', 'hw-right', 7.8));
+      at(9900, () => { $('hw-right').classList.add('keep'); setPhone(P.h, rv(P.h, P.h, '晴天', 140, 'title')); setPhone(P.b, rv(P.b, P.h, '晴天', 140, 'title')); gain(2, 140, 13.4); });
     } },
-    // 2026-12 使用者要加：最後 5 秒前只說歌手（±0、出局），大家都聽到了，別組可以撿便宜搶歌名
-    { label: '還能搶', dur: 8000, run() {
-      sc.innerHTML = '<p class="hw-hl"></p>' + threePhones(11, BUB_GAP, 8);
+    // 最後 5 秒前只說歌手：±0、出局。下一組搶到的人可以順便說歌手，歌名歌手都對就多拿 50
+    { label: '還能搶', dur: 10000, run() {
+      sc.innerHTML = H(0) + threePhones(11, BUB_GAP, 8);
       mountPhones(); allPlaying();
       hl('最後 5 秒前只說歌手');
       at(600, () => { press(P.b); PL.forEach((p) => setPhone(p, buzzed(P.b, p))); });
       at(1000, () => overBub(0, '周杰倫！'));
       at(2000, () => { setPhone(P.b, st(P.b, { locked: true, lastResult: { playerId: 'b', type: 'artistEarly', points: 0 } })); setPhone(P.m, st(P.m)); setPhone(P.h, st(P.h)); });
-      at(2600, () => hl('別人還能搶歌名'));
-      at(3300, () => { press(P.m); setPhone(P.m, buzzed(P.m, P.m)); setPhone(P.h, buzzed(P.m, P.h)); });
-      at(3700, () => overBub(1, '晴天！', 'hw-steal'));
-      at(4400, () => { $('hw-steal').classList.add('keep'); note('前一組說的答案 大家都聽到了'); });
+      at(3000, () => hl('下一組可以順便猜歌手'));
+      at(3600, () => { press(P.m); setPhone(P.m, buzzed(P.m, P.m)); setPhone(P.h, buzzed(P.m, P.h)); });
+      at(4100, () => overBub(1, '晴天 周杰倫！', 'hw-both'));
+      at(5200, () => { $('hw-both').classList.add('keep'); setPhone(P.m, rv(P.m, P.m, '晴天', 190, 'both')); setPhone(P.h, rv(P.h, P.m, '晴天', 190, 'both')); gain(1, 190, 11.8); });
+      at(6400, () => note('過早只說歌手 會幫到下一組'));
     } },
-    // 別人作答時不要出聲，不然會幫到別組
-    { label: '別出聲', dur: 6400, run() {
-      sc.innerHTML = '<p class="hw-hl"></p>' + threePhones(11, BUB_GAP, 8);
+    // 別人作答時不要出聲：旁邊小聲講的答案，搶到的人照說就拿分
+    { label: '別出聲', dur: 8600, run() {
+      const G = 17;
+      sc.innerHTML = H(0) + threePhones(11, G, 8);
       mountPhones();
       PL.forEach((p) => setPhone(p, buzzed(P.m, p)));
       hl('別人作答時記得閉嘴');
-      at(1000, () => overBub(2, '我知道 是七里香', 'hw-blurt'));
-      at(2000, () => { $('hw-blurt').classList.add('warn'); add(`<span class="hw-voidtag" style="left:${26.8 / 1.75}em;top:${6.2 / 1.75}em">會幫到別組</span>`); });
+      at(1000, () => { overBub(2, '七里香 周杰倫', 'hw-blurt', 5.8, G); $('hw-blurt').classList.add('whisper'); });
+      at(2400, () => overBub(1, '七里香 周杰倫！', 'hw-copy', 5.8, G));
+      at(3500, () => { $('hw-copy').classList.add('keep'); setPhone(P.m, rv(P.m, P.m, '七里香', 190, 'both')); PL.filter((p) => p !== P.m).forEach((p) => setPhone(p, rv(p, P.m, '七里香', 190, 'both'))); gain(1, 190, 11.8, G); });
+      at(4800, () => stamp('會幫到別組'));
     } },
-    { label: '白熱化', dur: 7000, run() {
-      sc.innerHTML = '<div class="hw-heat"><span class="t1">白熱化階段</span><span class="t2">最後一題最高 <em class="hw-300">300</em> 分</span>'
-        + '<div class="hw-heat-rules"><p style="--dl:2.4s">最後一題 有人和第一名差不到 200 分就會出現</p><p style="--dl:3.4s">得分和扣分都 ×1.5 是<b>逆轉的好機會</b></p></div></div>';
-      fire.run(true);
-      // 300：從 100 衝上去，到頂時彈一下、發光
-      const n = q('.hw-300');
-      n.textContent = '100';
-      at(1200, () => {
-        const t0 = performance.now(), D = 900;
-        const step = (t) => {
-          if (!n.isConnected) return;
-          const k = Math.min(1, (t - t0) / D);
-          n.textContent = Math.round(100 + 200 * (1 - Math.pow(1 - k, 3)));
-          if (k < 1) requestAnimationFrame(step); else n.classList.add('hit');
-        };
-        requestAnimationFrame(step);
+    // 用電視上的即時分數列：第一、二名差不到 200 分 → 探照燈照著這兩組 → 白熱化
+    { label: '白熱化', dur: 10500, run() {
+      const rows = [{ ...P.b, s: 820 }, { ...P.m, s: 700 }, { ...P.h, s: 540 }, { id: 'y', n: '小美', c: '#2cdcaf', s: 430 }, { id: 'd', n: '大雄', c: '#fea572', s: 300 }];
+      sc.innerHTML = H(0) + `<div class="hw-lbw"><ol class="scorebar hw-lb">${rows.map((r, i) => `<li class="pcap hw-rise" style="--c:${r.c};--dl:${i * 0.08}s" data-i="${i}"><span class="rank">第 ${i + 1}</span><span class="name">${r.n}</span><span class="score">${r.s}</span></li>`).join('')}</ol><span class="hw-spot-tgt"></span></div>`;
+      hl('最後一題開始前');
+      at(1500, () => {
+        sc.querySelectorAll('.hw-lb li').forEach((li) => li.classList.toggle('hw-off', +li.dataset.i > 1));
+        const a = q('.hw-lb li[data-i="0"]'), b = q('.hw-lb li[data-i="1"]'), t = q('.hw-spot-tgt'), w = q('.hw-lbw').getBoundingClientRect(), e = parseFloat(getComputedStyle(sc).fontSize);
+        const ra = a.getBoundingClientRect(), rb = b.getBoundingClientRect();
+        Object.assign(t.style, { left: (ra.left - w.left) / e + 'em', width: (rb.right - ra.left) / e + 'em', top: (ra.top - w.top) / e + 'em', height: ra.height / e + 'em' });
+        sc.querySelectorAll('.hw-lb li[data-i="0"], .hw-lb li[data-i="1"]').forEach((li) => li.classList.add('hw-lit'));
+        if (window.FinalFX && !document.documentElement.classList.contains('rm')) FinalFX.spot('#f6c453', () => q('.hw-spot-tgt'));
+        hl('第一名和第二名');
       });
-    } },
-    { label: '獲勝', dur: 7000, run() {
-      const rows = [{ ...P.m, s: 320 }, { ...P.b, s: 290 }, { ...P.h, s: 180 }];
-      sc.innerHTML = `<p class="hw-hl"></p><ol class="scorebar hw-sb">${rows.map((r, i) => `<li class="pcap hw-rise" style="--c:${r.c};top:${i * 4.8}em;--dl:${i * 0.08}s" data-n="${r.n}"><span class="rank">第 ${i + 1}</span><span class="name">${r.n}</span><span class="score">${r.s}</span></li>`).join('')}</ol>`;
-      hl('總分最高的人獲勝');
-      at(1600, () => {
-        const s = q('li[data-n="Bella"] .score');
-        let v = 290;
-        const step = () => { if (!s.isConnected) return; v = Math.min(438, v + 4); s.textContent = v; if (v < 438) requestAnimationFrame(step); };
-        step();
-      });
-      at(2400, () => {
-        const o = ['Bella', '小明', '阿華'];
-        sc.querySelectorAll('.hw-sb li').forEach((li) => { const i = o.indexOf(li.dataset.n); li.style.top = i * 4.8 + 'em'; li.querySelector('.rank').textContent = '第 ' + (i + 1); });
-      });
-      at(3300, () => { const li = q('li[data-n="Bella"]'); li.classList.remove('hw-rise'); li.classList.add('win'); });
-      at(4300, () => {
-        add('<button class="btn-primary hw-again" type="button">重播</button>');
-        q('.hw-again').addEventListener('click', () => { go(0); chs.querySelector('.hw-ch').focus(); });
+      at(2600, () => add('<p class="hw-gap">只差 <em>120</em> 分</p>'));
+      at(3600, () => hl('差不到 200 分 還有機會逆轉'));
+      at(5000, () => {
+        window.FinalFX && FinalFX.stop();
+        sc.querySelectorAll('.hw-hl, .hw-gap').forEach((el) => el.remove());
+        q('.hw-lbw').classList.add('up');
+        add('<div class="hw-heat"><span class="t1">白熱化階段</span><span class="t2">最後一題最高 <em class="hw-300">100</em> 分</span>'
+          + '<div class="hw-heat-rules"><p style="--dl:2.2s">第一名和第二名差不到 200 分就會出現</p><p style="--dl:3.2s">得分和扣分都 ×1.5 是<b>逆轉的好機會</b></p></div></div>');
+        fire.run(true);
+        const n = q('.hw-300');
+        at(1100, () => countUp(n, 100, 300, 900, String, () => n.classList.add('hit')));
       });
     } },
   ];
@@ -257,7 +269,7 @@
   chs.innerHTML = SCENES.map((s, i) => `<button class="hw-ch" type="button" data-i="${i}"><span class="hw-ch-l">${s.label}</span><span class="hw-ch-b"></span></button>`).join('');
   chs.addEventListener('click', (e) => { const c = e.target.closest('.hw-ch'); if (c) go(+c.dataset.i); });
 
-  function stop() { setPaused(false); timers.forEach((t) => clearTimeout(t.id)); timers = []; fire.run(false); if (viz) { viz.run(false); viz = null; } }
+  function stop() { setPaused(false); timers.forEach((t) => clearTimeout(t.id)); timers = []; fire.run(false); window.FinalFX && FinalFX.stop(); if (viz) { viz.run(false); viz = null; } }
   function go(i) {
     stop();
     cur = Math.max(0, Math.min(SCENES.length - 1, i));

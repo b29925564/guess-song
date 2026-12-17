@@ -210,16 +210,17 @@ void main(){
     o.gl.viewport(0, 0, w, h); return [w, h];
   }
 
+  let lit = false; // 只開探照燈（遊戲規則動畫用）：不噴彩屑
   let raf = 0, t0 = 0, on = 0, burst = -1, col = GOLD, target = null, crowns = [], running = false;
   function frame(now) {
     const t = (now - t0) / 1000;
-    if (burst >= 0) on = Math.min(1, on + 0.025);
+    if (burst >= 0 || lit) on = Math.min(1, on + 0.025);
     let tg = [0, 0.3];
     const el = target && target();
     if (el) { const r = el.getBoundingClientRect(); const asp = innerWidth / innerHeight; tg = [((r.left + r.width / 2) / innerWidth * 2 - 1) * asp, 1 - (r.top + r.height / 2) / innerHeight * 2]; }
     if (beam) { const g = beam.gl, [w, h] = fit(beam); g.uniform2f(beam.u.uR, w, h); g.uniform1f(beam.u.uT, t); g.uniform1f(beam.u.uOn, on); g.uniform3fv(beam.u.uCol, col); g.uniform2f(beam.u.uTgt, tg[0], tg[1]); g.drawArrays(g.TRIANGLES, 0, 3); }
     for (const o of [cb, cf]) {
-      if (!o) continue;
+      if (!o || lit) continue;
       const g = o.gl, [w, h] = fit(o); g.clearColor(0, 0, 0, 0); g.clear(g.COLOR_BUFFER_BIT | g.DEPTH_BUFFER_BIT);
       if (burst < 0) continue;
       g.uniform1f(o.u.uT, t); g.uniform1f(o.u.uB, burst); g.uniform1f(o.u.uAsp, w / h); g.drawArrays(g.TRIANGLES, 0, N * 6);
@@ -237,6 +238,8 @@ void main(){
       col = hexRGB(color); target = tgt; on = 0; burst = -1; running = true; show(true);
       t0 = performance.now(); raf = requestAnimationFrame(frame);
     },
+    // 只打探照燈照著 tgt()，不噴彩屑
+    spot(color, tgt) { this.start(color, tgt); lit = true; },
     // 冠軍砸下的那一刻：探照燈亮起、禮炮噴出
     champ() { if (running) burst = (performance.now() - t0) / 1000; },
     // 在這些元素裡各畫一頂黃金皇冠；still＝減少動態效果，只畫一張靜止的
@@ -246,7 +249,7 @@ void main(){
     },
     redraw() { if (!running) crowns.forEach((c) => drawCrown(c, 0)); },
     stop() {
-      running = false; cancelAnimationFrame(raf); raf = 0;
+      running = false; lit = false; cancelAnimationFrame(raf); raf = 0;
       crowns.forEach((c) => { const x = c.gl.getExtension('WEBGL_lose_context'); if (x) x.loseContext(); c.cv.remove(); });
       crowns = []; show(false);
     },

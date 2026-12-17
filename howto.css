@@ -125,7 +125,7 @@ html.lg-on .hw-ph.lg { background: transparent; border-color: transparent; box-s
 .hw-tip { margin: -0.6em 0 0; text-align: center; font: 900 1.75em/1.3 var(--display); color: var(--text); white-space: nowrap; animation: hw-cpop 0.45s cubic-bezier(0.2, 1.6, 0.4, 1) both; }
 
 /* 白熱化 */
-.hw-heat { position: absolute; left: 0; right: 0; top: 5.5em; display: flex; flex-direction: column; align-items: center; gap: 0.6em; text-align: center; }
+.hw-heat { position: absolute; left: 0; right: 0; top: 6.5em; display: flex; flex-direction: column; align-items: center; gap: 0.6em; text-align: center; }
 .hw-heat .t1 { font: 900 4.4em/1.15 var(--display); letter-spacing: 0.02em; animation: hw-cpop 0.5s 0.2s cubic-bezier(0.2, 1.6, 0.4, 1) both; }
 .hw-heat .t2 { font: 900 2.6em/1.25 var(--display); animation: hw-cpop 0.5s 1.1s cubic-bezier(0.2, 1.6, 0.4, 1) both; }
 .hw-heat em { display: inline-block; min-width: 2.2ch; font-style: normal; font-variant-numeric: tabular-nums; color: var(--accent); }
@@ -136,7 +136,7 @@ html.lg-on .hw-ph.lg { background: transparent; border-color: transparent; box-s
 .hw-heat-rules { display: flex; flex-direction: column; align-items: center; gap: 0.5em; margin-top: 1.5em; }
 .hw-heat-rules p { margin: 0; font-size: 1.6em; font-weight: 700; color: var(--text); animation: hw-in 0.5s var(--dl) cubic-bezier(0.2, 1.3, 0.4, 1) both; }
 .hw-heat-rules b { color: var(--accent); }
-.hw-ans { position: absolute; left: 0; right: 0; top: 2.1em; margin: 0; text-align: center; font: 900 1.75em/1.3 var(--display); color: var(--muted); animation: hw-in 0.5s cubic-bezier(0.2, 1.3, 0.4, 1) both; }
+.hw-ans { position: absolute; left: 0; right: 0; top: 2.4em; margin: 0; text-align: center; font: 900 1.75em/1.3 var(--display); color: var(--muted); animation: hw-in 0.5s cubic-bezier(0.2, 1.3, 0.4, 1) both; }
 .hw-tip em { font-style: normal; color: var(--accent); }
 
 /* 獲勝：和電視分數列同一種名牌 */
@@ -153,3 +153,30 @@ html.lg-on .hw-ph.lg { background: transparent; border-color: transparent; box-s
 html.rm .howto *, html.rm .howto *::before { animation-duration: 0.01ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; }
 #hw-close { margin-inline-start: -1.25em; }
 .howto.paused .hw-foot { visibility: hidden; }
+
+/* 數字到位時彈一下 */
+.hw-pts.bump { animation: hw-bump 0.5s cubic-bezier(0.2, 1.6, 0.4, 1); }
+/* 旁邊小聲講：虛線泡泡 */
+.hw-bub.whisper, .hw-bub.whisper::after { border-style: dashed; border-color: var(--muted); }
+.hw-bub.whisper { color: var(--muted); }
+/* 印章：整個蓋在畫面上 */
+.hw-stamp { position: absolute; left: 0; right: 0; top: 17.5em; margin: 0; text-align: center; pointer-events: none; z-index: 6; }
+.hw-stamp span { display: inline-block; padding: 0.1em 0.45em; border: 0.09em solid var(--bad); border-radius: 0.18em; color: var(--bad); background: color-mix(in srgb, var(--bg) 55%, transparent);
+  font: 900 4.4em/1.15 var(--display); letter-spacing: 0.06em; rotate: -10deg; box-shadow: inset 0 0 0 0.04em var(--bad);
+  animation: hw-stamp 0.45s cubic-bezier(0.3, 1.4, 0.5, 1) both; }
+@keyframes hw-stamp { 0% { opacity: 0; scale: 2.6; } 60% { opacity: 1; scale: 0.94; } 100% { scale: 1; } }
+/* 白熱化：電視的即時分數列 */
+.hw-lbw { position: absolute; left: 50%; top: 5.5em; translate: -50% 0; transition: top 0.7s cubic-bezier(0.3, 1.2, 0.5, 1), opacity 0.5s, scale 0.7s; }
+.hw-lbw.up { top: 0; opacity: 0.45; scale: 0.8; }
+.howto .hw-lb { display: flex; flex-wrap: nowrap; gap: 0.75em; justify-content: center; }
+.howto .hw-lb li { --pc-w: 0.12em; flex-wrap: nowrap; min-width: 0; min-height: 3em; padding: 0.35em 1em; gap: 0.5em; font-size: 1.2em; transition: opacity 0.5s; white-space: nowrap; }
+.howto .hw-lb .rank { font-size: 0.8em; }
+.howto .hw-lb .name { font-size: 1em; }
+.howto .hw-lb .score { font-size: 1.2em; }
+.howto .hw-lb li.hw-off { opacity: 0.25; }
+.howto .hw-lb li.hw-lit { animation: hw-bump 0.6s cubic-bezier(0.2, 1.6, 0.4, 1); }
+.hw-spot-tgt { position: absolute; pointer-events: none; }
+.hw-gap { position: absolute; left: 0; right: 0; top: 4.2em; margin: 0; text-align: center; font: 900 2.6em/1.2 var(--display); animation: hw-cpop 0.5s cubic-bezier(0.2, 1.6, 0.4, 1) both; }
+.hw-gap em { font-style: normal; color: var(--accent); }
+.hw-gain { position: absolute; z-index: 4; margin: 0; font: 900 2.6em/1 var(--display); color: var(--good); font-variant-numeric: tabular-nums; animation: hw-cpop 0.5s cubic-bezier(0.2, 1.6, 0.4, 1) both;
+  --o: 0.05em; text-shadow: var(--o) 0 0 var(--ink), calc(-1 * var(--o)) 0 0 var(--ink), 0 var(--o) 0 var(--ink), 0 calc(-1 * var(--o)) 0 var(--ink); }
