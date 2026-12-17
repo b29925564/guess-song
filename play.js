@@ -673,6 +673,11 @@
     window.__demo = {
       state(s) { clockOffset = s.serverNow - Date.now(); state = s; render(); },
       press() { buzzBtn.classList.add('pressed'); restart(buzzBtn, 'ring'); setTimeout(() => buzzBtn.classList.remove('pressed'), 400); },
+      // 斷線橫幅（和真的斷線同一個畫面）
+      offline(on) {
+        $('offline').hidden = !on;
+        document.documentElement.style.setProperty('--off-h', on ? `${$('offline').offsetTop + $('offline').offsetHeight}px` : '0px');
+      },
       // 暫停：動畫和倒數停住；繼續時把作答截止時間往後推暫停的長度
       freeze(on, pausedMs = 0) {
         demoFrozen = on;
