@@ -303,6 +303,27 @@
         at(1100, () => countUp(n, 100, 300, 900, String, () => { n.classList.add('hit'); snd('correct'); }));
       });
     } },
+    // 不要跳出瀏覽器、不要切分頁：手機上的頁面一離開就會斷線（玩家手機的「連線中斷」橫幅）→ 請主持人打開「加入遊戲」重新掃 QR Code，分數都還在
+    { label: '別離開', dur: 11500, y: -0.56, foot: 24.8, run() {
+      sc.innerHTML = H(0) + phone(P.b, 10.5, 28.08, 4.8); // 先放中間，對話框出來時再往左讓
+      mountPhones(); setPhone(P.b, st(P.b));
+      hl('不要跳出瀏覽器或切換分頁');
+      const ph = () => phoneOf(P.b), dm = () => { const w = ph() && ph().querySelector('iframe').contentWindow; return w && w.__demo; };
+      // 點 Safari 下方的分頁鍵 → 手機畫面縮小離開
+      at(1500, () => { const r = ph().getBoundingClientRect(); tapAt(r.left + r.width * 0.8, r.bottom - r.height * 0.07); });
+      at(1800, () => ph().classList.add('hw-away'));
+      at(3300, () => { ph().classList.remove('hw-away'); const d = dm(); d && d.offline(true); snd('wrong'); hl('離開一下就會斷線'); add(`<div class="hw-bub warn" id="hw-off" style="left:${39.8 / 1.75}em;top:${5.1 / 1.75}em">連線中斷</div>`); });
+      at(5600, () => {
+        hl('請主持人打開加入遊戲');
+        ph().style.left = '15em';
+        $('hw-off') && $('hw-off').remove();
+        const qr = $('qr') && $('qr').getAttribute('src');
+        add(`<div class="invite sheet hw-inv"><h2>加入遊戲</h2>${qr ? `<img class="invite-qr" src="${qr}" alt="">` : '<span class="invite-qr hw-qr"></span>'}<span class="btn-primary hw-inv-b">關閉</span></div>`);
+        snd('tick');
+      });
+      at(7600, () => { const r = q('.hw-inv .invite-qr').getBoundingClientRect(); tapAt(r.left + r.width / 2, r.top + r.height / 2); });
+      at(8200, () => { const d = dm(); d && d.offline(false); setPhone(P.b, st(P.b)); snd('correct'); note('重新掃 QR Code 就能連回來 分數都還在'); });
+    } },
   ];
 
   chs.innerHTML = SCENES.map((s, i) => `<button class="hw-ch" type="button" data-i="${i}"><span class="hw-ch-l">${s.label}</span><span class="hw-ch-b"></span></button>`).join('');

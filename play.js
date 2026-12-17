@@ -9,6 +9,7 @@
   const idStore = devTab ? {
     get(k, d) { try { const v = sessionStorage.getItem(k); return v === null ? d : v; } catch (e) { return d; } },
     set(k, v) { try { sessionStorage.setItem(k, v); } catch (e) { /* */ } },
+    remove(k) { try { sessionStorage.removeItem(k); } catch (e) { /* */ } },
   } : store;
   let myId = idStore.get(LS_ID, '');
   if (!myId) { myId = 'p' + Math.random().toString(36).slice(2, 10) + Date.now().toString(36); idStore.set(LS_ID, myId); }
@@ -150,7 +151,7 @@
     } else if (msg.t === 'kicked') {
       joined = false;
       everJoined = false;
-      if (!msg.msg) { myName = ''; idStore.set(LS_NAME, ''); $('name').value = ''; }
+      if (!msg.msg) { myName = ''; idStore.remove(LS_NAME); $('name').value = ''; }
       net.stop();
       show('join');
       $('join-error').textContent = msg.msg || '主持人已將你移出這局遊戲。要再加入，請輸入暱稱後按「加入遊戲」。';
@@ -673,6 +674,11 @@
     window.__demo = {
       state(s) { clockOffset = s.serverNow - Date.now(); state = s; render(); },
       press() { buzzBtn.classList.add('pressed'); restart(buzzBtn, 'ring'); setTimeout(() => buzzBtn.classList.remove('pressed'), 400); },
+      // 斷線橫幅（和真的斷線同一個畫面）
+      offline(on) {
+        $('offline').hidden = !on;
+        document.documentElement.style.setProperty('--off-h', on ? `${$('offline').offsetTop + $('offline').offsetHeight}px` : '0px');
+      },
       // 暫停：動畫和倒數停住；繼續時把作答截止時間往後推暫停的長度
       freeze(on, pausedMs = 0) {
         demoFrozen = on;

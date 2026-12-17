@@ -407,7 +407,8 @@ html:not([data-ts="1"]) #stage:has(#paused-overlay:not([hidden])) .stage-head { 
 .final-list li.is-champ { --pc-w: 0.22rem; box-shadow: 0 0 2.4rem color-mix(in srgb, var(--c) 45%, transparent); }
 .final-list li.is-champ .pos { color: var(--text); }
 /* 揭曉動態（host.js 的 FO、final-fx.js） */
-#gameover.fo-run #again-btn { display: none; }      /* 冠軍出來前不出現（玻璃按鈕要 display:none 才不會留下空玻璃） */
+#gameover.fo-run #again-btn { display: none; }
+#gameover .over-head #fo-skip { font-size: 1rem; }      /* 冠軍出來前不出現（玻璃按鈕要 display:none 才不會留下空玻璃） */
 html.fo-on, html.fo-on body { overflow: clip; }
 .final-list li::after { content: ""; position: absolute; inset: 0; border-radius: inherit; border: 2px dashed color-mix(in srgb, var(--muted) 40%, transparent); opacity: 0; pointer-events: none; }
 .final-list li.fo-hold { background: transparent; box-shadow: none; }

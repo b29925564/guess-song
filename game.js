@@ -34,7 +34,7 @@ window.GameEngine = (() => {
   const GENRE_INTRO_MS = 2250;
   const GENRE_INTRO_MIN = 1500;
   // 主持人手機可以下的指令（和大螢幕上的按鈕一樣）
-  const MOD_ACTIONS = new Set(['start', 'settings', 'judge', 'skip', 'end', 'lobby', 'kick', 'pause', 'resume', 'rejudge', 'adjust', 'invite', 'lock']);
+  const MOD_ACTIONS = new Set(['start', 'settings', 'judge', 'skip', 'end', 'lobby', 'kick', 'pause', 'resume', 'rejudge', 'adjust', 'invite', 'lock', 'skipFx']);
   const JUDGE_KINDS = ['title', 'both', 'artist', 'wrong'];
 
   function create({ onHostState, extraHostState, modKey = () => '', onInvite = () => {} }) {
@@ -130,6 +130,8 @@ window.GameEngine = (() => {
         loading: game.phase === 'loading' ? game.loadProgress : null,
         palette: PLAYER_COLORS.map((c, i) => ({ color: c, name: COLOR_NAMES[i] })),
         hasMod: !!game.mod,
+        // 電視結算的揭曉動畫正在播：主持人手機顯示「跳過動畫」；fxSkip 每按一次跳過就加一，電視看到變了就跳到結果
+        finalFx: game.phase === 'gameover' && !!game.finalFx, fxSkip: game.fxSkip || 0,
         reveal: revealing && song ? {
           title: song.title, answer: song.answer, artist: song.artist, artwork: song.artwork,
           winner: game.roundWinner, points: game.roundPoints, kind: game.roundKind,
@@ -444,7 +446,7 @@ window.GameEngine = (() => {
 
     function backToLobby() {
       clearTimer();
-      Object.assign(game, { phase: 'lobby', paused: false, rounds: [], roundIndex: -1, buzz: null, lastResult: null, lastJudge: null, message: '', error: '' });
+      Object.assign(game, { phase: 'lobby', finalFx: false, paused: false, rounds: [], roundIndex: -1, buzz: null, lastResult: null, lastJudge: null, message: '', error: '' });
       for (const [id, p] of game.players) {
         p.score = 0; p.correct = 0;
         if (!p.connected) game.players.delete(id);
@@ -541,6 +543,8 @@ window.GameEngine = (() => {
           if (p) { send(p.conn, { t: 'kicked' }); game.players.delete(payload); broadcast(); }
           break;
         }
+        case 'fx': if (!!payload !== !!game.finalFx) { game.finalFx = !!payload && game.phase === 'gameover'; broadcast(); } break;
+        case 'skipFx': if (game.phase === 'gameover' && game.finalFx) { game.finalFx = false; game.fxSkip = (game.fxSkip || 0) + 1; broadcast(); } break;
         case 'pause': pause(); break;
         case 'resume': resume(); break;
         case 'rejudge': rejudge(payload); break;
