@@ -112,6 +112,7 @@ html.lg-on .hw-ph.lg { background: transparent; border-color: transparent; box-s
 .hw-res b { font: 900 2.6em/1.1 var(--display); font-variant-numeric: tabular-nums; }
 .hw-res span { font-size: 1.1em; font-weight: 700; color: var(--muted); }
 .hw-opt.best .hw-res { border-color: var(--accent); }
+.hw-tip { margin: -1.25em 0 0; font-size: 1.1em; font-weight: 700; color: var(--accent); white-space: nowrap; animation: hw-cpop 0.45s cubic-bezier(0.2, 1.6, 0.4, 1) both; }
 
 /* 白熱化 */
 .hw-heat { position: absolute; left: 0; right: 0; top: 5.5em; display: flex; flex-direction: column; align-items: center; gap: 0.6em; text-align: center; }

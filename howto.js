@@ -165,7 +165,8 @@
       const opt = (said, d, v, color, what, best = '') => `<div class="hw-opt${best}"><div class="hw-bub down" style="--dl:${d}s">${said}</div><div class="hw-res" style="--dl:${d + 0.6}s"><b style="color:var(${color})">${v}</b><span>${what}</span></div></div>`;
       sc.innerHTML = `<p class="hw-hl"></p><div class="hw-cmp">${opt('七里香？', 0.4, '-50', '--bad', '亂猜歌名')}${opt('……', 1.5, '-50', '--bad', '不說')}${opt('周杰倫！', 2.6, '±0', '--text', '只說歌手', ' best')}</div>`;
       hl('不知道歌名就猜歌手');
-      at(4400, () => note('最後 5 秒猜對歌手還有 50 分'));
+      // 快結束時，在「只說歌手」正下方補一句提示
+      at(5600, () => q('.hw-opt.best').insertAdjacentHTML('beforeend', '<p class="hw-tip">最後 5 秒猜對歌手還有 50 分</p>'));
     } },
     { label: '答錯', dur: 7400, run() {
       sc.innerHTML = '<p class="hw-hl"></p>' + threePhones(10.5);
