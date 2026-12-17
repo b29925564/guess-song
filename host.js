@@ -51,6 +51,7 @@
       const old = state;
       state = s;
       render(old);
+      if (window.DevMode && DevMode.on) DevMode.onState(s);
     },
     // 傳給主持人手機的不包含 QR Code 圖片（太大，手機也用不到）
     extraHostState: (forMod) => (forMod ? { joinUrl } : { joinUrl, joinQr, modUrl, modQr, netStatus, netError }),
@@ -58,6 +59,8 @@
     // 主持人手機按「顯示在大螢幕」：打開邀請畫面
     onInvite: () => { if (state && state.phase !== 'loading') openInvite(); },
   });
+  // 開發者模式（網址加 ?dev）：左下角可以加電腦玩家
+  if (window.DevMode && DevMode.on) DevMode.init(engine, { correctIndex: engine.devCorrectIndex });
   // 保留原本 socket.emit('host:xxx') 的寫法
   const socket = { emit: (ev, payload) => engine.host(ev.replace(/^host:/, ''), payload) };
 

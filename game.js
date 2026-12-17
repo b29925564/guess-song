@@ -692,7 +692,10 @@ window.GameEngine = (() => {
       return true;
     }
 
-    return { host, playerMessage, connectionClosed, broadcast, snapshot, restore };
+    // 開發者模式的電腦玩家用：這一題四選一的正確選項
+    const devCorrectIndex = () => { const song = current(); return song && Number.isInteger(song.correctIndex) ? song.correctIndex : -1; };
+
+    return { host, playerMessage, connectionClosed, broadcast, snapshot, restore, devCorrectIndex };
   }
 
   return { create };
