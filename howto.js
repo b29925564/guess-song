@@ -64,7 +64,10 @@
     if (w && w.__demo) w.__demo.press();
   }
   let timers = [], cur = -1, viz = null;
-  const at = (ms, fn) => timers.push(setTimeout(fn, ms));
+  // 計時器記住到期時間，暫停時全部停下、繼續時照剩下的時間重新排
+  let paused = false, pausedAt = 0;
+  const arm = (t) => { t.id = setTimeout(() => { timers = timers.filter((x) => x !== t); t.fn(); }, Math.max(0, t.due - Date.now())); };
+  const at = (ms, fn) => { const t = { fn, due: Date.now() + ms }; timers.push(t); if (!paused) arm(t); };
   const q = (s) => sc.querySelector(s);
   const add = (html) => sc.insertAdjacentHTML('beforeend', html);
   // 說明一律排在畫面下方同一區（.hw-foot），兩行時間距由容器決定
@@ -244,7 +247,7 @@
   chs.innerHTML = SCENES.map((s, i) => `<button class="hw-ch" type="button" data-i="${i}"><span class="hw-ch-l">${s.label}</span><span class="hw-ch-b"></span></button>`).join('');
   chs.addEventListener('click', (e) => { const c = e.target.closest('.hw-ch'); if (c) go(+c.dataset.i); });
 
-  function stop() { timers.forEach(clearTimeout); timers = []; fire.run(false); if (viz) { viz.run(false); viz = null; } }
+  function stop() { setPaused(false); timers.forEach((t) => clearTimeout(t.id)); timers = []; fire.run(false); if (viz) { viz.run(false); viz = null; } }
   function go(i) {
     stop();
     cur = Math.max(0, Math.min(SCENES.length - 1, i));
@@ -260,12 +263,34 @@
     SCENES[cur].run();
     if (cur < SCENES.length - 1) at(SCENES[cur].dur, () => go(cur + 1));
   }
+  const pauseBtn = $('hw-pause');
+  function setPaused(on) {
+    if (on === paused) return;
+    paused = on;
+    const iframes = [...sc.querySelectorAll('iframe')].map((f) => f.contentWindow).filter((w) => w && w.__demo);
+    if (on) {
+      pausedAt = Date.now();
+      timers.forEach((t) => clearTimeout(t.id));
+      iframes.forEach((w) => w.__demo.freeze(true));
+    } else {
+      const d = Date.now() - pausedAt;
+      timers.forEach((t) => { t.due += d; arm(t); });
+      iframes.forEach((w) => w.__demo.freeze(false, d));
+    }
+    how.classList.toggle('paused', on);
+    $('hw-paused').hidden = !on;
+    pauseBtn.setAttribute('aria-pressed', String(on));
+    $('hw-pause-ic').innerHTML = icon(on ? 'play' : 'pause');
+    $('hw-pause-l').textContent = on ? '繼續' : '暫停';
+  }
+  $('hw-pause-ic').innerHTML = icon('pause');
+  pauseBtn.addEventListener('click', () => setPaused(!paused));
   function open() {
     if (document.querySelector('dialog[open]')) return;
     app.hidden = true;
     how.hidden = false;
     go(0);
-    $('hw-close').focus();
+    pauseBtn.focus();
   }
   function close() {
     if (how.hidden) return;
@@ -283,6 +308,8 @@
     if (e.key === 'ArrowRight') { e.preventDefault(); go(cur + 1); }
     else if (e.key === 'ArrowLeft') { e.preventDefault(); go(cur - 1); }
     else if (e.key === 'Escape') { e.preventDefault(); close(); }
+    else if ((e.key === 'p' || e.key === 'P') && !e.ctrlKey && !e.metaKey && !e.altKey) { e.preventDefault(); setPaused(!paused); }
+    else if (e.key === ' ' && !(e.target.closest && e.target.closest('button'))) { e.preventDefault(); setPaused(!paused); }
     else if (e.key === 'Tab') return;
     else if ((e.key === 'Enter' || e.key === ' ') && e.target.closest && e.target.closest('button')) return;
     e.stopImmediatePropagation();

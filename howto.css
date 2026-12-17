@@ -8,6 +8,14 @@
 .howto[hidden] { display: none; }
 .hw-stage { position: absolute; left: 50%; top: 50%; translate: -50% -50%; width: 66.67em; height: 37.5em; font-size: min(1rem, 1.5vw, 2.6vh); line-height: 1.35; }
 .howto .btn-ghost kbd { font-size: 0.8rem; }
+.hw-top > .btn-ghost { flex: none; }
+#hw-pause-ic { display: inline-flex; }
+#hw-pause-ic .ic { width: 1.1em; height: 1.1em; margin: 0; }
+/* 暫停：場景裡的動畫全部停住、變暗，下方顯示「已暫停」（字級＝狀態標題） */
+.howto.paused .hw-sc *, .howto.paused .hw-sc *::before, .howto.paused .hw-sc *::after, .howto.paused .hw-ch-b::after { animation-play-state: paused !important; }
+.howto.paused .hw-sc { opacity: 0.4; transition: opacity 0.3s; }
+.hw-paused { position: absolute; left: 0; right: 0; bottom: 1.5em; margin: 0; text-align: center; font: 900 1.75em/1.3 var(--display); animation: hw-in 0.4s cubic-bezier(0.2, 1.3, 0.4, 1) both; }
+.hw-paused[hidden] { display: none; }
 
 /* 上方：段落進度（可以點）＋關閉 */
 .hw-top { position: absolute; left: 2em; right: 2em; top: 1.5em; display: flex; align-items: center; gap: 2em; }
@@ -139,3 +147,5 @@ html.lg-on .hw-ph.lg { background: transparent; border-color: transparent; box-s
 /* 減少動態效果：動畫直接到最後的樣子，段落照樣往下播 */
 @media (prefers-reduced-motion: reduce) { .howto *, .howto *::before { animation-duration: 0.01ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; } }
 html.rm .howto *, html.rm .howto *::before { animation-duration: 0.01ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; }
+#hw-close { margin-inline-start: -1.25em; }
+.howto.paused .hw-foot { visibility: hidden; }

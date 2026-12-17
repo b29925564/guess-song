@@ -15,6 +15,7 @@
   let prevPhase = '';
   let prevResultKey = '';
   let artistEarlyRound = 0; // 這一題我只對歌手、但還沒到最後 5 秒
+  let demoFrozen = false; // 示範模式：外層動畫暫停時作答倒數也停住
   let miss = null; // 這一題我答錯或時間到：{ round, type, points }，同一題剩下的時間都留著這個畫面
 
   UI.bindAppearance(); // 外觀：跟隨系統、淺色、深色
@@ -607,6 +608,7 @@
   // 口頭回答的作答倒數（搶到的人的「請回答」畫面右上角）
   let cwLast = '';
   function updateAnswerSec() {
+    if (demoFrozen) return;
     const el = $('cw-sec');
     const s = state;
     const on = !!(s && s.myTurn && s.settings.mode === 'judge' && s.answerDeadline && !$('clash').hidden);
@@ -663,7 +665,16 @@
     window.__demo = {
       state(s) { clockOffset = s.serverNow - Date.now(); state = s; render(); },
       press() { buzzBtn.classList.add('pressed'); restart(buzzBtn, 'ring'); setTimeout(() => buzzBtn.classList.remove('pressed'), 400); },
+      // 暫停：動畫和倒數停住；繼續時把作答截止時間往後推暫停的長度
+      freeze(on, pausedMs = 0) {
+        demoFrozen = on;
+        document.documentElement.classList.toggle('demo-frozen', on);
+        if (!on && state && state.answerDeadline) state.answerDeadline += pausedMs;
+      },
     };
+    const fz = document.createElement('style');
+    fz.textContent = '.demo-frozen *, .demo-frozen *::before, .demo-frozen *::after { animation-play-state: paused !important; }';
+    document.head.appendChild(fz);
     return;
   }
 
