@@ -4,9 +4,15 @@
   const LS_ID = 'gsp-id';
   const LS_NAME = 'gsp-name';
 
-  let myId = store.get(LS_ID, '');
-  if (!myId) { myId = 'p' + Math.random().toString(36).slice(2, 10) + Date.now().toString(36); store.set(LS_ID, myId); }
-  let myName = store.get(LS_NAME, '');
+  // 開發者模式（網址加 ?dev）：身分只記在這個分頁，同一台電腦開好幾個分頁就是好幾位玩家
+  const devTab = new URLSearchParams(location.search).has('dev');
+  const idStore = devTab ? {
+    get(k, d) { try { const v = sessionStorage.getItem(k); return v === null ? d : v; } catch (e) { return d; } },
+    set(k, v) { try { sessionStorage.setItem(k, v); } catch (e) { /* */ } },
+  } : store;
+  let myId = idStore.get(LS_ID, '');
+  if (!myId) { myId = 'p' + Math.random().toString(36).slice(2, 10) + Date.now().toString(36); idStore.set(LS_ID, myId); }
+  let myName = idStore.get(LS_NAME, '');
   let joined = false;
   let everJoined = false; // 曾經成功加入過：之後斷線就一直自動重連
   let state = null;
@@ -126,7 +132,7 @@
       if (msg.ok) {
         joined = true;
         everJoined = true;
-        store.set(LS_NAME, myName);
+        idStore.set(LS_NAME, myName);
         store.set('gsp-last-room', room);
         $('join-error').hidden = true;
         show('game');
@@ -144,7 +150,7 @@
     } else if (msg.t === 'kicked') {
       joined = false;
       everJoined = false;
-      if (!msg.msg) { myName = ''; store.remove(LS_NAME); $('name').value = ''; }
+      if (!msg.msg) { myName = ''; idStore.set(LS_NAME, ''); $('name').value = ''; }
       net.stop();
       show('join');
       $('join-error').textContent = msg.msg || '主持人已將你移出這局遊戲。要再加入，請輸入暱稱後按「加入遊戲」。';

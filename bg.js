@@ -527,6 +527,7 @@ void main() {
   }
   function onBackground(el) {
     if (el.closest('dialog, .sheet, .glass, .notice')) return false;
+    if (el.checkVisibility && !el.checkVisibility({ visibilityProperty: true })) return false;  // 藏起來（visibility: hidden）的不畫玻璃
     for (let a = el.parentElement; a && a !== document.body; a = a.parentElement) {
       if (a.classList.contains('glass-pill')) continue;   // 玻璃面板（電視的搶答、公布答案）：裡面的按鈕直接畫在背景上，跟面板一起成玻璃
       const cs = getComputedStyle(a);
