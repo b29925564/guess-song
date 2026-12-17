@@ -1,13 +1,12 @@
 // 遊戲規則：電視大廳「遊戲規則」按鈕打開的玩法動畫，給現場觀眾看懂怎麼玩、怎麼計分（口頭回答模式）
 // - 一段一段自動往下播，上方段落可以點、←／→ 換段、Esc 或「關閉」回大廳
 // - 打開時 #app 整個藏起來，#howto 直接放在背景上，bg.js 才會把手機和搶答鈕畫成液態玻璃
-// - 白熱化那一段用 host.js 的同一支 WebGL 火焰（window.makeHeatFire）
+// - 白熱化那一段只用探照燈（final-fx.js FinalFX.spot），和遊戲裡一致，不放火焰
 (() => {
   const $ = (id) => document.getElementById(id);
   const app = $('app'), how = $('howto'), sc = $('hw-sc'), chs = $('hw-chs'), openBtn = $('howto-btn');
   if (!how || !sc || !openBtn) return;
   const icon = (n) => UI.icon(n);
-  const fire = window.makeHeatFire ? window.makeHeatFire($('howto-fire')) : { run() {} };
 
   // 示範的三組玩家。手機畫面就是玩家手機頁（play.html?demo=1）本身，這裡只餵假的遊戲狀態給它
   const P = { b: { id: 'b', n: 'Bella', c: '#fe98ca' }, m: { id: 'm', n: '小明', c: '#6cc9fd' }, h: { id: 'h', n: '阿華', c: '#bcb2fd' } };
@@ -278,18 +277,17 @@
         const a = q('.hw-rb li[data-i="0"]'), b = q('.hw-rb li[data-i="1"]'), t = q('.hw-spot-tgt'), w = q('.hw-rb').getBoundingClientRect(), e = parseFloat(getComputedStyle(sc).fontSize);
         const ra = a.getBoundingClientRect(), rb = b.getBoundingClientRect();
         Object.assign(t.style, { left: (ra.left - w.left) / e + 'em', width: ra.width / e + 'em', top: (ra.top - w.top) / e + 'em', height: (rb.bottom - ra.top) / e + 'em' });
-        if (window.FinalFX && !document.documentElement.classList.contains('rm')) FinalFX.spot('#f6c453', () => q('.hw-spot-tgt'));
+        if (window.FinalFX && !document.documentElement.classList.contains('rm')) FinalFX.spot('#f6c453', () => q('.hw-heat') || q('.hw-spot-tgt'));
         hl('第一名和第二名');
       });
       at(2600, () => add('<p class="hw-gap">只差 <em>120</em> 分</p>'));
       at(3600, () => hl('差不到 200 分 還有機會逆轉'));
       at(5000, () => {
-        window.FinalFX && FinalFX.stop();
+        // 聚光燈不關，直接轉去照「白熱化階段」（和遊戲裡一樣，出現後就一直亮著）
         sc.querySelectorAll('.hw-hl, .hw-gap').forEach((el) => el.remove());
         q('.hw-rb').classList.add('out');
         add('<div class="hw-heat"><span class="t1">白熱化階段</span><span class="t2">最後一題最高 <em class="hw-300">100</em> 分</span>'
           + '<div class="hw-heat-rules"><p style="--dl:2.2s">第一名和第二名差不到 200 分就會出現</p><p style="--dl:3.2s">得分和扣分都 ×1.5 是<b>逆轉的好機會</b></p></div></div>');
-        fire.run(true);
         const n = q('.hw-300');
         at(1100, () => countUp(n, 100, 300, 900, String, () => n.classList.add('hit')));
       });
@@ -299,7 +297,7 @@
   chs.innerHTML = SCENES.map((s, i) => `<button class="hw-ch" type="button" data-i="${i}"><span class="hw-ch-l">${s.label}</span><span class="hw-ch-b"></span></button>`).join('');
   chs.addEventListener('click', (e) => { const c = e.target.closest('.hw-ch'); if (c) go(+c.dataset.i); });
 
-  function stop() { setPaused(false); timers.forEach((t) => clearTimeout(t.id)); timers = []; fire.run(false); window.FinalFX && FinalFX.stop(); if (viz) { viz.run(false); viz = null; } }
+  function stop() { setPaused(false); timers.forEach((t) => clearTimeout(t.id)); timers = []; window.FinalFX && FinalFX.stop(); if (viz) { viz.run(false); viz = null; } }
   function go(i) {
     stop();
     cur = Math.max(0, Math.min(SCENES.length - 1, i));
