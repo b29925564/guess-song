@@ -114,10 +114,17 @@ html.lg-on .hw-ph.lg { background: transparent; border-color: transparent; box-s
 .hw-opt.best .hw-res { border-color: var(--accent); }
 
 /* 白熱化 */
-.hw-heat { position: absolute; left: 0; right: 0; top: 7.5em; display: flex; flex-direction: column; align-items: center; gap: 0.6em; text-align: center; }
+.hw-heat { position: absolute; left: 0; right: 0; top: 5.5em; display: flex; flex-direction: column; align-items: center; gap: 0.6em; text-align: center; }
 .hw-heat .t1 { font: 900 4.4em/1.15 var(--display); letter-spacing: 0.02em; animation: hw-cpop 0.5s 0.2s cubic-bezier(0.2, 1.6, 0.4, 1) both; }
 .hw-heat .t2 { font: 900 2.6em/1.25 var(--display); animation: hw-cpop 0.5s 1.1s cubic-bezier(0.2, 1.6, 0.4, 1) both; }
-.hw-heat em { font-style: normal; color: var(--accent); }
+.hw-heat em { display: inline-block; min-width: 2.2ch; font-style: normal; font-variant-numeric: tabular-nums; color: var(--accent); }
+.hw-300.hit { animation: hw-300 0.9s cubic-bezier(0.2, 1.6, 0.4, 1); }
+@keyframes hw-300 { 0% { scale: 1; } 25% { scale: 1.45; text-shadow: 0 0 0.4em rgba(255, 190, 80, 0.9), 0 0 1em rgba(255, 110, 40, 0.7); } 100% { scale: 1; text-shadow: 0 0 0.25em rgba(255, 190, 80, 0.45); } }
+.hw-300.hit { text-shadow: 0 0 0.25em rgba(255, 190, 80, 0.45); }
+/* 兩條規則：比一般說明大、用主要文字色，緊跟在大字下面 */
+.hw-heat-rules { display: flex; flex-direction: column; align-items: center; gap: 0.5em; margin-top: 1.5em; }
+.hw-heat-rules p { margin: 0; font-size: 1.3em; font-weight: 700; color: var(--text); animation: hw-in 0.5s var(--dl) cubic-bezier(0.2, 1.3, 0.4, 1) both; }
+.hw-heat-rules b { color: var(--accent); }
 
 /* 獲勝：和電視分數列同一種名牌 */
 .howto .hw-sb { display: block; position: absolute; left: 50%; top: 8em; width: 24em; translate: -50% 0; }

@@ -197,10 +197,22 @@
       at(6900, () => { $('hw-blurt').classList.add('warn'); add(`<span class="hw-voidtag" style="left:${26.8 / 1.75}em;top:${6.2 / 1.75}em">會幫到別組</span>`); });
     } },
     { label: '白熱化', dur: 7000, run() {
-      sc.innerHTML = '<div class="hw-heat"><span class="t1">白熱化階段</span><span class="t2">最後一題最高 <em>300</em> 分</span></div>';
+      sc.innerHTML = '<div class="hw-heat"><span class="t1">白熱化階段</span><span class="t2">最後一題最高 <em class="hw-300">300</em> 分</span>'
+        + '<div class="hw-heat-rules"><p style="--dl:2.4s">最後一題 有人和第一名差不到 200 分就會出現</p><p style="--dl:3.4s">得分和扣分都 ×1.5 是<b>逆轉的好機會</b></p></div></div>';
       fire.run(true);
-      at(2400, () => note('最後一題和第一名差不到 200 分時出現'));
-      at(3600, () => note('得分和扣分都 ×1.5'));
+      // 300：從 100 衝上去，到頂時彈一下、發光
+      const n = q('.hw-300');
+      n.textContent = '100';
+      at(1200, () => {
+        const t0 = performance.now(), D = 900;
+        const step = (t) => {
+          if (!n.isConnected) return;
+          const k = Math.min(1, (t - t0) / D);
+          n.textContent = Math.round(100 + 200 * (1 - Math.pow(1 - k, 3)));
+          if (k < 1) requestAnimationFrame(step); else n.classList.add('hit');
+        };
+        requestAnimationFrame(step);
+      });
     } },
     { label: '獲勝', dur: 7000, run() {
       const rows = [{ ...P.m, s: 320 }, { ...P.b, s: 290 }, { ...P.h, s: 180 }];
