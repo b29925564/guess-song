@@ -183,3 +183,8 @@ html.rm .howto *, html.rm .howto *::before { animation-duration: 0.01ms !importa
 .howto .hw-inv .invite-qr { display: block; width: 11em; height: 11em; box-sizing: border-box; padding: 0.5em; }
 .hw-qr { background: #fff repeating-conic-gradient(#000 0 25%, #fff 0 50%) 0 0 / 1.3em 1.3em content-box !important; }
 .hw-inv-b { pointer-events: none; }
+/* 白熱化逆轉：×1.5 標籤、名牌換位置 */
+.hw-x15 { position: absolute; z-index: 4; margin: 0; font: 900 1.75em/1.3 var(--display); color: var(--accent); white-space: nowrap; animation: hw-cpop 0.45s cubic-bezier(0.2, 1.6, 0.4, 1) both; }
+.howto .hw-rb .lb li { transition: opacity 0.5s, top 0.8s cubic-bezier(0.3, 1.3, 0.5, 1); }
+.howto .hw-rb .lb li.hw-win { z-index: 2; }
+.hw-fade { opacity: 0 !important; transition: opacity 0.4s !important; }

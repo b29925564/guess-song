@@ -279,7 +279,8 @@
       at(5400, () => { snd('wrong'); stamp('會幫到別組'); });
     } },
     // 用公布答案時的「目前排名」：第一、二名差不到 200 分 → 只有這兩組亮著、探照燈照過去，其他人暗下去 → 白熱化
-    { label: '白熱化', dur: 10500, y: -1.52, run() {
+    { label: '白熱化', dur: 22000, y: -1.52, run() {
+      let aim = () => q('.hw-spot-tgt'); // 聚光燈照哪裡：跟著每一幕換
       const rows = [{ ...P.b, s: 820 }, { ...P.m, s: 700 }, { ...P.h, s: 540 }, { id: 'y', n: '小美', c: '#2cdcaf', s: 430 }, { id: 'd', n: '大雄', c: '#fea572', s: 300 }];
       sc.innerHTML = H(0) + `<div class="hw-rb reveal-board"><p class="label">目前排名</p><ol class="lb" style="height:${rows.length * 3.6 - 0.5}em">${rows.map((r, i) => `<li class="pcap hw-in" style="--c:${r.c};--d:${-i * 1.3}s;top:${i * 3.6}em;--dl:${0.2 + i * 0.08}s" data-i="${i}"><span class="rank">${i + 1}</span><span class="name">${r.n}</span><span class="score">${r.s}</span></li>`).join('')}</ol><span class="hw-spot-tgt"></span></div>`;
       hl('最後一題開始前');
@@ -288,7 +289,7 @@
         const a = q('.hw-rb li[data-i="0"]'), b = q('.hw-rb li[data-i="1"]'), t = q('.hw-spot-tgt'), w = q('.hw-rb').getBoundingClientRect(), e = parseFloat(getComputedStyle(sc).fontSize);
         const ra = a.getBoundingClientRect(), rb = b.getBoundingClientRect();
         Object.assign(t.style, { left: (ra.left - w.left) / e + 'em', width: ra.width / e + 'em', top: (ra.top - w.top) / e + 'em', height: (rb.bottom - ra.top) / e + 'em' });
-        if (window.FinalFX && !document.documentElement.classList.contains('rm')) FinalFX.spot('#f6c453', () => q('.hw-heat') || q('.hw-spot-tgt'));
+        if (window.FinalFX && !document.documentElement.classList.contains('rm')) FinalFX.spot('#f6c453', () => aim());
         snd('buzz');
         hl('第一名和第二名');
       });
@@ -298,10 +299,50 @@
         // 聚光燈不關，直接轉去照「白熱化階段」（和遊戲裡一樣，出現後就一直亮著）
         sc.querySelectorAll('.hw-hl, .hw-gap').forEach((el) => el.remove());
         q('.hw-rb').classList.add('out');
+        aim = () => q('.hw-heat');
         add('<div class="hw-heat"><span class="t1">白熱化階段</span><span class="t2">最後一題最高 <em class="hw-300">100</em> 分</span>'
           + '<div class="hw-heat-rules"><p style="--dl:2.2s">第一名和第二名差不到 200 分就會出現</p><p style="--dl:3.2s">得分和扣分都 ×1.5 是<b>逆轉的好機會</b></p></div></div>');
         const n = q('.hw-300');
         at(1100, () => countUp(n, 100, 300, 900, String, () => { n.classList.add('hit'); snd('correct'); }));
+      });
+      // 模擬最後一題：第二名小明搶到、歌名歌手都對，190 × 1.5 ＝ 285，逆轉成第一名
+      at(10500, () => {
+        q('.hw-heat').remove();
+        add(H(0) + threePhones(10.4, BUB_GAP, 8));
+        mountPhones(); allPlaying();
+        aim = () => phoneOf(P.m);
+        hl('最後一題 第二名的小明搶到');
+      });
+      at(11800, () => { snd('buzz'); press(P.m); PL.forEach((p) => setPhone(p, buzzed(P.m, p, { heat: true, heatScale: 1.5 }))); });
+      at(12500, () => overBub(1, '晴天 周杰倫！', 'hw-rev', 5.2));
+      at(13600, () => { $('hw-rev').classList.add('keep'); PL.forEach((p) => setPhone(p, rv(p, P.m, '晴天', 285, 'both'))); });
+      at(14200, () => {
+        gain(1, 190, 'hw-rev', 5.2);
+        hl('白熱化 分數 ×1.5');
+      });
+      at(15000, () => {
+        const g = q('.hw-gain');
+        g.insertAdjacentHTML('afterend', `<span class="hw-x15" style="left:${(33.3 + 4.6) / 1.75}em;top:${6 / 1.75}em">×1.5</span>`);
+        snd('tick');
+        at(600, () => countUp(g, 190, 285, 700, (v) => '+' + v, () => { g.classList.add('bump'); snd('correct'); }));
+      });
+      // 回到「目前排名」：小明 700 → 985，超過 Bella 的 820 換到第一名
+      at(17200, () => {
+        sc.querySelectorAll('.hw-ph, .hw-gain, .hw-x15').forEach((el) => el.classList.add('hw-fade'));
+        at(400, () => sc.querySelectorAll('.hw-ph, .hw-gain, .hw-x15').forEach((el) => el.remove()));
+        const rb = q('.hw-rb'), m = q('.hw-rb li[data-i="1"]');
+        rb.classList.remove('out');
+        aim = () => q('.hw-rb li[data-i="1"]');
+        hl('逆轉成第一名');
+        m.querySelector('.name').insertAdjacentHTML('afterend', '<span class="gain on">+285</span>');
+        at(500, () => countUp(m.querySelector('.score'), 700, 985, 900, String));
+        at(1500, () => {
+          const b = q('.hw-rb li[data-i="0"]');
+          m.style.top = '0em'; b.style.top = '3.6em';
+          m.querySelector('.rank').textContent = '1'; b.querySelector('.rank').textContent = '2';
+          m.classList.add('hw-win');
+          snd('correct');
+        });
       });
     } },
     // 不要跳出瀏覽器、不要切分頁：手機上的頁面一離開就會斷線（玩家手機的「連線中斷」橫幅）→ 請主持人打開「加入遊戲」重新掃 QR Code，分數都還在
