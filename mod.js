@@ -226,6 +226,7 @@
     else if (act === 'resume') cmd('resume');
     else if (act === 'next') cmd('skip');
     else if (act === 'lobby') cmd('lobby');
+    else if (act === 'skipFx') cmd('skipFx');
   });
 
   // ---------- 選單 ----------
@@ -376,7 +377,7 @@
   function renderActions(s) {
     const bar = $('actions');
     const main = $('a-main');
-    const set = (act, label, disabled = false) => { main.dataset.act = act; main.textContent = label; main.disabled = disabled; main.hidden = false; };
+    const set = (act, label, disabled = false, ghost = false) => { main.dataset.act = act; main.textContent = label; main.disabled = disabled; main.hidden = false; main.className = ghost ? 'btn-ghost' : 'btn-primary'; };
     $('a-pause').hidden = true;
     $('a-skip').hidden = true;
     $('a-end').hidden = true;
@@ -384,7 +385,7 @@
     bar.hidden = false;
     if (s.phase === 'lobby') set('start', s.players.length ? '開始遊戲' : '等玩家加入', !s.players.length);
     else if (s.phase === 'loading') bar.hidden = true;
-    else if (s.phase === 'gameover') set('lobby', '再玩一局');
+    else if (s.phase === 'gameover') { if (s.finalFx) set('skipFx', '跳過動畫', false, true); else set('lobby', '再玩一局'); }
     else if (s.paused) {
       set('resume', '繼續遊戲');
       $('a-skip').hidden = false;
