@@ -38,7 +38,7 @@
 @keyframes hw-in { from { opacity: 0; translate: 0 0.4em; } }
 @keyframes hw-out { to { opacity: 0; translate: 0 -0.3em; } }
 .hw-foot { position: absolute; left: 0; right: 0; bottom: 1.5em; display: flex; flex-direction: column; align-items: center; gap: 0.5em; }
-.hw-note { margin: 0; text-align: center; font-size: 1.1em; font-weight: 700; color: var(--muted); animation: hw-in 0.5s var(--dl, 0s) cubic-bezier(0.2, 1.3, 0.4, 1) both; }
+.hw-note { margin: 0; text-align: center; font: 900 1.75em/1.3 var(--display); color: var(--text); animation: hw-in 0.5s var(--dl, 0s) cubic-bezier(0.2, 1.3, 0.4, 1) both; }
 .hw-pop { animation: hw-pop 0.55s cubic-bezier(0.2, 1.5, 0.4, 1) both; }
 @keyframes hw-pop { from { scale: 0; } }
 .hw-rise { animation: hw-rise 0.7s var(--dl, 0s) cubic-bezier(0.2, 1.2, 0.4, 1) both; }
@@ -90,7 +90,7 @@ html.lg-on .hw-ph.lg { background: transparent; border-color: transparent; box-s
 .hw-bar::before { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, var(--accent), rgba(246, 196, 83, 0.08));
   clip-path: polygon(0 0, 100% 85%, 100% 100%, 0 100%); animation: hw-wipe 1s 0.2s ease-out both; }
 @keyframes hw-wipe { from { clip-path: polygon(0 0, 0 85%, 0 100%, 0 100%); } }
-.hw-ends { display: flex; justify-content: space-between; margin-top: 0.5em; font-size: 0.8em; font-weight: 700; color: var(--muted); }
+.hw-ends { display: flex; justify-content: space-between; margin-top: 0.5em; font-size: 1.1em; font-weight: 700; color: var(--muted); }
 .hw-mk { position: absolute; top: -0.6em; left: 0; width: 3.4em; height: 3.4em; margin-left: -1.7em; border-radius: 50%; display: grid; place-items: center;
   background: var(--surface); border: 2px solid var(--text); box-shadow: var(--shadow); transition: left 1.2s cubic-bezier(0.4, 0, 0.2, 1); }
 .hw-mk .ic { width: 1.6em; height: 1.6em; margin: 0; }
@@ -99,12 +99,12 @@ html.lg-on .hw-ph.lg { background: transparent; border-color: transparent; box-s
 .hw-cap em { font-style: normal; color: var(--accent); }
 
 /* 計分對照表 */
-.hw-tb { position: absolute; left: 50%; top: 5.5em; width: 40em; translate: -50% 0; margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 0.75em; }
-.hw-row { display: flex; align-items: center; gap: 1.4em; min-height: 3.25em; padding: 0.25em 1.5em; border-radius: var(--r-card); background: var(--card); border: 2px solid var(--line);
+.hw-tb { position: absolute; left: 50%; top: 5.5em; width: 40em; translate: -50% 0; margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 0.5em; }
+.hw-row { display: flex; align-items: center; gap: 1.4em; min-height: 3em; padding: 0.2em 1.5em; border-radius: var(--r-card); background: var(--card); border: 2px solid var(--line);
   animation: hw-left 0.5s var(--dl, 0s) cubic-bezier(0.2, 1.3, 0.4, 1) both; transition: border-color 0.3s, background-color 0.3s, opacity 0.4s; }
 @keyframes hw-left { from { opacity: 0; translate: -3em 0; } }
 .hw-said { flex: 1; display: flex; gap: 2em; }
-.hw-chip { display: inline-flex; align-items: center; gap: 0.3em; font-size: 1.1em; font-weight: 700; white-space: nowrap; }
+.hw-chip { display: inline-flex; align-items: center; gap: 0.3em; font-size: 1.4em; font-weight: 700; white-space: nowrap; }
 .hw-chip .ic { width: 1.25em; height: 1.25em; margin: 0; }
 .hw-chip .ok { color: var(--good); }
 .hw-chip .ng { color: var(--bad); }
@@ -120,9 +120,9 @@ html.lg-on .hw-ph.lg { background: transparent; border-color: transparent; box-s
 .hw-res { display: flex; flex-direction: column; align-items: center; gap: 0.2em; padding: 0.4em 1.4em; border: 2px solid transparent; border-radius: var(--r-card);
   animation: hw-cpop 0.45s var(--dl) cubic-bezier(0.2, 1.6, 0.4, 1) both; }
 .hw-res b { font: 900 2.6em/1.1 var(--display); font-variant-numeric: tabular-nums; }
-.hw-res span { font-size: 1.1em; font-weight: 700; color: var(--muted); }
+.hw-res span { font-size: 1.4em; font-weight: 700; color: var(--text); }
 .hw-opt.best .hw-res { border-color: var(--accent); }
-.hw-tip { margin: -1.25em 0 0; font-size: 1.1em; font-weight: 700; color: var(--accent); white-space: nowrap; animation: hw-cpop 0.45s cubic-bezier(0.2, 1.6, 0.4, 1) both; }
+.hw-tip { margin: -1.25em 0 0; font-size: 1.4em; font-weight: 700; color: var(--accent); white-space: nowrap; animation: hw-cpop 0.45s cubic-bezier(0.2, 1.6, 0.4, 1) both; }
 
 /* 白熱化 */
 .hw-heat { position: absolute; left: 0; right: 0; top: 5.5em; display: flex; flex-direction: column; align-items: center; gap: 0.6em; text-align: center; }
@@ -134,7 +134,7 @@ html.lg-on .hw-ph.lg { background: transparent; border-color: transparent; box-s
 .hw-300.hit { text-shadow: 0 0 0.25em rgba(255, 190, 80, 0.45); }
 /* 兩條規則：比一般說明大、用主要文字色，緊跟在大字下面 */
 .hw-heat-rules { display: flex; flex-direction: column; align-items: center; gap: 0.5em; margin-top: 1.5em; }
-.hw-heat-rules p { margin: 0; font-size: 1.3em; font-weight: 700; color: var(--text); animation: hw-in 0.5s var(--dl) cubic-bezier(0.2, 1.3, 0.4, 1) both; }
+.hw-heat-rules p { margin: 0; font-size: 1.6em; font-weight: 700; color: var(--text); animation: hw-in 0.5s var(--dl) cubic-bezier(0.2, 1.3, 0.4, 1) both; }
 .hw-heat-rules b { color: var(--accent); }
 
 /* 獲勝：和電視分數列同一種名牌 */

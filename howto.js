@@ -172,7 +172,7 @@
       at(5600, () => q('.hw-opt.best').insertAdjacentHTML('beforeend', '<p class="hw-tip">最後 5 秒猜對歌手還有 50 分</p>'));
     } },
     { label: '答錯', dur: 7400, run() {
-      sc.innerHTML = '<p class="hw-hl"></p>' + threePhones(10.5);
+      sc.innerHTML = '<p class="hw-hl"></p>' + threePhones(9.5);
       mountPhones(); allPlaying();
       hl('答錯扣 50 分');
       at(700, () => { press(P.m); PL.forEach((p) => setPhone(p, buzzed(P.m, p))); });
@@ -184,7 +184,7 @@
     } },
     // 2026-12 使用者要加：最後 5 秒前只說歌手（±0、出局），大家都聽到了，別組可以撿便宜搶歌名
     { label: '還能搶', dur: 8000, run() {
-      sc.innerHTML = '<p class="hw-hl"></p>' + threePhones(11, BUB_GAP);
+      sc.innerHTML = '<p class="hw-hl"></p>' + threePhones(11, BUB_GAP, 8);
       mountPhones(); allPlaying();
       hl('最後 5 秒前只說歌手');
       at(600, () => { press(P.b); PL.forEach((p) => setPhone(p, buzzed(P.b, p))); });
@@ -197,7 +197,7 @@
     } },
     // 別人作答時不要出聲，不然會幫到別組
     { label: '別出聲', dur: 6400, run() {
-      sc.innerHTML = '<p class="hw-hl"></p>' + threePhones(11, BUB_GAP);
+      sc.innerHTML = '<p class="hw-hl"></p>' + threePhones(11, BUB_GAP, 8);
       mountPhones();
       PL.forEach((p) => setPhone(p, buzzed(P.m, p)));
       hl('別人作答時記得閉嘴');
