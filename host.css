@@ -309,6 +309,15 @@ html.rm .heat-board.dim .hb-lb li.lit { animation: none; }
 .pause-actions .pm-end { color: var(--bad); }
 /* 暫停時藏起分數列，不跟置中的「已暫停」擠在一起 */
 #stage:has(#paused-overlay:not([hidden])) .scorebar { visibility: hidden; }
+/* 文字放大（125% 以上）時上面的控制列會長高、換行，跟暫停選單疊在一起：暫停時一起藏起來（選單裡都有同樣的動作） */
+html:not([data-ts="1"]) #stage:has(#paused-overlay:not([hidden])) .stage-head { visibility: hidden; }
+/* 選單放不下一欄時（畫面矮或文字放大）改排兩欄，整個選單仍在一個畫面內、不被切掉 */
+.paused-overlay { container-type: size; }
+@container (max-height: 27rem) {
+  .pause-menu { width: min(100%, 34rem); gap: 0.4rem; }
+  .pause-menu h2 { margin-bottom: 0; }
+  .pause-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; }
+}
 
 /* 搶答 */
 .buzz-overlay {

@@ -274,7 +274,7 @@ html.lg-on .buzz.lg .buzz-face { background: transparent; border: 0; transform: 
 
 /* ---------- 搶答結果（不用文字也看得懂）----------
    搶到：自己的顏色填滿＋聚光燈＋集中線，「請回答」三個字大小錯落砸下來
-   沒搶到：搶到的人的顏色壓暗，黑黃封鎖線（上下橫線＋中間大叉）彈出，接著「Sh.....」
+   沒搶到：搶到的人的顏色壓暗，黑黃封鎖線（上下橫線＋中間大叉）彈出，接著三個「Sh.....」右左右飄進來
    舞台是 9:17 的直式比例，所有大小用舞台寬度（cqw）算，任何螢幕排起來都一樣；整層 overflow 裁掉，不會捲動
    舞台放在安全區內（避開瀏海、圓角、主畫面指示條），字全部留在舞台裡，不會被切到 */
 .vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
@@ -423,13 +423,17 @@ html.lg-on .buzz.lg .buzz-face { background: transparent; border: 0; transform: 
 .cl-tape { position: absolute; left: 50%; top: var(--y); width: max(var(--l, 170cqw), 140vw); height: 21cqw; translate: -50% -50%; rotate: var(--r);
   background: repeating-linear-gradient(-45deg, #ffd21f 0 14px, #111 14px 28px); box-shadow: 0 3px 0 rgba(0,0,0,.35); }
 .cl-tape[data-o="l"] { --c: inset(0 100% 0 0); } .cl-tape[data-o="r"] { --c: inset(0 0 0 100%); }
-.cl-sh { position: absolute; left: 50%; top: 36%; translate: -50% -50%; rotate: 4deg; margin: 0; white-space: nowrap; font: 900 30cqw/1 var(--display); letter-spacing: .02em; color: #d4d6da; z-index: 1;
+.cl-sh { position: absolute; left: 50%; top: 36%; translate: -50% -50%; rotate: 4deg; margin: 0; white-space: nowrap; font: 900 23cqw/1 var(--display); letter-spacing: .02em; color: #d4d6da; z-index: 1;
   text-shadow: 4px 0 0 var(--ink), 3.7px 1.5px 0 var(--ink), 2.8px 2.8px 0 var(--ink), 1.5px 3.7px 0 var(--ink), 0 4px 0 var(--ink), -1.5px 3.7px 0 var(--ink), -2.8px 2.8px 0 var(--ink), -3.7px 1.5px 0 var(--ink),
     -4px 0 0 var(--ink), -3.7px -1.5px 0 var(--ink), -2.8px -2.8px 0 var(--ink), -1.5px -3.7px 0 var(--ink), 0 -4px 0 var(--ink), 1.5px -3.7px 0 var(--ink), 2.8px -2.8px 0 var(--ink), 3.7px -1.5px 0 var(--ink),
     .07em .07em 0 #4a4f57, calc(.07em + 4px) calc(.07em + 4px) 0 var(--ink); }
 .cl-sh span { display: inline-block; }
 .cl-sh span:nth-child(1) { translate: 0 .02em; } .cl-sh span:nth-child(2) { translate: 0 .07em; } .cl-sh span:nth-child(3) { translate: 0 .14em; }
 .cl-sh span:nth-child(4) { translate: 0 .23em; } .cl-sh span:nth-child(5) { translate: 0 .34em; }
+/* 三個 Sh：右、左、右（--dx＝從哪一側飄進來） */
+.cl-sh.s1 { left: 68%; top: 21%; font-size: 23cqw; rotate: -6deg; --dx: 1; --t0: .7s; }
+.cl-sh.s2 { left: 34%; top: 52%; font-size: 26cqw; rotate: 5deg; --dx: -1; --t0: .95s; }
+.cl-sh.s3 { left: 66%; top: 80%; font-size: 21cqw; rotate: -3deg; --dx: 1; --t0: 1.2s; }
 
 /* 動畫：.go 加上去才播（每次換人搶到重播一次） */
 .clash.go .clash-flood { animation: cl-flood .7s cubic-bezier(.2,.7,.2,1) both; }
@@ -451,11 +455,13 @@ html.lg-on .buzz.lg .buzz-face { background: transparent; border: 0; transform: 
 @keyframes cl-pull { from { clip-path: var(--c); } to { clip-path: inset(0); } }
 .clash.lose.go .clash-stage { animation: cl-thud .3s .42s linear both; }
 @keyframes cl-thud { 0%,100% { transform: none; } 30% { transform: translateY(5px); } 60% { transform: translateY(-2px); } }
-.clash.go .cl-sh { animation: cl-sh 1.2s .75s ease-out both; }
-@keyframes cl-sh { from { opacity: 0; letter-spacing: -.2em; } }
-.clash.go .cl-sh span { animation: cl-drip .6s 1.05s ease-in both; }
-.clash.go .cl-sh span:nth-child(2) { animation-delay: 1.2s; } .clash.go .cl-sh span:nth-child(3) { animation-delay: 1.35s; }
-.clash.go .cl-sh span:nth-child(4) { animation-delay: 1.5s; } .clash.go .cl-sh span:nth-child(5) { animation-delay: 1.65s; }
+/* 從自己那一側飄進來，停下後輕輕來回飄，像群眾在噓 */
+.clash.go .cl-sh { animation: cl-sh 1.5s var(--t0) cubic-bezier(.2,.7,.3,1) both, cl-sh-float 3.2s calc(var(--t0) + 1.5s) ease-in-out infinite alternate; }
+@keyframes cl-sh { from { opacity: 0; transform: translateX(calc(var(--dx) * 34cqw)); letter-spacing: -.15em; } to { opacity: 1; transform: translateX(0); } }
+@keyframes cl-sh-float { from { transform: translateX(0); } to { transform: translateX(calc(var(--dx) * -5cqw)) translateY(-1.5cqw); } }
+.clash.go .cl-sh span { animation: cl-drip .6s calc(var(--t0) + .4s) ease-in both; }
+.clash.go .cl-sh span:nth-child(2) { animation-delay: calc(var(--t0) + .55s); } .clash.go .cl-sh span:nth-child(3) { animation-delay: calc(var(--t0) + .7s); }
+.clash.go .cl-sh span:nth-child(4) { animation-delay: calc(var(--t0) + .85s); } .clash.go .cl-sh span:nth-child(5) { animation-delay: calc(var(--t0) + 1s); }
 @keyframes cl-drip { from { opacity: 0; translate: 0 -.2em; } }
 .clash.miss.go .ms-x { animation: ms-slam .4s .1s cubic-bezier(.2,1.5,.4,1) both; }
 @keyframes ms-slam { 0% { opacity: 0; scale: 2.6; rotate: -25deg; } 50% { opacity: 1; } 100% { scale: 1; rotate: 0deg; } }
