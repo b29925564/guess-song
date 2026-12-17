@@ -652,6 +652,20 @@
   }
   setInterval(updateChoiceSec, 200);
 
+  // 示範模式（電視「遊戲規則」動畫裡的手機）：不連線、不出聲、不震動、不寫入設定，畫面由外層頁面餵假的遊戲狀態
+  if (params.get('demo') === '1') {
+    document.documentElement.dataset.theme = 'dark';
+    soundOn = false; hapticsOn = false;
+    store.set = () => {};
+    joined = true;
+    show('game');
+    window.__demo = {
+      state(s) { clockOffset = s.serverNow - Date.now(); state = s; render(); },
+      press() { buzzBtn.classList.add('pressed'); restart(buzzBtn, 'ring'); setTimeout(() => buzzBtn.classList.remove('pressed'), 400); },
+    };
+    return;
+  }
+
   // 開啟頁面：有房間代碼和暱稱就自動加入（重新整理也能回到遊戲）
   show('join');
   if (room && myName && params.get('room')) connect();

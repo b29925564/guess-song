@@ -41,65 +41,22 @@
 .hw-ph { position: absolute; width: var(--w); height: calc(var(--w) * 1.68); border-radius: calc(var(--w) * 0.13);
   background: var(--glass-strong); border: 1px solid var(--glass-edge); box-shadow: inset 0 1px 0 var(--glass-hi), var(--shadow); }
 html.lg-on .hw-ph.lg { background: transparent; border-color: transparent; box-shadow: none; }
-.hw-scr { position: absolute; inset: calc(var(--w) * 0.035); border-radius: calc(var(--w) * 0.1); overflow: hidden; overflow: clip; font-size: calc(var(--w) / 24.5);
-  display: flex; flex-direction: column; align-items: center; justify-content: center; container-type: inline-size; }
-.hw-ph .pcap { --pc-w: 0.12em; position: absolute; top: 1.6em; left: 50%; translate: -50% 0; z-index: 3; font-size: 1.3em; padding: 0.35em 0.9em; white-space: nowrap; }
+.hw-scr { position: absolute; inset: calc(var(--w) * 0.035); border-radius: calc(var(--w) * 0.1); overflow: hidden; overflow: clip; contain: paint; clip-path: inset(0 round calc(var(--w) * 0.1)); background: var(--bg); }
+.hw-if { position: absolute; left: 0; top: 0; width: 393px; border: 0; transform-origin: 0 0; pointer-events: none; opacity: 0; transition: opacity 0.3s; }
+.hw-if.ready { opacity: 1; }
 
 /* 音浪：電視播放中同一套（host.js mkViz，模擬的動畫）；停下來柱子自己落下再淡出 */
 .howto .hw-viz { position: absolute; left: 50%; top: 5.5em; width: 36em; height: 7em; translate: -50% 0; transition: opacity 0.4s 0.5s; }
 .hw-viz.stop { opacity: 0; }
-.hw-who { --pc-w: 0.12em; position: absolute; left: 50%; top: 2.75em; translate: -50% 0; font-size: 2.6em; padding: 0.2em 0.9em; white-space: nowrap; }
 
-/* 搶答鈕（玩家手機 .buzz）：有 WebGL 時是玻璃圓、外圈玩家色 */
-.hw-ph .buzz { position: relative; display: block; width: 19em; aspect-ratio: 1; border-radius: 50%; background: color-mix(in srgb, var(--c) 50%, #000); }
-.hw-bf { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.15em; width: 100%; height: 100%; border-radius: 50%;
-  background: var(--c); color: var(--on-color); font-size: 2.6em; font-weight: 700; letter-spacing: 0.08em; line-height: 1.2; }
-.hw-bf .ic { width: 1.6em; height: 1.6em; margin: 0; }
-html.lg-on .hw-ph .buzz.lg { background: transparent; }
-html.lg-on .hw-ph .buzz.lg .hw-bf { background: transparent; color: var(--text); text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5); }
-.hw-wave { position: absolute; inset: 0; border-radius: 50%; border: 0.3em solid var(--c); opacity: 0; pointer-events: none; }
-.buzz.hw-ring .hw-wave { animation: hw-wave 0.8s ease-out; }
-.buzz.hw-ring .hw-wave + .hw-wave { animation-delay: 0.15s; }
-.buzz.hw-ring .ic { animation: hw-swing 0.7s cubic-bezier(0.3, 0.7, 0.4, 1); transform-origin: 50% 100%; }
-@keyframes hw-wave { 0% { opacity: 0.9; transform: scale(1); } 100% { opacity: 0; transform: scale(1.35); } }
-@keyframes hw-swing { 15% { transform: scale(1.08, 0.82); } 40% { transform: scale(0.96, 1.06); } 65% { transform: scale(1.02, 0.98); } }
-
-/* 沒搶到／不能再搶：封鎖線 */
-.hw-tape { position: absolute; inset: 0; pointer-events: none; }
-.hw-tape::before { content: ""; position: absolute; inset: 0; background: rgba(0, 0, 0, 0.42); animation: hw-fade 0.4s both; }
-.hw-tape i { position: absolute; left: 50%; top: var(--y); width: 170%; height: 4em; translate: -50% -50%; rotate: var(--r);
-  background: repeating-linear-gradient(-45deg, #ffd21f 0 0.9em, #111 0.9em 1.8em); box-shadow: 0 0.2em 0 rgba(0, 0, 0, 0.35);
-  animation: hw-pull 0.32s var(--d) cubic-bezier(0.2, 1.2, 0.4, 1) both; }
-@keyframes hw-pull { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
-@keyframes hw-fade { from { opacity: 0; } }
+/* 電視的搶答畫面（遊戲的 .buzz-overlay）縮成音浪那一格 */
+.howto .hw-bo { inset: auto; left: 50%; top: 4.75em; translate: -50% 0; padding: 0.5em 2em; white-space: nowrap; }
+.howto .hw-bo .buzz-name { font-size: 4.4em; }
 
 /* 示範手指點一下 */
 .hw-tap { position: absolute; z-index: 5; width: 2.4em; height: 2.4em; margin: -1.2em 0 0 -1.2em; border-radius: 50%; pointer-events: none;
   background: rgba(255, 255, 255, 0.55); border: 0.18em solid #fff; box-shadow: 0 0.2em 0.8em rgba(0, 0, 0, 0.4); animation: hw-tap 0.9s ease-out both; }
 @keyframes hw-tap { 0% { opacity: 0; scale: 1.8; } 25% { opacity: 1; scale: 0.85; } 40% { scale: 1; } 100% { opacity: 0; scale: 1.6; } }
-
-/* 請回答（玩家手機搶到的畫面）、錯誤 */
-.hw-flood { position: absolute; left: 50%; top: 56%; width: 160%; aspect-ratio: 1; translate: -50% -50%; border-radius: 50%;
-  background: radial-gradient(circle, color-mix(in srgb, var(--c) 55%, #000) 0 30%, color-mix(in srgb, var(--c) 22%, #000) 100%);
-  animation: hw-flood 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
-@keyframes hw-flood { from { scale: 0; } }
-.hw-shout { position: absolute; inset: 0; margin: 0; font: 900 0/1 var(--display); color: #fff; }
-.hw-shout span { position: absolute; left: var(--x); top: var(--y); font-size: var(--s); rotate: var(--r); translate: -50% -50%; line-height: 1;
-  animation: hw-cpop 0.45s var(--d) cubic-bezier(0.2, 1.6, 0.4, 1) both; --o: 0.06em;
-  text-shadow: var(--o) 0 0 var(--ink), calc(-1 * var(--o)) 0 0 var(--ink), 0 var(--o) 0 var(--ink), 0 calc(-1 * var(--o)) 0 var(--ink),
-    0.05em 0.05em 0 var(--ink), -0.05em 0.05em 0 var(--ink), 0.05em -0.05em 0 var(--ink), -0.05em -0.05em 0 var(--ink), 0.1em 0.09em 0 var(--cc, var(--c)); }
-.hw-miss { position: absolute; inset: 0; }
-.hw-miss .hw-flood { width: 260%; background: radial-gradient(circle, #5a1119 0 32%, #22070b 100%); }
-.hw-miss .hw-shout span { --cc: #ff5c6c; }
-.hw-x { position: absolute; left: 50%; top: 30%; width: 88cqw; height: 88cqw; translate: -50% -50%; animation: hw-slam 0.4s 0.1s cubic-bezier(0.2, 1.5, 0.4, 1) both; }
-.hw-x svg { display: block; width: 100%; height: 100%; overflow: visible; }
-@keyframes hw-slam { 0% { opacity: 0; scale: 2.6; rotate: -25deg; } 50% { opacity: 1; } 100% { scale: 1; rotate: 0deg; } }
-.hw-mpts { position: absolute; left: 50%; top: 88%; translate: -50% -50%; rotate: -4deg; margin: 0; font: 900 24cqw/1 var(--display); color: #ff9696; --o: 0.05em;
-  text-shadow: var(--o) 0 0 var(--ink), calc(-1 * var(--o)) 0 0 var(--ink), 0 var(--o) 0 var(--ink), 0 calc(-1 * var(--o)) 0 var(--ink), 0.08em 0.08em 0 #5a1119;
-  animation: hw-drop 0.55s 1.1s cubic-bezier(0.3, 1.5, 0.5, 1) both; }
-@keyframes hw-drop { 0% { opacity: 0; translate: -50% -140%; rotate: -18deg; } 60% { opacity: 1; } 100% { translate: -50% -50%; rotate: -4deg; } }
-.hw-shake { animation: hw-shake 0.4s 0.42s linear both; }
-@keyframes hw-shake { 15% { transform: translate(-0.3em, 0.2em) rotate(-1deg); } 35% { transform: translate(0.3em, -0.15em); } 55% { transform: translate(-0.2em, -0.1em); } 75% { transform: translate(0.15em, 0.1em); } }
 
 /* 說話的泡泡：不透明底，尾巴蓋住邊框接縫 */
 .hw-bub { position: absolute; padding: 0.45em 0.95em; border-radius: 0.75em; background: var(--surface); border: 2px solid var(--line); white-space: nowrap;
@@ -163,11 +120,11 @@ html.lg-on .hw-ph .buzz.lg .hw-bf { background: transparent; color: var(--text);
 .hw-heat em { font-style: normal; color: var(--accent); }
 
 /* 獲勝：和電視分數列同一種名牌 */
-.hw-sb { position: absolute; left: 50%; top: 6em; width: 24em; translate: -50% 0; margin: 0; padding: 0; list-style: none; }
-.hw-sb li { --pc-w: 0.12em; position: absolute; left: 0; right: 0; display: flex; align-items: center; gap: 0.5em; min-height: 3.6em; padding: 0.35em 1.1em; transition: top 0.8s cubic-bezier(0.3, 1.3, 0.5, 1); }
-.hw-sb .r { width: 3em; font-size: 1em; color: var(--muted); }
-.hw-sb .n { flex: 1; font-size: 1.3em; }
-.hw-sb .s { font-size: 1.6em; font-variant-numeric: tabular-nums; }
+.howto .hw-sb { display: block; position: absolute; left: 50%; top: 6em; width: 24em; translate: -50% 0; }
+.howto .hw-sb li { --pc-w: 0.12em; position: absolute; left: 0; right: 0; min-height: 3.6em; flex-wrap: nowrap; gap: 0.5em; padding: 0.35em 1.1em; transition: top 0.8s cubic-bezier(0.3, 1.3, 0.5, 1); }
+.howto .hw-sb .rank { width: 3em; font-size: 1em; }
+.howto .hw-sb .name { flex: 1; font-size: 1.3em; }
+.howto .hw-sb .score { font-size: 1.6em; font-variant-numeric: tabular-nums; }
 .hw-sb li.win { animation: hw-bump 0.6s cubic-bezier(0.2, 1.6, 0.4, 1); }
 .hw-again { position: absolute; left: 50%; top: 22.5em; translate: -50% 0; animation: hw-pop 0.5s cubic-bezier(0.2, 1.5, 0.4, 1) both; }
 
