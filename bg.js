@@ -208,7 +208,7 @@ void main() {
     vec3 sc = vec3(1.0, 0.97, 0.92);
     col = c + sc * spec * (1.0 + 0.6 * K.z) * mix(1.0, 0.7, uLight) * (star ? 1.6 : 1.0);   // 星星的亮邊亮一點（和樣本一樣）
     if (uLight > 0.5) col = mix(col, col * 0.75, rim * 0.5 * max(-facing, 0.0));  // 淺色時背光那側描一點暗邊
-    if (picked) {
+    if (picked || gold) {   // 彩繪玻璃（主要按鈕）也有同一圈流光金邊
       // 選中的曲風：一圈金邊（約 4 個 CSS 像素，只在最外緣，不在字的後面），兩道光沿著金邊慢慢繞
       float band = 1.0 - smoothstep(3.2 * uPx, 4.6 * uPx, depth);
       vec2 q = p / R.zw;
