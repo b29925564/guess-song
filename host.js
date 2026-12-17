@@ -801,6 +801,7 @@
     }
     return { connect, run };
   };
+  window.gameSfx = (n) => { ensureCtx(); if (sfx[n]) sfx[n](); }; // 遊戲規則動畫用同一套音效、同一個音效音量
   window.makeViz = (box) => mkViz(box, false); // 遊戲規則動畫（howto.js）用同一套音浪，模擬的動畫
   const Viz = mkViz($('viz'), true);
   const LoadViz = mkViz($('loading-viz'), false);

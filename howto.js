@@ -68,6 +68,8 @@
   const arm = (t) => { t.id = setTimeout(() => { timers = timers.filter((x) => x !== t); t.fn(); }, Math.max(0, t.due - Date.now())); };
   const at = (ms, fn) => { const t = { fn, due: Date.now() + ms }; timers.push(t); if (!paused) arm(t); };
   const q = (s) => sc.querySelector(s);
+  // 音效：遊戲裡同一套（host.js gameSfx：buzz 搶答、correct 答對／加分、wrong 答錯／印章、tick 小提示），跟著偏好設定的音效音量；暫停時計時器停住，不會出聲
+  const snd = (n) => { if (window.gameSfx) window.gameSfx(n); };
   const add = (html) => sc.insertAdjacentHTML('beforeend', html);
   // 說明一律排在畫面下方同一區（.hw-foot），兩行時間距由容器決定
   const note = (text, dl = 0) => {
@@ -161,7 +163,7 @@
       viz = window.makeViz ? window.makeViz(q('.hw-viz')) : null;
       viz && viz.run(true);
       hl('聽到歌就按搶答');
-      at(2500, () => press(P.b));
+      at(2500, () => { press(P.b); snd('buzz'); });
       // 電視上的搶答畫面：和遊戲裡同一塊（.buzz-overlay 玩家色流光玻璃）
       at(2650, () => {
         viz && viz.run(false); q('.hw-viz').classList.add('stop');
@@ -182,7 +184,7 @@
       at(2200, () => add('<div class="hw-bub" style="left:15.43em;top:8.57em">周杰倫唱的</div>'));
       at(3400, () => hl('第一個說出口的答案作數'));
       at(4300, () => add('<div class="hw-bub" id="hw-redo" style="left:15.43em;top:11.43em">啊不對 是七里香</div>'));
-      at(5300, () => { $('hw-redo').classList.add('void'); $('hw-first').classList.add('keep'); stamp('改口不算', 'left:44.5em;top:18.2em;right:auto', 'sm'); });
+      at(5300, () => { $('hw-redo').classList.add('void'); snd('wrong'); $('hw-first').classList.add('keep'); stamp('改口不算', 'left:44.5em;top:18.2em;right:auto', 'sm'); });
       at(6600, () => hl('想清楚再說出口'));
     } },
     { label: '搶快', dur: 6600, y: -3.22, run() {
@@ -190,13 +192,14 @@
       hl('答對歌名 100 分');
       const big = q('.hw-big');
       at(1500, () => { hl('越早搶到加越多'); q('.hw-mk').style.left = '24%'; });
-      at(2800, () => q('.hw-track').insertAdjacentHTML('beforeend', '<span class="hw-plus" style="left:24%">+38</span>'));
-      at(3500, () => countUp(big, 100, 138, 500, (v) => '+' + v, () => { big.classList.remove('hw-pop', 'bump'); void big.offsetWidth; big.classList.add('bump'); }));
+      at(2800, () => { snd('tick'); q('.hw-track').insertAdjacentHTML('beforeend', '<span class="hw-plus" style="left:24%">+38</span>'); });
+      at(3500, () => countUp(big, 100, 138, 500, (v) => '+' + v, () => { big.classList.remove('hw-pop', 'bump'); void big.offsetWidth; big.classList.add('bump'); snd('correct'); }));
       at(3700, () => add('<p class="hw-cap">搶快加分最多 <em>+50</em></p>'));
     } },
     { label: '計分', dur: 7400, y: -1.74, foot: 24.0, run() {
       sc.innerHTML = H(0.7) + `<ol class="hw-tb">${ROWS.map((r, i) => row(r, i, 0.5 + i * 0.55)).join('')}</ol>`;
       hl('前 25 秒內搶到');
+      ROWS.forEach((r, i) => at(500 + i * 550, () => snd('tick')));
       at(3600, () => { note('說錯或沒說都算 ✕'); note('答對歌名再加搶快分', 0.6); });
     } },
     // 其他列變暗 → 歌名✕歌手✓ 那一列金框 → ±0 數到 +50
@@ -204,19 +207,21 @@
       sc.innerHTML = H(3.2) + `<ol class="hw-tb" style="top:8em">${ROWS.map((r, i) => row(r, i, 0)).join('')}</ol>`;
       hl('最後 5 秒可以只猜歌手');
       at(1200, () => sc.querySelectorAll('.hw-row').forEach((r) => { if (r.dataset.i !== '2') r.classList.add('dim'); }));
-      at(2000, () => q('.hw-row[data-i="2"]').classList.add('flip'));
+      at(2000, () => { snd('tick'); q('.hw-row[data-i="2"]').classList.add('flip'); });
       at(2800, () => {
         const n = q('.hw-row[data-i="2"] .hw-pts');
         n.className = 'hw-pts a';
-        countUp(n, 0, 50, 700, (v) => (v ? '+' + v : '±0'), () => { n.classList.add('bump'); });
+        countUp(n, 0, 50, 700, (v) => (v ? '+' + v : '±0'), () => { n.classList.add('bump'); snd('correct'); });
       });
     } },
     { label: '小秘訣', dur: 8400, y: -2.4, run() {
       const opt = (said, d, v, color, what, best = '') => `<div class="hw-opt${best}"><div class="hw-bub down" style="--dl:${d}s">${said}</div><div class="hw-res" style="--dl:${d + 0.6}s"><b style="color:var(${color})">${v}</b><span>${what}</span></div></div>`;
       sc.innerHTML = H(3.8) + `<div class="hw-cmp" style="top:8.6em">${opt('七里香？', 0.4, '-50', '--bad', '亂猜歌名')}${opt('……', 1.5, '-50', '--bad', '不說')}${opt('周杰倫！', 2.6, '±0', '--text', '只說歌手', ' best')}</div>`;
       hl('不小心搶到 又不知道歌名？');
+      at(1000, () => snd('wrong')); at(2100, () => snd('wrong')); at(3200, () => snd('tick'));
       at(3400, () => hl('猜歌手才是比較好的策略'));
       // 快結束時，在「只說歌手」正下方補一句提示
+      at(5800, () => snd('correct'));
       at(5800, () => q('.hw-opt.best').insertAdjacentHTML('beforeend', '<p class="hw-tip">最後 5 秒猜對歌手<br>還有 <em>+50</em> 分</p>'));
     } },
     { label: '答錯', dur: 13000, y: -1.36, foot: 27.7, run() {
@@ -224,9 +229,10 @@
       mountPhones(); allPlaying();
       hl('答錯扣 50 分');
       at(900, () => add('<p class="hw-ans">（正確答案是〈晴天〉）</p>'));
-      at(1900, () => { press(P.m); PL.forEach((p) => setPhone(p, buzzed(P.m, p))); });
+      at(1900, () => { snd('buzz'); press(P.m); PL.forEach((p) => setPhone(p, buzzed(P.m, p))); });
       at(2700, () => overBub(1, '七里香！', 'hw-wrong', 7.8));
       at(3900, () => {
+        snd('wrong');
         $('hw-wrong').classList.add('warn', 'void');
         PL.forEach((p) => setPhone(p, buzzed(P.m, p, { myTurn: false, lastResult: { playerId: 'm', type: 'wrong', points: -50 } })));
       });
@@ -238,24 +244,24 @@
         setPhone(P.b, st(P.b)); setPhone(P.h, st(P.h)); setPhone(P.m, st(P.m, { locked: true, round: 4 }));
       });
       at(7000, () => note('其他人還能繼續搶'));
-      at(8000, () => { press(P.h); setPhone(P.h, buzzed(P.h, P.h)); setPhone(P.b, buzzed(P.h, P.b)); });
+      at(8000, () => { snd('buzz'); press(P.h); setPhone(P.h, buzzed(P.h, P.h)); setPhone(P.b, buzzed(P.h, P.b)); });
       at(8800, () => overBub(2, '晴天！', 'hw-right', 7.8));
       at(9900, () => { $('hw-right').classList.add('keep'); setPhone(P.h, rv(P.h, P.h, '晴天', 140, 'title')); setPhone(P.b, rv(P.b, P.h, '晴天', 140, 'title')); });
-      at(10700, () => gain(2, 140, 'hw-right', 7.8));
+      at(10700, () => { snd('correct'); gain(2, 140, 'hw-right', 7.8); });
     } },
     // 最後 5 秒前只說歌手：±0、出局。下一組搶到的人可以順便說歌手，歌名歌手都對就多拿 50
     { label: '還能搶', dur: 10000, y: -1.68, foot: 26.1, run() {
       sc.innerHTML = H(1) + threePhones(11, BUB_GAP, 8);
       mountPhones(); allPlaying();
       hl('最後 5 秒前只說歌手');
-      at(600, () => { press(P.b); PL.forEach((p) => setPhone(p, buzzed(P.b, p))); });
+      at(600, () => { snd('buzz'); press(P.b); PL.forEach((p) => setPhone(p, buzzed(P.b, p))); });
       at(1000, () => overBub(0, '周杰倫！'));
-      at(2000, () => { setPhone(P.b, st(P.b, { locked: true, lastResult: { playerId: 'b', type: 'artistEarly', points: 0 } })); setPhone(P.m, st(P.m)); setPhone(P.h, st(P.h)); });
+      at(2000, () => { snd('tick'); setPhone(P.b, st(P.b, { locked: true, lastResult: { playerId: 'b', type: 'artistEarly', points: 0 } })); setPhone(P.m, st(P.m)); setPhone(P.h, st(P.h)); });
       at(3000, () => hl('下一組可以順便猜歌手'));
-      at(3600, () => { press(P.m); setPhone(P.m, buzzed(P.m, P.m)); setPhone(P.h, buzzed(P.m, P.h)); });
+      at(3600, () => { snd('buzz'); press(P.m); setPhone(P.m, buzzed(P.m, P.m)); setPhone(P.h, buzzed(P.m, P.h)); });
       at(4100, () => overBub(1, '晴天 周杰倫！', 'hw-both'));
       at(5200, () => { $('hw-both').classList.add('keep'); setPhone(P.m, rv(P.m, P.m, '晴天', 190, 'both')); setPhone(P.h, rv(P.h, P.m, '晴天', 190, 'both')); });
-      at(6000, () => gain(1, 190, 'hw-both'));
+      at(6000, () => { snd('correct'); gain(1, 190, 'hw-both'); });
       at(6800, () => note('過早只說歌手 會幫到下一組'));
     } },
     // 別人作答時不要出聲：旁邊小聲講的答案，搶到的人照說就拿分
@@ -268,8 +274,8 @@
       at(1000, () => { overBub(2, '七里香 周杰倫', 'hw-blurt', 5.8, G); $('hw-blurt').classList.add('whisper'); });
       at(2400, () => overBub(1, '七里香 周杰倫！', 'hw-copy', 5.8, G));
       at(3500, () => { $('hw-copy').classList.add('keep'); setPhone(P.m, rv(P.m, P.m, '七里香', 190, 'both')); PL.filter((p) => p !== P.m).forEach((p) => setPhone(p, rv(p, P.m, '七里香', 190, 'both'))); });
-      at(4300, () => gain(1, 190, 'hw-copy', 5.8, G));
-      at(5400, () => stamp('會幫到別組'));
+      at(4300, () => { snd('correct'); gain(1, 190, 'hw-copy', 5.8, G); });
+      at(5400, () => { snd('wrong'); stamp('會幫到別組'); });
     } },
     // 用公布答案時的「目前排名」：第一、二名差不到 200 分 → 只有這兩組亮著、探照燈照過去，其他人暗下去 → 白熱化
     { label: '白熱化', dur: 10500, y: -1.52, run() {
@@ -282,6 +288,7 @@
         const ra = a.getBoundingClientRect(), rb = b.getBoundingClientRect();
         Object.assign(t.style, { left: (ra.left - w.left) / e + 'em', width: ra.width / e + 'em', top: (ra.top - w.top) / e + 'em', height: (rb.bottom - ra.top) / e + 'em' });
         if (window.FinalFX && !document.documentElement.classList.contains('rm')) FinalFX.spot('#f6c453', () => q('.hw-heat') || q('.hw-spot-tgt'));
+        snd('buzz');
         hl('第一名和第二名');
       });
       at(2600, () => add('<p class="hw-gap">只差 <em>120</em> 分</p>'));
@@ -293,7 +300,7 @@
         add('<div class="hw-heat"><span class="t1">白熱化階段</span><span class="t2">最後一題最高 <em class="hw-300">100</em> 分</span>'
           + '<div class="hw-heat-rules"><p style="--dl:2.2s">第一名和第二名差不到 200 分就會出現</p><p style="--dl:3.2s">得分和扣分都 ×1.5 是<b>逆轉的好機會</b></p></div></div>');
         const n = q('.hw-300');
-        at(1100, () => countUp(n, 100, 300, 900, String, () => n.classList.add('hit')));
+        at(1100, () => countUp(n, 100, 300, 900, String, () => { n.classList.add('hit'); snd('correct'); }));
       });
     } },
   ];
