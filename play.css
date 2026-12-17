@@ -11,7 +11,7 @@ body { --c: var(--accent); user-select: none; -webkit-user-select: none; touch-a
 
 /* 加入 */
 #join { justify-content: center; }
-.join-box { width: 100%; max-width: 24rem; margin: 0 auto; display: flex; flex-direction: column; gap: 1.2rem; }
+.join-box { width: min(100% - 3rem, 22rem); margin: 0 auto; display: flex; flex-direction: column; gap: 1.2rem; }
 #join-form { display: flex; flex-direction: column; gap: 0.75rem; }
 .field { display: flex; flex-direction: column; gap: 0.4rem; }
 #name {
@@ -84,6 +84,8 @@ html.rm dialog.sb[open], html.rm dialog.sb[open]::backdrop { animation: none; }
 /* 標題組：名牌（別人答對）、標題、加分大字，組內間距 8 */
 .wait-head { display: flex; flex-direction: column; align-items: center; gap: 0.5rem; }
 .wait-head > p { margin: 0; }
+/* 別人答對：名牌放在「回答正確」左邊，排一行 */
+.wait-head.row { flex-direction: row; flex-wrap: wrap; justify-content: center; gap: 0.5rem 0.6rem; }
 .wait-who { font-size: 1.1rem; padding: 0.5rem 1rem; max-width: 100%; overflow-wrap: anywhere; }
 .wait-pts { font-family: var(--display); font-weight: 900; font-size: 3.25rem; line-height: 1; color: var(--good); font-variant-numeric: tabular-nums; display: inline-block; }
 .wait-pts.pop { animation: pts-pop 0.45s cubic-bezier(0.3, 1.6, 0.5, 1); }
@@ -99,10 +101,11 @@ html.rm dialog.sb[open], html.rm dialog.sb[open]::backdrop { animation: none; }
 @keyframes rv-rise { from { opacity: 0; transform: translateY(0.75rem); } }
 /* 暫停：液態玻璃圓（bg.js 的 .glass-pill）裡一個慢慢呼吸的暫停圖示 */
 .wait.pz, .wait.ld { gap: 1.5rem; }
+.wait.pz .wait-title { font-size: 2.25rem; }
 .wait.ld .wait-sub { margin-top: -0.6rem; font-size: 1.1rem; }   /* 進度圈下面的曲風名 */
-.pause-disc { width: 7.5rem; height: 7.5rem; border-radius: 50%; display: grid; place-items: center; color: var(--text); background: var(--card); }
+.pause-disc { width: 10rem; height: 10rem; border-radius: 50%; display: grid; place-items: center; color: var(--text); background: var(--card); }
 html.lg-on .pause-disc.lg { background: transparent; }
-.pause-disc .ic { width: 2.75rem; height: 2.75rem; animation: pz-breathe 2.4s ease-in-out infinite; }
+.pause-disc .ic { width: 4rem; height: 4rem; animation: pz-breathe 2.4s ease-in-out infinite; }
 @keyframes pz-breathe { 50% { opacity: 0.45; } }
 @media (prefers-reduced-motion: reduce) { .wait-pts.pop, .wait.rv > *, .pause-disc .ic { animation: none; } }
 html.rm .wait-pts.pop, html.rm .wait.rv > *, html.rm .pause-disc .ic { animation: none; }
@@ -395,7 +398,7 @@ html.lg-on .buzz.lg .buzz-face { background: transparent; border: 0; transform: 
 .cl-tape { position: absolute; left: 50%; top: var(--y); width: max(var(--l, 170cqw), 140vw); height: 21cqw; translate: -50% -50%; rotate: var(--r);
   background: repeating-linear-gradient(-45deg, #ffd21f 0 14px, #111 14px 28px); box-shadow: 0 3px 0 rgba(0,0,0,.35); }
 .cl-tape[data-o="l"] { --c: inset(0 100% 0 0); } .cl-tape[data-o="r"] { --c: inset(0 0 0 100%); }
-.cl-sh { position: absolute; left: 50%; top: 36%; translate: -50% -50%; rotate: 4deg; margin: 0; white-space: nowrap; font: 900 22cqw/1 var(--display); letter-spacing: .02em; color: #d4d6da; z-index: 1;
+.cl-sh { position: absolute; left: 50%; top: 36%; translate: -50% -50%; rotate: 4deg; margin: 0; white-space: nowrap; font: 900 30cqw/1 var(--display); letter-spacing: .02em; color: #d4d6da; z-index: 1;
   text-shadow: 4px 0 0 var(--ink), 3.7px 1.5px 0 var(--ink), 2.8px 2.8px 0 var(--ink), 1.5px 3.7px 0 var(--ink), 0 4px 0 var(--ink), -1.5px 3.7px 0 var(--ink), -2.8px 2.8px 0 var(--ink), -3.7px 1.5px 0 var(--ink),
     -4px 0 0 var(--ink), -3.7px -1.5px 0 var(--ink), -2.8px -2.8px 0 var(--ink), -1.5px -3.7px 0 var(--ink), 0 -4px 0 var(--ink), 1.5px -3.7px 0 var(--ink), 2.8px -2.8px 0 var(--ink), 3.7px -1.5px 0 var(--ink),
     .07em .07em 0 #4a4f57, calc(.07em + 4px) calc(.07em + 4px) 0 var(--ink); }
@@ -489,7 +492,7 @@ html.rm .clash *, html.rm .clash { animation: none !important; }
 .fn-ming { --s: 28cqw; --x: 83%; --y: 58%; --r: 10deg; }
 .fn-conf { position: absolute; inset: 0; }
 .fn-conf i { position: absolute; top: -6%; left: var(--x); width: 2.6cqw; height: 4.6cqw; background: var(--k); border-radius: 1px; opacity: 0; }
-.fn-who { position: absolute; left: 4%; right: 4%; bottom: 5%; display: flex; flex-direction: column; align-items: center; gap: 0.5rem; }
+.fn-who { position: absolute; left: 4%; right: 4%; bottom: 9%; display: flex; flex-direction: column; align-items: center; gap: 0.5rem; }
 .fn-name { max-width: 100%; margin: 0; padding: 0.5rem 1rem; font-size: 1.3rem; line-height: 1.25; text-align: center; }
 .fn-name span { display: block; overflow-wrap: anywhere; }
 .fn-score { margin: 0; font: 900 1.75rem/1.2 var(--display); color: var(--text); font-variant-numeric: tabular-nums; white-space: nowrap; }
