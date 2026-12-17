@@ -379,12 +379,12 @@
       at(9900, () => { music(0); $('hw-right').classList.add('keep'); setPhone(P.h, rv(P.h, P.h, '晴天', 140, 'title')); setPhone(P.b, rv(P.b, P.h, '晴天', 140, 'title')); });
       at(10700, () => { snd('correct'); gain(2, 140, 'hw-right', 7.8); });
     } },
-    // 最後 5 秒前只說歌手：±0、出局。下一組搶到的人可以順便說歌手，歌名歌手都對就多拿 50
+    // 前 25 秒內只說歌手：±0、出局。下一組搶到的人可以順便說歌手，歌名歌手都對就多拿 50
     { label: '還能搶', dur: 10000, y: -1.68, foot: 26.1, run() {
       sc.innerHTML = H(1) + threePhones(11, BUB_GAP, 8);
       mountPhones(); allPlaying();
       music(1);
-      hl('最後 5 秒前只說歌手');
+      hl('前 25 秒只說歌手');
       at(600, () => { snd('buzz'); music(0); press(P.b); PL.forEach((p) => setPhone(p, buzzed(P.b, p))); });
       at(1000, () => overBub(0, '周杰倫！'));
       at(2000, () => { snd('tick'); music(1); setPhone(P.b, st(P.b, { locked: true, lastResult: { playerId: 'b', type: 'artistEarly', points: 0 } })); setPhone(P.m, st(P.m)); setPhone(P.h, st(P.h)); });
