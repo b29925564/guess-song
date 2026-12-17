@@ -298,7 +298,12 @@ html.rm .heat-board.dim .hb-lb li.lit { animation: none; }
 
 .paused-overlay {
   position: fixed; inset: 0; z-index: var(--z-overlay); display: grid; place-items: center;
-  background: var(--scrim); padding: max(1rem, env(safe-area-inset-top)) max(1.5rem, env(safe-area-inset-right)) max(1rem, env(safe-area-inset-bottom)) max(1.5rem, env(safe-area-inset-left));
+  background: var(--scrim-menu); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+  padding: max(1rem, env(safe-area-inset-top)) max(1.5rem, env(safe-area-inset-right)) max(1rem, env(safe-area-inset-bottom)) max(1.5rem, env(safe-area-inset-left));
+}
+/* 降低透明度、增加對比：不模糊，改成幾乎不透明的底 */
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  .paused-overlay { -webkit-backdrop-filter: none; backdrop-filter: none; background: color-mix(in srgb, var(--bg) 94%, transparent); }
 }
 /* 像遊戲選單：大字「已暫停」置中，下面一排同寬的選項；按鍵標示靠右 */
 .pause-menu { display: flex; flex-direction: column; align-items: stretch; gap: 0.6rem; width: min(100%, 19rem); color: var(--text); }
