@@ -403,14 +403,26 @@
   function fitBars() {
     const used = document.querySelector('.bar').offsetHeight + ($('actions').hidden ? 0 : $('actions').offsetHeight);
     document.body.classList.toggle('big-text', used > innerHeight * 0.35);
+    fitLobby();
   }
   addEventListener('resize', fitBars);
+  // 大廳要一頁放得下、不被「開始遊戲」蓋住：放不下就一級一級收（mod.css 的 lb-tight → lb-tighter），
+  // 字非常大還是放不下才讓大廳內容自己捲（lb-scroll）
+  const LB_LEVELS = ['lb-tight', 'lb-tighter', 'lb-scroll'];
+  function fitLobby() {
+    const v = $('v-lobby'), cl = document.body.classList;
+    LB_LEVELS.forEach((c) => cl.remove(c));
+    if (!v.classList.contains('active') || cl.contains('big-text')) return;
+    const over = () => v.scrollHeight > v.clientHeight + 1;
+    for (const c of LB_LEVELS) { if (!over()) break; cl.add(c); }
+  }
+  if (document.fonts) document.fonts.ready.then(fitBars);
 
   function render() {
     const s = state;
     if (!s) return;
     $('offline').hidden = true;
-    if (s.phase === 'lobby') { show('v-lobby'); renderLobby(s); }
+    if (s.phase === 'lobby') { show('v-lobby'); renderLobby(s); fitLobby(); }
     else if (s.phase === 'loading') {
       show('v-loading');
       const L = s.loading;
@@ -468,7 +480,7 @@
     new MutationObserver(f).observe(el, { childList: true, subtree: true });
     f();
   };
-  ['scores', 'o-list', 'players'].forEach((id) => moreFade($(id)));
+  ['scores', 'o-list', 'players', 'v-lobby'].forEach((id) => moreFade($(id)));
 
   // ---------- 開始 ----------
   if (!room || !key) {
