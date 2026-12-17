@@ -151,7 +151,7 @@
         };
         step();
       });
-      at(3700, () => note('搶快加分最多 50'));
+      at(3700, () => add('<p class="hw-cap">搶快加分最多 <em>+50</em></p>'));
     } },
     { label: '計分', dur: 7400, run() {
       sc.innerHTML = `<p class="hw-hl"></p><ol class="hw-tb">${ROWS.map((r, i) => row(r, i, 0.5 + i * 0.55)).join('')}</ol>`;

@@ -95,6 +95,8 @@ html.lg-on .hw-ph.lg { background: transparent; border-color: transparent; box-s
   background: var(--surface); border: 2px solid var(--text); box-shadow: var(--shadow); transition: left 1.2s cubic-bezier(0.4, 0, 0.2, 1); }
 .hw-mk .ic { width: 1.6em; height: 1.6em; margin: 0; }
 .hw-plus { position: absolute; top: -1.5em; margin: 0; translate: -50% 0; font: 900 2.6em/1 var(--display); color: var(--accent); animation: hw-cpop 0.45s cubic-bezier(0.2, 1.6, 0.4, 1) both; }
+.hw-cap { position: absolute; left: 0; right: 0; top: 10em; margin: 0; text-align: center; font: 900 2.6em/1.2 var(--display); animation: hw-cpop 0.5s cubic-bezier(0.2, 1.6, 0.4, 1) both; }
+.hw-cap em { font-style: normal; color: var(--accent); }
 
 /* 計分對照表 */
 .hw-tb { position: absolute; left: 50%; top: 5.5em; width: 40em; translate: -50% 0; margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 0.75em; }
