@@ -15,23 +15,23 @@ window.Songs = (() => {
     classic: { name: '華語經典', desc: '鄧麗君、張學友、王菲…', color: '#f4a261',
       artists: ['鄧麗君', '張學友', '劉德華', '王菲', '張雨生', '齊秦', '李宗盛', '周華健',
         '任賢齊', '梁靜茹', '伍佰', '張信哲', '莫文蔚', '劉若英', '陶喆', '梁詠琪'] },
-    taigi: { name: '台語歌', desc: '江蕙、伍佰、茄子蛋…', color: '#e9c46a',
+    taigi: { name: '台語金曲', desc: '江蕙、伍佰、茄子蛋…', color: '#e9c46a',
       artists: ['江蕙', '伍佰', '茄子蛋', '蕭煌奇', '黃乙玲', '陳雷', '施文彬', '蔡秋鳳', '陳盈潔', '葉啟田', '詹雅雯', '洪榮宏'] },
-    kpop: { name: 'K-POP', desc: 'BTS、BLACKPINK、TWICE…', color: '#ff7eb6',
+    kpop: { name: 'K-Music', desc: 'BTS、BLACKPINK、TWICE…', color: '#ff7eb6',
       artists: ['BTS', 'BLACKPINK', 'TWICE', 'NewJeans', 'IVE', 'aespa', 'SEVENTEEN', 'Stray Kids',
         'LE SSERAFIM', 'BIGBANG', 'IU', 'Red Velvet', 'EXO', 'ITZY'] },
-    jpop: { name: '日語流行', desc: 'YOASOBI、米津玄師、Ado…', color: '#9b8cff',
+    jpop: { name: 'J-Music', desc: 'YOASOBI、米津玄師、Ado…', color: '#9b8cff',
       artists: ['YOASOBI', '米津玄師', 'Official髭男dism', 'King Gnu', 'Ado', 'あいみょん',
         'Mrs. GREEN APPLE', 'LiSA', 'back number', '優里', 'Aimer', 'RADWIMPS'] },
-    western: { name: '西洋流行', desc: 'Taylor Swift、Bruno Mars…', color: '#4cc9f0',
+    western: { name: '英文歌曲', desc: 'Taylor Swift、Bruno Mars…', color: '#4cc9f0',
       artists: ['Taylor Swift', 'Ed Sheeran', 'Bruno Mars', 'Ariana Grande', 'Billie Eilish', 'The Weeknd',
         'Dua Lipa', 'Justin Bieber', 'Maroon 5', 'Lady Gaga', 'Olivia Rodrigo', 'Harry Styles', 'Adele', 'Katy Perry'] },
-    rock: { name: '搖滾樂團', desc: 'Coldplay、Queen、Linkin Park…', color: '#52b788',
+    rock: { name: '團體歌曲', desc: 'Coldplay、Queen、Linkin Park…', color: '#52b788',
       artists: ['Coldplay', 'Queen', 'Linkin Park', 'Imagine Dragons', 'OneRepublic', 'Green Day',
         'Bon Jovi', 'The Beatles', 'Oasis', 'Nirvana', "Guns N' Roses", 'The Killers'] },
-    mix: { name: '大混戰', desc: '所有曲風隨機混合', color: '#ffffff', artists: null },
+    mix: { name: '大亂鬥', desc: '所有曲風隨機混合', color: '#ffffff', artists: null },
   };
-  // 大混戰混合一般流行曲風（聖誕歌曲另外選）
+  // 大亂鬥混合一般流行曲風（聖誕歌曲另外選）
   const BUILTIN_IDS = Object.keys(GENRES).filter((id) => id !== 'mix' && id !== 'xmas');
   const AUDIO_EXT = /\.(mp3|m4a|aac|ogg|oga|wav|flac|webm|opus)$/i;
 
