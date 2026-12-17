@@ -865,6 +865,7 @@
     }
     return { connect, run };
   };
+  window.makeViz = (box) => mkViz(box, false); // 遊戲規則動畫（howto.js）用同一套音浪，模擬的動畫
   const Viz = mkViz($('viz'), true);
   const LoadViz = mkViz($('loading-viz'), false);
 

@@ -45,13 +45,9 @@ html.lg-on .hw-ph.lg { background: transparent; border-color: transparent; box-s
   display: flex; flex-direction: column; align-items: center; justify-content: center; container-type: inline-size; }
 .hw-ph .pcap { --pc-w: 0.12em; position: absolute; top: 1.6em; left: 50%; translate: -50% 0; z-index: 3; font-size: 1.3em; padding: 0.35em 0.9em; white-space: nowrap; }
 
-/* 音浪（電視播放中那排彩色柱子） */
-.hw-viz { position: absolute; left: 50%; top: 6.5em; width: 34em; height: 5em; transition: opacity 0.4s; translate: -50% 0; display: flex; align-items: flex-end; gap: 0.3em; }
-.hw-viz i { flex: 1; height: 100%; border-radius: 0.2em 0.2em 0 0; background: linear-gradient(to top, var(--k), color-mix(in srgb, var(--k), #fff 25%)); transform-origin: bottom;
-  animation: hw-bar var(--t) ease-in-out infinite alternate; animation-delay: var(--d); }
-@keyframes hw-bar { from { scale: 1 0.12; } to { scale: 1 1; } }
+/* 音浪：電視播放中同一套（host.js mkViz，模擬的動畫）；停下來柱子自己落下再淡出 */
+.howto .hw-viz { position: absolute; left: 50%; top: 5.5em; width: 36em; height: 7em; translate: -50% 0; transition: opacity 0.4s 0.5s; }
 .hw-viz.stop { opacity: 0; }
-.hw-viz.stop i { animation: none; scale: 1 0.06; transition: scale 0.4s; }
 .hw-who { --pc-w: 0.12em; position: absolute; left: 50%; top: 2.75em; translate: -50% 0; font-size: 2.6em; padding: 0.2em 0.9em; white-space: nowrap; }
 
 /* 搶答鈕（玩家手機 .buzz）：有 WebGL 時是玻璃圓、外圈玩家色 */

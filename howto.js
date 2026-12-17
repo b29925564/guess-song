@@ -19,7 +19,7 @@
   const shout = (word, f) => `<p class="hw-shout">${[...word].map((ch, i) => `<span style="${f(i)}">${ch}</span>`).join('')}</p>`;
   const MISS = `<div class="hw-miss"><div class="hw-flood"></div><div class="hw-x">${XSVG}</div>${shout('錯誤', (i) => `--s:42cqw;--x:${27 + i * 46}%;--y:${66 + i * 4}%;--r:${i ? 8 : -10}deg;--d:${0.62 + i * 0.12}s`)}<p class="hw-mpts">-50</p></div>`;
 
-  let timers = [], cur = -1;
+  let timers = [], cur = -1, viz = null;
   const at = (ms, fn) => timers.push(setTimeout(fn, ms));
   const q = (s) => sc.querySelector(s);
   const add = (html) => sc.insertAdjacentHTML('beforeend', html);
@@ -66,12 +66,13 @@
 
   const SCENES = [
     { label: '搶答', dur: 6800, run() {
-      const bars = Array.from({ length: 30 }, (_, i) => `<i style="--k:${i < 4 ? '#9b6bff' : `hsl(${130 - i * 4.4} 70% 55%)`};--t:${(0.28 + ((i * 37) % 11) / 30).toFixed(2)}s;--d:-${((i * 13) % 7) / 10}s"></i>`).join('');
-      sc.innerHTML = `<p class="hw-hl"></p><div class="hw-viz">${bars}</div>` + threePhones(13, 14, 8.5);
+      sc.innerHTML = '<p class="hw-hl"></p><div class="viz hw-viz" aria-hidden="true"><div class="viz-glow"></div><canvas class="viz-bars"></canvas></div>' + threePhones(13, 14, 8.5);
+      viz = window.makeViz ? window.makeViz(q('.hw-viz')) : null;
+      viz && viz.run(true);
       hl('聽到歌就按搶答');
       const ph = [...sc.querySelectorAll('.hw-ph')];
       at(2500, () => press(ph[0]));
-      at(2650, () => { q('.hw-viz').classList.add('stop'); add(`<span class="pcap hw-who hw-pop" style="--c:${P.b.c}">${P.b.n}</span>`); });
+      at(2650, () => { viz && viz.run(false); q('.hw-viz').classList.add('stop'); add(`<span class="pcap hw-who hw-pop" style="--c:${P.b.c}">${P.b.n}</span>`); });
       at(2750, () => tap(ph[1].querySelector('.buzz')));
       at(2950, () => tap(ph[2].querySelector('.buzz')));
       at(3000, () => lock(ph[1]));
@@ -185,7 +186,7 @@
   chs.innerHTML = SCENES.map((s, i) => `<button class="hw-ch" type="button" data-i="${i}"><span class="hw-ch-l">${s.label}</span><span class="hw-ch-b"></span></button>`).join('');
   chs.addEventListener('click', (e) => { const c = e.target.closest('.hw-ch'); if (c) go(+c.dataset.i); });
 
-  function stop() { timers.forEach(clearTimeout); timers = []; fire.run(false); }
+  function stop() { timers.forEach(clearTimeout); timers = []; fire.run(false); if (viz) { viz.run(false); viz = null; } }
   function go(i) {
     stop();
     cur = Math.max(0, Math.min(SCENES.length - 1, i));
