@@ -184,16 +184,54 @@ window.UI = (() => {
     return { connect, stop, send, isOpen: () => !!(conn && conn.open), wanted: () => want };
   }
 
-  // 字型只會下載畫面上用到的字的那幾段（fonts/swei.css）。歌名、歌手事先知道時先叫瀏覽器載好，公布答案時字已經在了
-  const fontsAsked = new Set();
-  function preloadGlyphs(text) {
-    if (!document.fonts || !document.fonts.load) return;
-    const fresh = [...new Set(String(text || ''))].filter((c) => c.trim() && !fontsAsked.has(c));
-    if (!fresh.length) return;
-    fresh.forEach((c) => fontsAsked.add(c));
-    const t = fresh.join('');
-    for (const w of [400, 700, 900]) for (const f of ["Outfit UI", "Swei Marker"]) document.fonts.load(`${w} 1em "${f}"`, t).catch(() => {});
+  // 字型只會下載畫面上用到的字的那幾段（fonts/swei.css）。歌名、歌手事先知道時先叫瀏覽器載好，公布答案時字已經在了。
+  // 回傳的 Promise 在字都載好（或載入失敗）時完成，開局前可以等它，播放中就不會中途換字型
+  // 直接載入會用到的 FontFace：跟畫面一樣照字型清單順序（Outfit UI → Swei Marker → Swei Marker Rare）找第一個涵蓋這個字的檔。
+  // 不用 document.fonts.load：它會把同 family 裡 unicode-range 範圍有碰到的檔全部下載（Rare 分段檔的範圍很寬）
+  const FONT_ORDER = ['Outfit UI', 'Swei Marker', 'Swei Marker Rare'];
+  let faceIndex = null;
+  function buildFaceIndex() {
+    faceIndex = [];
+    if (!document.fonts || !document.fonts.forEach) return;
+    document.fonts.forEach((f) => {
+      const fam = f.family.replace(/["']/g, '');
+      const order = FONT_ORDER.indexOf(fam);
+      if (order < 0) return;
+      const ranges = String(f.unicodeRange || 'U+0-10FFFF').split(',').map((r) => {
+        const [x, y] = r.trim().replace(/^U\+/i, '').split('-');
+        return [parseInt(x, 16), parseInt(y || x, 16)];
+      });
+      faceIndex.push({ f, order, weight: String(f.weight), ranges });
+    });
+    faceIndex.sort((p, q) => p.order - q.order);
   }
+  const fontsAsked = new Map();
+  function preloadGlyphs(text) {
+    if (!document.fonts || !window.FontFace) return Promise.resolve();
+    if (!faceIndex || !faceIndex.length) buildFaceIndex();
+    const chars = [...new Set(String(text || ''))].filter((c) => c.trim());
+    const fresh = chars.filter((c) => !fontsAsked.has(c));
+    if (fresh.length) {
+      const faces = new Set();
+      for (const c of fresh) {
+        const cp = c.codePointAt(0);
+        for (const w of ['400', '700', '900']) {
+          const hit = faceIndex.find((x) => x.weight === w && x.ranges.some(([lo, hi]) => cp >= lo && cp <= hi));
+          if (hit) faces.add(hit.f);
+        }
+      }
+      const p = Promise.all([...faces].map((f) => f.load().catch(() => {})));
+      fresh.forEach((c) => fontsAsked.set(c, p));
+    }
+    return Promise.all([...new Set(chars.map((c) => fontsAsked.get(c)))]);
+  }
+  // 歌名、歌手的常用字檔（fonts/swei-hot.js 列出每檔的代表字）：網頁閒下來時先下載，之後的歌名幾乎都不用再等
+  function warmFonts() {
+    const go = () => preloadGlyphs(window.SWEI_HOT || '');
+    if (document.readyState === 'complete') (window.requestIdleCallback || setTimeout)(go, { timeout: 2000 });
+    else addEventListener('load', () => (window.requestIdleCallback || setTimeout)(go, { timeout: 2000 }), { once: true });
+  }
+  warmFonts();
 
   // 名字很長時：字縮小到放得下（最多 data-lines 行，預設 2），整個名字都看得到，不截斷也不超出名牌。
   // 畫面大小改變、字型載入完成時從原本字級重新量

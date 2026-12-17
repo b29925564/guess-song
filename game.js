@@ -210,8 +210,9 @@ window.GameEngine = (() => {
         }, { from: game.settings.clipFrom, clip: game.settings.clipSeconds });
         game.rounds = rounds;
         game.message = warning;
-        // 趁還在準備時先載好歌名、歌手、選項會用到的字
-        UI.preloadGlyphs(rounds.map((r) => [r.title, r.answer, r.artist, ...(r.choices || [])].join('')).join(''));
+        // 開局前先等歌名、歌手、選項會用到的字載好（最多等 8 秒），播放中才不會中途換字型
+        const glyphs = UI.preloadGlyphs(rounds.map((r) => [r.title, r.answer, r.artist, ...(r.choices || [])].join('')).join(''));
+        await Promise.race([glyphs, new Promise((r) => setTimeout(r, 8000))]);
       } catch (err) {
         game.phase = 'lobby';
         game.error = err.message;
