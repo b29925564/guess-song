@@ -475,7 +475,7 @@
         const t = `${s.buzzer.name} 搶到了，剩 ${answerLeft(s)} 秒`;
         if ($('r-phase').textContent !== t) { $('r-phase').innerHTML = phrase(t); fitJudge(); }
       }
-      if (s.phase === 'answering' && s.settings.mode === 'choice' && s.answerDeadline && !s.lastResult && !s.paused) {
+      if (s.phase === 'answering' && s.settings.mode === 'choice' && s.buzzer && s.answerDeadline && !s.lastResult && !s.paused) {
         const left = Math.max(0, Math.ceil((s.answerDeadline - (Date.now() + clockOffset)) / 1000));
         const t = `${s.buzzer.name} 搶到了，剩 ${left} 秒`;
         if ($('r-phase').textContent !== t) $('r-phase').innerHTML = phrase(t);

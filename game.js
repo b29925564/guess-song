@@ -121,7 +121,8 @@ window.GameEngine = (() => {
         heat: !!game.heat, heatMax: HEAT_MAX, heatScale: heatScale(), heatIntroMs: game.heat ? HEAT_INTRO_MS : 0, heatSpotMs: game.heat ? HEAT_SPOT_MS : 0, heatGap: HEAT_GAP,
         introMs: game.phase === 'countdown' ? game.introMs : 0,
         phaseEndsAt: game.phaseEndsAt,
-        playedMs: game.playedMs + (game.phase === 'playing' ? Date.now() - game.playStartedAt : 0),
+        // 暫停時 pausePlaying() 已經把這段算進 playedMs 了，不能再加一次（不然暫停中讀秒會往前跳）
+        playedMs: game.playedMs + (game.phase === 'playing' && !game.paused ? Date.now() - game.playStartedAt : 0),
         clipMs: clipMs(),
         answerMs: answerMs(),
         serverNow: Date.now(),
@@ -226,11 +227,13 @@ window.GameEngine = (() => {
         const glyphs = UI.preloadGlyphs(rounds.map((r) => [r.title, r.answer, r.artist, ...(r.choices || [])].join('')).join(''));
         await Promise.race([glyphs, new Promise((r) => setTimeout(r, 8000))]);
       } catch (err) {
+        if (game.phase !== 'loading') return;
         game.phase = 'lobby';
         game.error = err.message;
         broadcast();
         return;
       }
+      if (game.phase !== 'loading') return; // 載入到一半被結束或回大廳了：不要又自己開始
       for (const p of game.players.values()) { p.score = 0; p.correct = 0; }
       game.roundIndex = -1;
       nextRound();
@@ -446,7 +449,7 @@ window.GameEngine = (() => {
 
     function backToLobby() {
       clearTimer();
-      Object.assign(game, { phase: 'lobby', finalFx: false, paused: false, rounds: [], roundIndex: -1, buzz: null, lastResult: null, lastJudge: null, message: '', error: '' });
+      Object.assign(game, { phase: 'lobby', finalFx: false, heat: false, paused: false, rounds: [], roundIndex: -1, buzz: null, lastResult: null, lastJudge: null, message: '', error: '' });
       for (const [id, p] of game.players) {
         p.score = 0; p.correct = 0;
         if (!p.connected) game.players.delete(id);
@@ -459,12 +462,14 @@ window.GameEngine = (() => {
       return PLAYER_COLORS.find((c) => !used.has(c)) || PLAYER_COLORS[game.players.size % PLAYER_COLORS.length];
     }
 
-    function markOffline(p) {
+    // stale＝只是太久沒收到心跳（手機切到別的 App、螢幕關了）：連線先留著，手機一回來送心跳就接回去，不用等它自己重連
+    function markOffline(p, stale = false) {
       if (!p.connected) return;
       p.connected = false;
-      p.conn = null;
+      if (!stale) p.conn = null;
       if (game.phase === 'lobby') game.players.delete(p.id);
-      if (game.phase === 'answering' && game.buzz && game.buzz.playerId === p.id && !game.lastResult) {
+      // 四選一要用手機作答，手機離線就當超過時間；口頭回答是用說的，手機斷線不影響，照常交給主持人判
+      if (game.phase === 'answering' && game.settings.mode !== 'judge' && game.buzz && game.buzz.playerId === p.id && !game.lastResult) {
         resolveAnswer(p.id, false, null, true);
       }
       broadcast();
@@ -473,7 +478,7 @@ window.GameEngine = (() => {
     // 手機睡眠時連線常常不會正常關閉：用心跳偵測
     setInterval(() => {
       const now = Date.now();
-      for (const p of playersArr()) if (p.connected && now - p.lastSeen > STALE_MS) markOffline(p);
+      for (const p of playersArr()) if (p.connected && now - p.lastSeen > STALE_MS) markOffline(p, true);
       if (game.mod && now - game.mod.lastSeen > STALE_MS) { game.mod = null; broadcast(); }
     }, 2000);
 
