@@ -236,3 +236,4 @@ html.rm .howto *, html.rm .howto *::before { animation-duration: 0.01ms !importa
 .hw-bub .hw-bi svg { width: 100%; height: 100%; display: block; }
 .to-tabs.tab-x .hw-app { transform: translate(4.58%, -70%) scale(0.4326); opacity: 0; }
 .tab-x .ios-mylab { opacity: 0; transition: opacity 0.3s; }
+.hw-bub.hw-aah { animation: hw-pop 0.45s cubic-bezier(0.2, 1.6, 0.4, 1) both; }

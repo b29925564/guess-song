@@ -23,7 +23,10 @@
   const buzzed = (who, me, o = {}) => st(me, { phase: 'answering', buzzer: by(who), myTurn: who === me, answerDeadline: Date.now() + 10000, ...o });
   // 手機：載入好之前先記著狀態，載好再套上去
   const phoneOf = (p) => q(`.hw-ph[data-p="${p.id}"]`);
+  let uiAt = 0;
   function setPhone(p, s) {
+    if (performance.now() - uiAt > 150) { uiAt = performance.now(); if (typeof FX !== 'undefined') FX.ui(); }
+    if (window.__hwChg) window.__hwChg('phone:' + p.n + ':' + (s.phase || '') + (s.buzzer ? '/' + s.buzzer.name : '') + (s.locked ? '/locked' : ''));
     const ph = phoneOf(p);
     if (!ph) return;
     ph.hwState = s;
@@ -70,7 +73,7 @@
   const at = (ms, fn) => { const t = { fn, due: Date.now() + ms }; timers.push(t); if (!paused) arm(t); };
   const q = (s) => sc.querySelector(s);
   // 音效：遊戲裡同一套（host.js gameSfx：buzz 搶答、correct 答對／加分、wrong 答錯／印章、tick 小提示），跟著偏好設定的音效音量；暫停時計時器停住，不會出聲
-  const snd = (n) => { if (window.gameSfx) window.gameSfx(n); };
+  const snd = (n) => { if (window.__hwSnd) window.__hwSnd(n); if (window.gameSfx) window.gameSfx(n); };
 
   // ---------- 聲音：遊戲的音效之外，再合成一些動作音效、動物森友會式的講話聲，背景放〈晴天〉試聽 ----------
   // 全部跟著偏好設定的「音效音量」「音樂音量」；聲音都排在 at() 計時器上，暫停時不會響
@@ -88,6 +91,7 @@
   }
   // 一個音：osc 類型、起訖頻率、長度、音量，可選濾波
   function blip(type, f0, f1, dur, vol, filt, delay = 0) {
+    if (window.__hwSnd) window.__hwSnd('blip');
     const c = ac(), v = sv();
     if (!c || v <= 0) return;
     const t = c.currentTime + delay, g = c.createGain();
@@ -115,6 +119,10 @@
     tick: () => blip('square', 1500, 1400, 0.025, 0.035, { type: 'lowpass', f0: 4000 }),
     coin: () => { blip('square', 988, 988, 0.08, 0.06, { type: 'lowpass', f0: 5000 }); blip('square', 1319, 1319, 0.28, 0.06, { type: 'lowpass', f0: 5000 }, 0.08); },
     chime: () => [523, 659, 784, 1047].forEach((f, i) => blip('triangle', f, f, 0.35, 0.09, null, i * 0.09)),
+    ding: () => { blip('sine', 1568, 1568, 0.35, 0.12); blip('sine', 2093, 2093, 0.3, 0.07, null, 0.03); },
+    dim: () => blip('noise', 0, 0, 0.35, 0.06, { type: 'lowpass', q: 1, f0: 2400, f1: 300 }),
+    ui: () => blip('sine', 950, 720, 0.05, 0.07),
+    sad: () => { blip('triangle', 392, 370, 0.22, 0.12); blip('triangle', 330, 262, 0.4, 0.12, null, 0.22); },
   };
   // 講話聲：一個字一個短音，音高在每個人自己的音域裡亂跳；小聲討論用氣音
   const VOICE = { b: 560, m: 360, h: 450 };
@@ -137,7 +145,7 @@
       if (n.nodeType !== 1) return;
       const bubs = n.matches('.hw-bub') ? [n] : [...n.querySelectorAll('.hw-bub')];
       bubs.forEach((b) => talk(b.textContent, b.dataset.v || 'b', b.classList.contains('whisper'), (parseFloat(b.style.getPropertyValue('--dl')) || 0) * 1000 + 120));
-      if (n.matches('.hw-note, .hw-gap, .hw-ans, .hw-cap, .hw-tip, .hw-x15, .hw-inv, .hw-plus')) FX.pop();
+      if (n.matches('.hw-gap, .hw-ans, .hw-cap, .hw-tip, .hw-x15, .hw-inv, .hw-plus')) FX.pop();
       else if (n.matches('.hw-stamp')) FX.thud();
       else if (n.matches('.hw-gain')) FX.coin();
       else if (n.matches('.hw-heat')) { FX.thud(); at(1100, FX.swish); at(2200, FX.pop); at(3200, FX.pop); }
@@ -173,6 +181,7 @@
       f = q('.hw-foot');
     }
     f.insertAdjacentHTML('beforeend', `<p class="hw-note" style="--dl:${dl}s">${text}</p>`);
+    at(dl * 1000, () => FX.pop());
   };
   function hl(text) {
     const h = q('.hw-hl');
@@ -313,7 +322,7 @@
       at(2200, () => add('<div class="hw-bub" style="left:15.43em;top:8.57em">周杰倫唱的</div>'));
       at(3400, () => hl('第一個說出口的答案作數'));
       at(4300, () => add('<div class="hw-bub" id="hw-redo" style="left:15.43em;top:11.43em">啊不對 是七里香</div>'));
-      at(5300, () => { $('hw-redo').classList.add('void'); snd('wrong'); FX.scratch(); $('hw-first').classList.add('keep'); stamp('改口不算', 'left:44.5em;top:18.2em;right:auto', 'sm'); });
+      at(5300, () => { $('hw-redo').classList.add('void'); snd('wrong'); FX.scratch(); $('hw-first').classList.add('keep'); FX.ding(); FX.ding(); stamp('改口不算', 'left:44.5em;top:18.2em;right:auto', 'sm'); });
       at(6600, () => hl('想清楚再說出口'));
     } },
     { label: '搶快', dur: 6600, y: -3.22, run() {
@@ -335,8 +344,8 @@
     { label: '最後 5 秒', dur: 6800, y: -1.64, run() {
       sc.innerHTML = H(3.2) + `<ol class="hw-tb" style="top:8em">${ROWS.map((r, i) => row(r, i, 0)).join('')}</ol>`;
       hl('最後 5 秒可以只猜歌手');
-      at(1200, () => sc.querySelectorAll('.hw-row').forEach((r) => { if (r.dataset.i !== '2') r.classList.add('dim'); }));
-      at(2000, () => { snd('tick'); q('.hw-row[data-i="2"]').classList.add('flip'); });
+      at(1200, () => { FX.dim(); sc.querySelectorAll('.hw-row').forEach((r) => { if (r.dataset.i !== '2') r.classList.add('dim'); }); });
+      at(2000, () => { FX.ding(); q('.hw-row[data-i="2"]').classList.add('flip'); });
       at(2800, () => {
         const n = q('.hw-row[data-i="2"] .hw-pts');
         n.className = 'hw-pts a';
@@ -376,7 +385,7 @@
       at(7000, () => note('其他人還能繼續搶'));
       at(8000, () => { snd('buzz'); music(0); press(P.h); setPhone(P.h, buzzed(P.h, P.h)); setPhone(P.b, buzzed(P.h, P.b)); });
       at(8800, () => overBub(2, '晴天！', 'hw-right', 7.8));
-      at(9900, () => { music(0); $('hw-right').classList.add('keep'); setPhone(P.h, rv(P.h, P.h, '晴天', 140, 'title')); setPhone(P.b, rv(P.b, P.h, '晴天', 140, 'title')); });
+      at(9900, () => { music(0); $('hw-right').classList.add('keep'); FX.ding(); setPhone(P.h, rv(P.h, P.h, '晴天', 140, 'title')); setPhone(P.b, rv(P.b, P.h, '晴天', 140, 'title')); });
       at(10700, () => { snd('correct'); gain(2, 140, 'hw-right', 7.8); });
     } },
     // 前 25 秒內只說歌手：±0、出局。下一組搶到的人可以順便說歌手，歌名歌手都對就多拿 50
@@ -391,7 +400,7 @@
       at(3000, () => hl('下一組可以順便猜歌手'));
       at(3600, () => { snd('buzz'); music(0); press(P.m); setPhone(P.m, buzzed(P.m, P.m)); setPhone(P.h, buzzed(P.m, P.h)); });
       at(4100, () => overBub(1, '晴天 周杰倫！', 'hw-both'));
-      at(5200, () => { music(0); $('hw-both').classList.add('keep'); setPhone(P.m, rv(P.m, P.m, '晴天', 190, 'both')); setPhone(P.h, rv(P.h, P.m, '晴天', 190, 'both')); });
+      at(5200, () => { music(0); $('hw-both').classList.add('keep'); FX.ding(); setPhone(P.m, rv(P.m, P.m, '晴天', 190, 'both')); setPhone(P.h, rv(P.h, P.m, '晴天', 190, 'both')); });
       at(6000, () => { snd('correct'); gain(1, 190, 'hw-both'); });
       at(6800, () => note('過早只說歌手 會幫到下一組'));
     } },
@@ -405,9 +414,10 @@
       hl('別組作答時記得小心討論別被聽到');
       at(1000, () => { overBub(0, '好像是七里香 周杰倫……？', 'hw-blurt', 5.8, G); $('hw-blurt').classList.add('whisper'); });
       at(2400, () => overBub(2, '七里香 周杰倫！', 'hw-copy', 5.8, G));
-      at(3500, () => { music(0); $('hw-copy').classList.add('keep'); PL.forEach((p) => setPhone(p, rv(p, P.h, '七里香', 190, 'both'))); });
+      at(3500, () => { music(0); $('hw-copy').classList.add('keep'); FX.ding(); PL.forEach((p) => setPhone(p, rv(p, P.h, '七里香', 190, 'both'))); });
       at(4300, () => { snd('correct'); gain(2, 190, 'hw-copy', 5.8, G); });
-      at(5400, () => { snd('wrong'); stamp('會幫到別組'); });
+      // 偷聽的那組加完分，小聲討論的那組才發現被聽到了：虛線泡泡變成「啊……」
+      at(5300, () => { const b = $('hw-blurt'); if (!b) return; b.classList.remove('hw-aah'); void b.offsetWidth; b.textContent = '啊……'; b.classList.add('hw-aah'); FX.sad(); talk('啊', 'b', true); });
     } },
     // 用公布答案時的「目前排名」：第一、二名差不到 200 分 → 只有這兩組亮著、探照燈照過去，其他人暗下去 → 白熱化
     { label: '白熱化', dur: 24000, y: -1.52, run() {
@@ -459,7 +469,7 @@
       });
       at(11800, () => { snd('buzz'); music(0); press(P.m); PL.forEach((p) => setPhone(p, buzzed(P.m, p, { heat: true, heatScale: 1.5 }))); });
       at(12500, () => overBub(1, '晴天 周杰倫！', 'hw-rev', 5.2));
-      at(13600, () => { music(0); $('hw-rev').classList.add('keep'); PL.forEach((p) => setPhone(p, rv(p, P.m, '晴天', 285, 'both'))); });
+      at(13600, () => { music(0); $('hw-rev').classList.add('keep'); FX.ding(); PL.forEach((p) => setPhone(p, rv(p, P.m, '晴天', 285, 'both'))); });
       at(14200, () => {
         gain(1, 190, 'hw-rev', 5.2);
         hl('白熱化 分數 ×1.5');
@@ -472,20 +482,25 @@
       });
       // 回到「目前排名」：小明 700 → 985，超過 Bella 的 820 換到第一名
       at(17200, () => {
-        sc.querySelectorAll('.hw-ph, .hw-gain, .hw-x15').forEach((el) => el.classList.add('hw-fade'));
-        at(400, () => sc.querySelectorAll('.hw-ph, .hw-gain, .hw-x15').forEach((el) => el.remove()));
+        // 手機是液態玻璃（bg.js 畫在背景上），淡出時玻璃框會留著、看起來像破圖：直接拿掉，再讓排行榜淡入
+        sc.querySelectorAll('.hw-ph, .hw-gain, .hw-x15').forEach((el) => el.remove());
         q('.hw-rb').classList.remove('out');
         hl('小明 +285');
         // 和公布答案一樣：小明的名牌浮起來、分數衝上去、撞開 Bella 爬到第一
         at(500, () => {
           if (lb) {
             lb.show({ players: players(285), reveal: { winner: { id: 'm' } } }, before);
-            [...lbEl.children].forEach((li) => { const id = idOf(li); li.dataset.p = id; if (id !== 'm' && id !== 'b') li.classList.add('hw-off'); });
+            // 重建的名牌先關掉轉場再變暗，不然第 3–5 名會先亮一下
+            [...lbEl.children].forEach((li) => { const id = idOf(li); li.dataset.p = id; li.style.transition = 'none'; if (id !== 'm' && id !== 'b') li.classList.add('hw-off'); });
+            void lbEl.offsetWidth;
+            [...lbEl.children].forEach((li) => { li.style.transition = ''; });
           }
           aim = () => liOf('m');
           FX.whoosh(true);
         });
+        at(1100, () => FX.pop());
         at(1400, () => countTicks(1500));
+        at(3800, () => FX.pop());
         // 超過的那一刻：探照燈換成小明的顏色、彩屑噴出、整個畫面震一下
         at(2400, () => {
           FX.thud(); snd('correct'); FX.chime();
