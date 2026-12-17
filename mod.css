@@ -197,26 +197,32 @@ dialog.sheet { --pad: 0.9rem; }
 @media (max-height: 40rem) {
   .m-opts { gap: 0.5rem 0.8rem; }
   .m-panel[open] { gap: 0.6rem; }
-  #l-title { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 }
-/* 矮手機：設定卡、玩家卡的按鈕移到右邊置中，省掉標題列那一行 */
-@media (max-height: 40rem) {
-  .sum-card { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 0.6rem; row-gap: 0.3rem; align-items: center; padding-block: 0.6rem; }
-  .sum-head { display: contents; }
-  .sum-head .label { grid-column: 1; grid-row: 1; }
-  .sum-head .btn-ghost { grid-column: 2; grid-row: 1 / 3; }
-  .set-sum, .p-dots { grid-column: 1; grid-row: 2; margin: 0; }
-  .set-sum { row-gap: 0.35rem; }
-  .set-sum dd { font-size: 1.05rem; }
-  .set-sum > div:nth-child(2), .set-sum > div:nth-child(3), .set-sum > div:nth-child(5) { padding-inline-start: 0.5rem; }
-  .p-dots { max-height: 1.6rem; }
-  /* 「設定這一局」標題收起來時，「曲風」小標和右上角選單鈕排同一列，曲風按鈕從選單鈕下面開始 */
-  #g-genre { min-height: var(--hit, 2.75rem); display: flex; align-items: center; margin-inline-end: 5.5rem; }
-  #v-lobby > .group:first-of-type { gap: 0.5rem; }
-}
+/* 大廳放不下時（矮手機、Safari 網址列在下面、系統字比較大）由 mod.js fitLobby() 一級一級收：
+   lb-tight：「設定這一局」標題收起來，設定卡、玩家卡的按鈕移到右邊置中，省掉標題列那一行 */
+body.lb-tight #l-title { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+body.lb-tight .sum-card { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 0.6rem; row-gap: 0.3rem; align-items: center; padding-block: 0.6rem; }
+body.lb-tight .sum-head { display: contents; }
+body.lb-tight .sum-head .label { grid-column: 1; grid-row: 1; }
+body.lb-tight .sum-head .btn-ghost { grid-column: 2; grid-row: 1 / 3; }
+body.lb-tight .set-sum, body.lb-tight .p-dots { grid-column: 1; grid-row: 2; margin: 0; }
+body.lb-tight .set-sum { row-gap: 0.35rem; }
+body.lb-tight .set-sum dd { font-size: 1.05rem; }
+body.lb-tight .set-sum > div:nth-child(2), body.lb-tight .set-sum > div:nth-child(3), body.lb-tight .set-sum > div:nth-child(5) { padding-inline-start: 0.5rem; }
+/* 「設定這一局」標題收起來時，「曲風」小標和右上角選單鈕排同一列，曲風按鈕從選單鈕下面開始 */
+body.lb-tight #g-genre { min-height: var(--hit, 2.75rem); display: flex; align-items: center; margin-inline-end: 5.5rem; }
+body.lb-tight #v-lobby > .group:first-of-type { gap: 0.5rem; }
+/* lb-tighter：曲風字和間距再小一點（曲風鈕仍至少 44pt 高） */
+body.lb-tighter .g-name { font-size: 1rem; }
+body.lb-tighter #v-lobby { gap: 0.7rem; }
+body.lb-tighter .m-genres { gap: 0.5rem; }
+/* lb-scroll：字非常大還是放不下，只有大廳內容自己捲，「開始遊戲」一直看得到，整頁不動 */
+body.lb-scroll #v-lobby { overflow-y: auto; overscroll-behavior: contain; padding: 3px; margin: -3px; }
 
-/* 一個畫面高、不捲整頁：分數和排名放在剩下的空間，人多時只有名單自己捲 */
-body:not(.big-text) { height: 100dvh; }
+/* 一個畫面高、不捲整頁：分數和排名放在剩下的空間，人多時只有名單自己捲。
+   整頁也不能被手指拖動（iOS 橡皮筋回彈會讓內容和背景的液態玻璃錯開） */
+html:has(body:not(.big-text)) { overflow: hidden; overscroll-behavior: none; }
+body:not(.big-text) { height: 100dvh; overflow: hidden; overscroll-behavior: none; }
 body:not(.big-text) .content { min-height: 0; display: flex; flex-direction: column; }
 body:not(.big-text) .view.active { flex: 1; min-height: 0; }
 body:not(.big-text) #v-round > .group, body:not(.big-text) #o-list { flex: 1 1 auto; min-height: 4rem; }
@@ -338,7 +344,7 @@ body:has(#offline:not([hidden])) .bar { top: calc(max(0.6rem, env(safe-area-inse
 #m-setup .m-opts .opt > .seg { flex: 1 1 12rem; min-width: 0; display: flex; }
 #m-setup .m-opts .opt > .seg button { flex: 1 1 auto; }
 /* 清單內捲動：下面還有內容時底部淡出 */
-#scores.more, #o-list.more, #players.more { -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 2.75rem), transparent); mask-image: linear-gradient(to bottom, #000 calc(100% - 2.75rem), transparent); }
+#scores.more, #o-list.more, #players.more, #v-lobby.more { -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 2.75rem), transparent); mask-image: linear-gradient(to bottom, #000 calc(100% - 2.75rem), transparent); }
 
 /* 很窄的手機（320）：判定鈕字放不下一行時才換行 */
 @media (max-width: 21rem) { body:not(.big-text) #judge button > span { white-space: normal; } }
