@@ -132,6 +132,7 @@
   }
   function applyTextScale() {
     document.documentElement.style.setProperty('--ts', textScale);
+    document.documentElement.dataset.ts = textScale;
     pressSeg($('text-size'), textScale);
   }
   $('text-size').addEventListener('click', (e) => {
