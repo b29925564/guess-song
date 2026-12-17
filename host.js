@@ -1144,7 +1144,9 @@
   const LB = (() => {
     const box = $('lb');
     const ROW = 3.1, GAP = 0.5; // 以 em 計，乘上 --k
-    let rows = [], me = null, raf = 0, timers = [], passes = 0, start = {}, finalIdx = {}, k = 1, live = false, last = 0;
+    // 只完整顯示前 V 名；第 V+1 名起是往下漸淡的陰影（第 V+1 列只露出上面 FADE 比例，從 55% 淡到 0），一看就知道下面還有人
+    const V = 5, FADE = 0.75;
+    let rows = [], me = null, raf = 0, timers = [], passes = 0, start = {}, finalIdx = {}, k = 1, live = false, last = 0, bumped = [];
     const reduce = () => document.documentElement.classList.contains('rm') || (motionPref === 'system' && matchMedia('(prefers-reduced-motion: reduce)').matches);
     const later = (ms, f) => timers.push(setTimeout(f, ms));
     const remPx = () => parseFloat(getComputedStyle(document.documentElement).fontSize);
@@ -1153,23 +1155,30 @@
       timers.forEach(clearTimeout); timers = [];
       cancelAnimationFrame(raf); raf = 0; live = false; last = 0;
     }
-    // 人多或畫面矮：整個排行榜等比縮小到放得下（不捲動）
+    // 人多或畫面矮：整個排行榜等比縮小到放得下（不捲動）。超過 V 組時多留一列給漸淡的陰影（被擠出前五的人會在那裡完整停一下）
     function fit() {
       const board = box.parentElement;
       const avail = board.clientHeight - $('lb-label').offsetHeight - parseFloat(getComputedStyle(board).rowGap || 0);
-      const n = Math.max(1, rows.length);
-      const need = (n * ROW + (n - 1) * GAP) * remPx();
-      k = Math.max(0.45, Math.min(1, avail / need));
+      const n = Math.max(1, Math.min(V, rows.length));
+      const h = n * ROW + (n - 1) * GAP + (rows.length > V ? GAP + ROW + 0.4 : 0);
+      k = Math.max(0.45, Math.min(1, avail / (h * remPx())));
       box.style.setProperty('--k', k.toFixed(3));
-      box.style.height = `${n * ROW + (n - 1) * GAP}em`;
+      box.style.height = `${h}em`;
+      box.classList.toggle('has-more', rows.length > V);
       paint();
     }
     function paint() {
-      const u = unit();
+      const u = unit(), R = ROW * k * remPx();
+      const S = (V - 1) * u + R, E = V * u + FADE * R; // 陰影從第 V 名的底線開始，到第 V+1 列的 FADE 處完全看不見
       for (const r of rows) {
         const jx = r.sh > 0.15 ? (Math.random() * 2 - 1) * r.sh : 0;
         const jy = r.sh > 0.15 ? (Math.random() * 2 - 1) * r.sh * 0.5 : 0;
-        r.el.style.transform = `translate(${r.x + jx}px, ${r.y * u + jy}px) rotate(${jx * 0.15}deg) scale(${r.s * (2 - r.sq)}, ${r.s * r.sq})`;
+        const top = r.y * u + jy;
+        r.el.style.transform = `translate(${r.x + jx}px, ${top}px) rotate(${jx * 0.15}deg) scale(${r.s * (2 - r.sq)}, ${r.s * r.sq})`;
+        // fm＝陰影遮罩的強度：0＝完整顯示（衝上來的人、剛被擠出前五還停著的人），1＝跟著位置漸淡
+        const m = r.fm < 0.002 || top + R <= S ? 'none'
+          : `linear-gradient(#000 ${S - top}px, rgba(0,0,0,${(1 - 0.45 * r.fm).toFixed(3)}) ${S - top}px, rgba(0,0,0,${(1 - r.fm).toFixed(3)}) ${E - top}px)`;
+        if (m !== r.mask) { r.mask = m; r.el.style.webkitMaskImage = m; r.el.style.maskImage = m; }
       }
     }
     function spring(r, key, vkey, target, stiff, damp, dt) {
@@ -1193,14 +1202,17 @@
         else { spring(r, 's', 'vs', r.ts, 260, 14, dt); spring(r, 'sq', 'vsq', 1, 420, 9, dt); }
         spring(r, 'x', 'vx', r.tx, 200, 18, dt);
         r.sh *= Math.pow(r.heavy ? 0.00002 : 0.0009, dt);
+        r.fm += (r.fmT - r.fm) * Math.min(1, dt * 3.2);
       }
     }
-    function setRank(r, i) {
+    function flipRank(r, i) {
       const pos = r.el.querySelector('.rank');
       pos.textContent = i + 1;
-      if (!reduce()) pos.animate([{ transform: 'rotateX(90deg)' }, { transform: 'none' }], { duration: 300, easing: 'cubic-bezier(0.22,1,0.36,1)' });
-      r.rank = i; r.ty = i;
+      if (!reduce() && i <= V) pos.animate([{ transform: 'rotateX(90deg)' }, { transform: 'none' }], { duration: 300, easing: 'cubic-bezier(0.22,1,0.36,1)' });
+      r.rank = i;
     }
+    // 從陰影裡往上爬的人，還沒進前五之前停在第 V+1 列（不會掉回陰影裡）
+    function setRank(r, i) { flipRank(r, i); r.ty = r === me ? Math.min(i, V) : i; }
     const order = () => [...rows].sort((p, q) => q.shown - p.shown || finalIdx[p.id] - finalIdx[q.id]);
     const showScore = (r) => { r.el.querySelector('.score').textContent = fmt(Math.round(r.shown)); };
     function mark(r, n) {
@@ -1211,6 +1223,11 @@
       mv.setAttribute('aria-label', `${up ? '上升' : '下降'} ${Math.abs(n)} 名`);
     }
     const markAll = () => rows.forEach((r) => { if (r.rank !== start[r.id]) mark(r, start[r.id] - r.rank); });
+    // 被擠出前五：先完整停在第 V+1 名（看得到 ↓1），finish 之後才慢慢沉進陰影
+    function bump(r) {
+      if (bumped.includes(r)) return;
+      bumped.push(r); r.fm = 0; r.fmT = 0; r.el.classList.add('bumped');
+    }
     // 被超過：壓扁、閃一下、震；超越者也一起震（超越越多名越大）
     function passed(r) {
       passes++;
@@ -1229,7 +1246,8 @@
           if (r.rank === i) return;
           const down = r !== me && i > r.rank;
           setRank(r, i);
-          if (down) { passed(r); me.vy -= 4.5; me.vsq += 2.2; }
+          // 只有原本看得到（前五）的人被超過時才有壓扁、震動；陰影裡的人安靜換位置
+          if (down && start[r.id] < V) { passed(r); me.vy -= 4.5; me.vsq += 2.2; if (i >= V) bump(r); }
         });
         if (t < 1) return requestAnimationFrame(step);
         me.shown = me.final; showScore(me);
@@ -1252,10 +1270,10 @@
         me.shown = me.final; showScore(me);
         const o = order();
         setRank(me, o.indexOf(me)); me.vy -= 3;
-        // 被超越的人當成一整塊：同一刻一起滑下去，衝過頭再退回
+        // 被超越的人當成一整塊：同一刻一起滑下去，衝過頭再退回；原本的第 V 名被擠到第 V+1 名，先完整停著
         const hit = o.filter((r) => r !== me && o.indexOf(r) !== r.rank);
-        passes = hit.length;
-        later(90, () => hit.forEach((r) => { r.soft = true; setRank(r, o.indexOf(r)); }));
+        passes = hit.filter((r) => start[r.id] < V).length;
+        later(90, () => hit.forEach((r) => { const i = o.indexOf(r); r.soft = true; if (start[r.id] < V && i >= V) bump(r); setRank(r, i); }));
         later(700, land);
       };
       requestAnimationFrame(step);
@@ -1263,8 +1281,26 @@
     function land() {
       me.el.classList.remove('high');
       me.heavy = true; me.ts = 1; me.tx = 0; me.sq = 0.88; me.vsq = 0; me.vs = 0; me.sh = 3 + passes * 4;
-      for (const r of rows) if (r !== me) { r.heavy = true; r.sh = 1.5 + passes * 1.5; }
+      for (const r of rows) if (r !== me && r.rank <= V) { r.heavy = true; r.sh = 1.5 + passes * 1.5; }
       finish();
+    }
+    // 加了分但還在前五之外：在第 V+1 列數完分、翻成新名次，停一下再沉回陰影
+    function stay() {
+      const t0 = performance.now(), dur = 900, from = me.score, gain = me.final - me.score;
+      const step = (now) => {
+        if (!live) return;
+        const t = Math.min(1, (now - t0) / dur);
+        me.shown = from + gain * (1 - Math.pow(1 - t, 2));
+        showScore(me);
+        if (t < 1) return requestAnimationFrame(step);
+        me.shown = me.final; showScore(me);
+        order().forEach((r, i) => { if (r.rank === i) return; if (r === me) flipRank(r, i); else setRank(r, i); });
+        me.vsq += 2;
+        later(500, () => { const g = me.el.querySelector('.gain'); g.classList.remove('on'); g.hidden = true; markAll(); });
+        later(1900, () => { me.tx = 0; me.ts = 1; me.el.classList.remove('up'); me.ty = me.rank; me.fmT = 1; });
+        later(3600, () => { live = false; });
+      };
+      requestAnimationFrame(step);
     }
     function finish() {
       later(700, () => {
@@ -1273,7 +1309,9 @@
         markAll();
         me.el.classList.remove('up');
       });
-      later(2200, () => { live = false; });
+      // 被擠出前五的人停 1.6 秒後沉進陰影
+      later(2300, () => bumped.forEach((r) => { r.fmT = 1; r.heavy = false; r.soft = false; r.ty = r.rank; r.el.classList.remove('bumped'); }));
+      later(bumped.length || rows.length > V ? 4200 : 2200, () => { live = false; });
     }
     // before：這題之前的分數（id → 分數，依當時名次排好）；s：公布答案的狀態
     function show(s, before) {
@@ -1287,6 +1325,7 @@
       const gainOf = (id) => byId.get(id).score - (known ? before.get(id) : byId.get(id).score);
       const animate = known && w && byId.has(w.id) && gainOf(w.id) > 0 && players.every((p) => p.id === w.id || gainOf(p.id) === 0);
       box.innerHTML = '';
+      bumped = [];
       rows = startOrder.map((id, i) => {
         const p = byId.get(id);
         const was = animate ? before.get(id) : p.score;
@@ -1299,7 +1338,7 @@
         li.innerHTML = `<span class="rank">${i + 1}</span><span class="name"></span>${gain}<span class="moved"></span><span class="score">${fmt(was)}</span>`;
         li.querySelector('.name').textContent = p.name;
         box.appendChild(li);
-        return { id, el: li, score: was, final: p.score, shown: was, y: i, vy: 0, ty: i, s: 1, vs: 0, ts: 1, sq: 1, vsq: 0, x: 0, vx: 0, tx: 0, rank: i, sh: 0 };
+        return { id, el: li, score: was, final: p.score, shown: was, y: i, vy: 0, ty: i, s: 1, vs: 0, ts: 1, sq: 1, vsq: 0, x: 0, vx: 0, tx: 0, rank: i, sh: 0, fm: 1, fmT: 1, mask: '' };
       });
       start = Object.fromEntries(rows.map((r) => [r.id, r.rank]));
       me = animate ? rows.find((r) => r.id === w.id) : null;
@@ -1314,10 +1353,13 @@
       }
       live = true;
       raf = requestAnimationFrame(tick);
-      // 這題會超過幾個人：原本在前面、最後落到後面的人
-      const passCount = rows.filter((r) => r !== me && start[r.id] < start[me.id] && finalIdx[r.id] > finalIdx[me.id]).length;
-      later(500, () => { me.el.querySelector('.gain').classList.add('on'); me.el.classList.add('up'); me.ts = 1.05; me.tx = -6; });
-      later(900, passCount >= 2 ? leap : dash);
+      const from = start[me.id], to = finalIdx[me.id];
+      // 這題會超過幾個看得到的人：原本在前五、在他前面、最後落到他後面的人
+      const passCount = rows.filter((r) => r !== me && start[r.id] < Math.min(from, V) && finalIdx[r.id] > to).length;
+      // 從陰影裡加分：先浮到第 V+1 列、完整顯示，左邊還是舊名次
+      if (from >= V) later(450, () => { me.y = V + 0.4; me.ty = V; me.s = 0.92; me.fmT = 0; me.el.classList.add('up'); });
+      later(from >= V ? 1150 : 500, () => { me.el.querySelector('.gain').classList.add('on'); me.el.classList.add('up'); me.ts = 1.05; me.tx = -6; });
+      later(from >= V ? 1550 : 900, to >= V ? stay : passCount >= 2 ? leap : dash);
     }
     if (window.ResizeObserver) new ResizeObserver(() => { if (rows.length) fit(); }).observe(box.parentElement);
     return { show, stop, has: () => rows.length > 0 };

@@ -572,6 +572,10 @@ html.kb-nav .seg button[aria-pressed="true"]:focus-visible { background: var(--t
 .lb .gain .ic, .lb .moved .ic { margin-inline-end: 0.1em; }
 .lb .gain.on, .lb .moved.on { opacity: 1; }
 .lb li.is-off { opacity: 0.6; }
+/* 超過五組：底下只到第 6 列的陰影為止，沉下去的名牌不會露到排行榜外面（上面和左右不切，跳起來的陰影、震動照常） */
+.lb.has-more { clip-path: inset(-6em -3em 0 -3em); }
+/* 剛被擠出前五：在第 6 名完整停一下、蓋在陰影上面 */
+.lb li.bumped { z-index: 1; }
 
 /* 窄而高（手機直拿）：一欄，歌名在上、排行榜在下，封面收起來 */
 @media (max-width: 44rem) {
