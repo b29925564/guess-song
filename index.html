@@ -123,8 +123,13 @@
           <p id="stage-sub" class="stage-sub"></p>
         </div>
 
+        <!-- 白熱化開場：先秀「目前排名」，和第一名差不到 200 分的人亮著、括號框起來寫 < 200，其他人變暗；探照燈照著亮的那幾組 -->
+        <div id="heat-scrim" class="heat-scrim" hidden aria-hidden="true"></div>
+        <div id="heat-board" class="heat-board" hidden>
+          <p class="label">目前排名</p>
+          <div class="hb-w"><ol id="hb-lb" class="hb-lb"></ol><div id="hb-brk" class="hb-brk" aria-hidden="true"><svg><path/></svg><b>&lt; 200</b></div></div>
+        </div>
         <div id="countdown" class="countdown" hidden aria-live="assertive"></div>
-        <canvas id="heat-fire" class="heat-fire" hidden aria-hidden="true"></canvas>
 
         <!-- 暫停選單：像遊戲的選單，大字「已暫停」，下面一排直的選項；偏好設定要點開才出來 -->
         <div id="paused-overlay" class="paused-overlay" hidden role="dialog" aria-modal="true" aria-labelledby="paused-title">

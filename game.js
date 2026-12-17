@@ -23,10 +23,12 @@ window.GameEngine = (() => {
   const ARTIST_POINTS = 50;
   // 白熱化階段：最後一題開始時，只要有人和第一名差不到 200 分，這題所有得分和扣分都放大，
   // 最高 300 分（口頭回答 ×1.5：150＋搶快 75＋連歌手 75；四選一 ×2：200＋搶快 100）。
-  // 倒數前先在電視上依序秀出「白熱化階段」和「最後一題最高 300 分」，所以這題倒數多 1.8 秒
+  // 倒數前電視先秀「目前排名」聚光燈（4.8 秒：差不到 200 分的人亮著、括號寫 < 200），
+  // 再依序秀出「白熱化階段」和「最後一題最高 300 分」（1.8 秒），所以這題倒數多 6.6 秒
   const HEAT_GAP = 200;
   const HEAT_MAX = 300;
-  const HEAT_INTRO_MS = 1800;
+  const HEAT_SPOT_MS = 4800;
+  const HEAT_INTRO_MS = HEAT_SPOT_MS + 1800;
   // 開場：按下開始遊戲後，電視上選到的曲風字飛到畫面中間（0.75 秒）、停 0.8 秒、再飛進左上角的曲風膠囊（0.7 秒），
   // 落定後才數 3、2、1。載入歌曲的時間算在裡面：第一題的倒數至少多 1.5 秒（停留＋飛走），載入很快時再補到從按下起 2.25 秒
   const GENRE_INTRO_MS = 2250;
@@ -116,7 +118,7 @@ window.GameEngine = (() => {
         buzzArtistOk: !!(game.buzz && game.buzz.artistOk),
         lastResult: game.lastResult,
         // 白熱化階段：heatScale 是這題分數的倍數（文字裡的 +50、扣 50 都要乘上它）
-        heat: !!game.heat, heatMax: HEAT_MAX, heatScale: heatScale(), heatIntroMs: game.heat ? HEAT_INTRO_MS : 0,
+        heat: !!game.heat, heatMax: HEAT_MAX, heatScale: heatScale(), heatIntroMs: game.heat ? HEAT_INTRO_MS : 0, heatSpotMs: game.heat ? HEAT_SPOT_MS : 0, heatGap: HEAT_GAP,
         introMs: game.phase === 'countdown' ? game.introMs : 0,
         phaseEndsAt: game.phaseEndsAt,
         playedMs: game.playedMs + (game.phase === 'playing' ? Date.now() - game.playStartedAt : 0),

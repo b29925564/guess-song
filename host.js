@@ -698,77 +698,6 @@
     }, 100);
   }
 
-  // ---------- 白熱化階段的火焰邊框 ----------
-  // 最後一題進白熱化時，音樂播放（含搶答作答）期間電視四邊燒起火焰：WebGL 擾動噪聲從畫面邊緣往內燒，
-  // 外焰紅橘、只有最靠焰心的一小段帶彩色（沿邊緣慢慢流動），焰尖切得鋒利；整體每 2.8 秒慢慢漲落一次。
-  // 只燒在最外圈（約畫面高 7%），用濾色疊上去不擋字；為了省電視效能用 0.6 倍解析度畫、中間直接跳過。
-  // 減少動態效果：停在一個不動的樣子
-  // 玩法說明動畫（howto.js）的白熱化那一段也用同一支火焰，所以做成工廠函式
-  const makeHeatFire = (cv) => {
-    const g = cv.getContext('webgl', { premultipliedAlpha: true, alpha: true, antialias: false });
-    let on = false, raf = 0, uR, uT, uB;
-    const still = () => document.documentElement.classList.contains('rm') || matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const FS = `precision highp float;uniform vec2 R;uniform float T,B;
-    float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
-    float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
-    float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<5;i++){v+=a*n(p);p=p*2.03+vec2(1.7,9.2);a*=.5;}return v;}
-    float fl(float u,float d,float s){vec2 p=vec2(u*11.+s,d*16.-T*2.6);
-      vec2 q=vec2(fbm(p+vec2(0.,T*.4)),fbm(p+vec2(5.2,1.3-T*.3)));float k=fbm(p+2.2*q);
-      return 1.-d/(.07*B)+(k-.5)*1.9;}
-    vec3 hsv(float h){return clamp(abs(mod(h*6.+vec3(0.,4.,2.),6.)-3.)-1.,0.,1.);}
-    void main(){vec2 uv=gl_FragCoord.xy/R.y;float w=R.x/R.y;
-      if(min(min(uv.y,1.-uv.y),min(uv.x,w-uv.x))>.16){gl_FragColor=vec4(0.);return;}
-      float P=2.*w+2.,v=fl(uv.x,uv.y,0.),pp=uv.x,t;
-      t=fl(uv.x,1.-uv.y,31.);if(t>v){v=t;pp=w+1.+(w-uv.x);}
-      t=fl(uv.y,uv.x,57.);if(t>v){v=t;pp=2.*w+1.+(1.-uv.y);}
-      t=fl(uv.y,w-uv.x,83.);if(t>v){v=t;pp=w+uv.y;}
-      float hu=fract(pp/P*1.5-T*.06);vec3 hc=hsv(hu),hc2=hsv(fract(hu+.08));
-      hc=mix(hc,vec3(dot(hc,vec3(.33))),.15);hc2=mix(hc2,vec3(dot(hc2,vec3(.33))),.15);
-      float a=smoothstep(.0,.05,v);
-      vec3 c=mix(vec3(.42,.02,.0),vec3(.9,.12,.03),smoothstep(.0,.3,v));
-      c=mix(c,vec3(1.,.28,.06),smoothstep(.3,.6,v));c=mix(c,vec3(1.,.5,.14),smoothstep(.6,.8,v));
-      c=mix(c,mix(hc,vec3(1.),.2),smoothstep(.8,1.05,v));c=mix(c,mix(hc2,vec3(1.),.45),smoothstep(1.1,1.5,v));
-      a*=smoothstep(-.05,.25,v)*.95;gl_FragColor=vec4(c*a,a);}`;
-    if (g) {
-      const sh = (type, src) => { const o = g.createShader(type); g.shaderSource(o, src); g.compileShader(o); return o; };
-      const prog = g.createProgram();
-      g.attachShader(prog, sh(g.VERTEX_SHADER, 'attribute vec2 p;void main(){gl_Position=vec4(p,0,1);}'));
-      g.attachShader(prog, sh(g.FRAGMENT_SHADER, FS));
-      g.linkProgram(prog); g.useProgram(prog);
-      g.bindBuffer(g.ARRAY_BUFFER, g.createBuffer());
-      g.bufferData(g.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), g.STATIC_DRAW);
-      const loc = g.getAttribLocation(prog, 'p');
-      g.enableVertexAttribArray(loc); g.vertexAttribPointer(loc, 2, g.FLOAT, false, 0, 0);
-      uR = g.getUniformLocation(prog, 'R'); uT = g.getUniformLocation(prog, 'T'); uB = g.getUniformLocation(prog, 'B');
-    }
-    function draw(ms) {
-      const W = Math.round(cv.clientWidth * 0.6), H = Math.round(cv.clientHeight * 0.6);
-      if (!W || !H) return;
-      if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
-      const t = still() ? 4 : ms / 1000;
-      g.viewport(0, 0, W, H);
-      g.uniform2f(uR, W, H); g.uniform1f(uT, t);
-      g.uniform1f(uB, 0.72 + 0.28 * (0.5 - 0.5 * Math.cos(t * Math.PI * 2 / 2.8)));
-      g.drawArrays(g.TRIANGLE_STRIP, 0, 4);
-    }
-    function loop(ms) {
-      draw(ms);
-      if (on && !still()) raf = requestAnimationFrame(loop);
-    }
-    return {
-      run(want) {
-        if (!g) return;
-        cv.classList.toggle('on', want);
-        if (want === on) return;
-        on = want;
-        cancelAnimationFrame(raf);
-        if (on) { cv.hidden = false; raf = requestAnimationFrame(loop); }
-        else setTimeout(() => { if (!on) cv.hidden = true; }, 900); // 淡出後才藏起來
-      },
-    };
-  };
-  window.makeHeatFire = makeHeatFire;
-  const HeatFire = makeHeatFire($('heat-fire'));
 
   // ---------- 音浪（跟著正在播的歌跳） ----------
   // 題目音樂接到 Web Audio 的分析器上，量 40 個頻段（低音在左）。
@@ -992,7 +921,7 @@
     $('judge-late').innerHTML = `超過時間${kb('lock')}`;
 
     Viz.run(['countdown', 'playing', 'answering'].includes(s.phase));
-    HeatFire.run(!!s.heat && ['playing', 'answering'].includes(s.phase) && !s.paused);
+    Spot.sync(s);
     $('countdown').hidden = s.phase !== 'countdown' || s.paused || (!!s.introMs && s.phaseEndsAt - now() > 3000); // 開場曲風飛入時還不出倒數
     document.querySelector('.deck').classList.toggle('waiting', s.phase === 'countdown');
     // 搶答、公布答案的面板是玻璃（透明），後面的音浪要藏起來，不然會透到玻璃上面
@@ -1141,6 +1070,83 @@
   // ---------- 公布答案的排行榜：答對的人分數往上數，超過別人時有跨越的動態 ----------
   // 超過 0～1 人：衝刺（越爬越快，跨過時被超的人壓扁、閃一下、兩人一起震）
   // 超過 2 人以上：蓄力浮起 → 一跳到位，被超的人一整塊滑下去 → 像石頭一樣重重落下，所有人一起震
+  // ---------- 白熱化開場的「目前排名」聚光燈 ----------
+  // 倒數一開始：黑幕 → 排行榜（公布答案同款名牌，前五名＋第 6 名漸淡）浮上來 → 1.3 秒時只留和第一名差不到 200 分的人亮著、
+  // 其他人變暗，探照燈照向亮的那幾組 → 2.3 秒右邊畫出括號寫 < 200 → 聚光燈段結束前 0.5 秒排行榜淡出，接「白熱化階段」。
+  // 進度跟著倒數剩下的時間算（tick(el)），重新整理或晚加入的電視會直接跳到該有的樣子
+  const reduceMotion = () => document.documentElement.classList.contains('rm') || (motionPref === 'system' && matchMedia('(prefers-reduced-motion: reduce)').matches);
+  // 探照燈：final-fx.js 的同一支（結算冠軍用的），只打燈不噴彩屑。白熱化那題一亮起來就不關，直到結算接手
+  const Spot = (() => {
+    let on = false, tgt = null;
+    const live = ['countdown', 'playing', 'answering', 'reveal', 'loading'];
+    return {
+      on() { if (on || !window.FinalFX || reduceMotion()) return; on = true; FinalFX.spot('#f6c453', () => tgt); },
+      aim(el) { tgt = el; },
+      top(v) { document.documentElement.classList.toggle('heat-top', !!v); },
+      sync(s) {
+        if (s.phase === 'gameover') { on = false; tgt = null; this.top(false); return; } // 結算的揭曉動畫會自己重開探照燈
+        if (s.paused) this.top(false); // 暫停選單要蓋在燈上面；繼續後倒數會再把燈拉回黑幕上面
+        if (s.heat && live.includes(s.phase)) { if (s.phase !== 'countdown') { this.top(false); tgt = null; this.on(); } return; }
+        this.top(false); tgt = null;
+        if (on) { on = false; FinalFX.stop(); }
+      },
+    };
+  })();
+  const HB = (() => {
+    const box = $('heat-board'), ol = $('hb-lb'), brk = $('hb-brk');
+    const V = 5;
+    let key = '', nl = 0, step = 0;
+    function start(s) {
+      const ps = s.players || [], gap = s.heatGap || 200, top = ps.length ? ps[0].score : 0;
+      const k = s.round + ':' + ps.map((p) => p.id + p.score).join();
+      if (k === key) return;
+      key = k; step = 0;
+      nl = Math.min(V, ps.filter((p) => top - p.score < gap).length);
+      const shown = ps.slice(0, ps.length > V ? V + 1 : V);
+      let rank = 0;
+      ol.innerHTML = shown.map((p, i) => {
+        if (i === 0 || p.score !== shown[i - 1].score) rank = i + 1; // 同分同名次
+        return `<li class="pcap${i === V ? ' fade' : ''}" style="--c:${p.color};--dl:${i * 0.08}s"${i === V ? ' aria-hidden="true"' : ''}><span class="rank">${rank}</span><span class="name"></span><span class="score">${fmt(p.score)}</span></li>`;
+      }).join('');
+      [...ol.children].forEach((li, i) => { li.querySelector('.name').textContent = shown[i].name; });
+      box.className = 'heat-board'; brk.className = 'hb-brk'; brk.hidden = true;
+      box.hidden = false;
+    }
+    function bracket() {
+      const li = [...ol.children], w = ol.getBoundingClientRect(), a = li[0].getBoundingClientRect(), b = li[nl - 1].getBoundingClientRect();
+      const em = parseFloat(getComputedStyle(box).fontSize), H = b.bottom - a.top, W = 0.7 * em, r = 0.35 * em;
+      const sv = brk.querySelector('svg'), path = brk.querySelector('path');
+      sv.setAttribute('width', W); sv.setAttribute('height', H); sv.setAttribute('viewBox', `0 0 ${W} ${H}`);
+      path.setAttribute('d', `M0 0 H${W - r} Q${W} 0 ${W} ${r} V${H - r} Q${W} ${H} ${W - r} ${H} H0`);
+      path.style.setProperty('--len', path.getTotalLength());
+      Object.assign(brk.style, { top: `${a.top - w.top}px`, height: `${H}px` });
+      brk.hidden = false;
+      requestAnimationFrame(() => brk.classList.add('on'));
+    }
+    // 照著亮的那幾組：探照燈對準這一塊的中心
+    const group = () => {
+      const t = box.querySelector('.hb-tgt') || box.appendChild(Object.assign(document.createElement('span'), { className: 'hb-tgt' }));
+      const li = [...ol.children], w = box.getBoundingClientRect(), a = li[0].getBoundingClientRect(), b = li[nl - 1].getBoundingClientRect();
+      Object.assign(t.style, { position: 'absolute', left: `${a.left - w.left}px`, top: `${a.top - w.top}px`, width: `${a.width}px`, height: `${b.bottom - a.top}px` });
+      return t;
+    };
+    function tick(el, spotMs) {
+      if (box.hidden || !ol.children.length) return;
+      if (step < 1 && el >= 0) { step = 1; box.classList.add('in'); }
+      if (step < 2 && el >= 1300) {
+        step = 2;
+        box.classList.add('dim');
+        [...ol.children].forEach((li, i) => { li.classList.toggle('lit', i < nl); li.classList.toggle('off', i >= nl); });
+        Spot.top(true); Spot.aim(group()); Spot.on();
+      }
+      if (step < 3 && el >= 2300) { step = 3; if (nl) bracket(); }
+      if (step < 4 && el >= spotMs - 500) { step = 4; box.classList.add('out'); }
+      if (step < 5 && el >= spotMs) { step = 5; box.hidden = true; }
+    }
+    function stop() { key = ''; step = 0; box.hidden = true; box.className = 'heat-board'; }
+    return { start, tick, stop };
+  })();
+
   const LB = (() => {
     const box = $('lb');
     const ROW = 3.1, GAP = 0.5; // 以 em 計，乘上 --k
@@ -1573,26 +1579,31 @@
         if (s.introMs && left <= 3700) GI.toChip();
         if (intro) { lastCount = -1; if (cd.innerHTML) cd.innerHTML = ''; }
         else if (s.heat) {
-          // 白熱化階段：先出「白熱化階段」，0.9 秒後「最後一題最高 300 分」，再 0.9 秒才數 3、2、1。
-          // 數字的位置一開始就留好（看不見的 3），字不會跟著往上跳
-          if (!cd.classList.contains('heat')) {
-            cd.classList.add('heat');
+          // 白熱化階段：先秀排行榜聚光燈（HB），再出「白熱化階段」，0.9 秒後「最後一題最高 300 分」，再 0.9 秒才數 3、2、1。
+          // 數字的位置一開始就留好（看不見的 3），字不會跟著往上跳。黑幕是獨立的 #heat-scrim，探照燈夾在黑幕和字中間
+          const el = s.heatIntroMs + 3000 - left, spot = s.heatSpotMs || 0;
+          if (!cd.classList.contains('heat')) { cd.classList.add('heat'); cd.innerHTML = ''; lastCount = -1; }
+          $('heat-scrim').hidden = false;
+          HB.start(s); HB.tick(el, spot);
+          if (el >= spot && !cd.firstChild) {
             cd.innerHTML = `<p class="cd-t">白熱化階段</p><p class="cd-s">最後一題最高 <b>${fmt(s.heatMax)}</b> 分</p><p class="cd-n"><span class="ph" aria-hidden="true">3</span></p>`;
-            lastCount = -1;
+            Spot.top(true); Spot.aim(cd.querySelector('.cd-t')); Spot.on();
           }
-          cd.classList.toggle('s-on', s.heatIntroMs + 3000 - left >= 900);
+          cd.classList.toggle('s-on', el - spot >= 900);
           if (left <= 3000) {
             const n = Math.max(1, Math.ceil(left / 1000));
-            if (n !== lastCount) { lastCount = n; cd.querySelector('.cd-n').innerHTML = `<span>${n}</span>`; sfx.tick(); }
+            if (n !== lastCount && cd.querySelector('.cd-n')) { lastCount = n; cd.querySelector('.cd-n').innerHTML = `<span>${n}</span>`; sfx.tick(); }
           }
         } else {
           if (cd.classList.contains('heat')) { cd.classList.remove('heat', 's-on'); lastCount = -1; }
+          if (!$('heat-scrim').hidden) { $('heat-scrim').hidden = true; HB.stop(); }
           const n = Math.max(1, Math.ceil(left / 1000));
           if (n !== lastCount) { lastCount = n; cd.innerHTML = `<span>${n}</span>`; sfx.tick(); }
         }
       } else {
         lastCount = -1;
         if (cd.classList.contains('heat')) { cd.classList.remove('heat', 's-on'); cd.innerHTML = ''; }
+        if (!$('heat-scrim').hidden) { $('heat-scrim').hidden = true; HB.stop(); }
       }
 
       let played = s.playedMs;

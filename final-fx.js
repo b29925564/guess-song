@@ -239,7 +239,8 @@ void main(){
       t0 = performance.now(); raf = requestAnimationFrame(frame);
     },
     // 只打探照燈照著 tgt()，不噴彩屑
-    spot(color, tgt) { this.start(color, tgt); lit = true; },
+    // 彩屑圖層要藏起來：只打燈時不會重畫它們，不藏會留著上一次結算的彩屑
+    spot(color, tgt) { this.start(color, tgt); lit = true; [cb, cf].forEach((o) => { if (o) o.cv.hidden = true; }); },
     // 冠軍砸下的那一刻：探照燈亮起、禮炮噴出
     champ() { if (running) burst = (performance.now() - t0) / 1000; },
     // 在這些元素裡各畫一頂黃金皇冠；still＝減少動態效果，只畫一張靜止的
