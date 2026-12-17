@@ -9,6 +9,7 @@
   const idStore = devTab ? {
     get(k, d) { try { const v = sessionStorage.getItem(k); return v === null ? d : v; } catch (e) { return d; } },
     set(k, v) { try { sessionStorage.setItem(k, v); } catch (e) { /* */ } },
+    remove(k) { try { sessionStorage.removeItem(k); } catch (e) { /* */ } },
   } : store;
   let myId = idStore.get(LS_ID, '');
   if (!myId) { myId = 'p' + Math.random().toString(36).slice(2, 10) + Date.now().toString(36); idStore.set(LS_ID, myId); }
@@ -150,7 +151,7 @@
     } else if (msg.t === 'kicked') {
       joined = false;
       everJoined = false;
-      if (!msg.msg) { myName = ''; idStore.set(LS_NAME, ''); $('name').value = ''; }
+      if (!msg.msg) { myName = ''; idStore.remove(LS_NAME); $('name').value = ''; }
       net.stop();
       show('join');
       $('join-error').textContent = msg.msg || '主持人已將你移出這局遊戲。要再加入，請輸入暱稱後按「加入遊戲」。';

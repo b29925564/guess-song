@@ -226,6 +226,7 @@
     else if (act === 'resume') cmd('resume');
     else if (act === 'next') cmd('skip');
     else if (act === 'lobby') cmd('lobby');
+    else if (act === 'skipFx') cmd('skipFx');
   });
 
   // ---------- 選單 ----------
@@ -376,7 +377,7 @@
   function renderActions(s) {
     const bar = $('actions');
     const main = $('a-main');
-    const set = (act, label, disabled = false) => { main.dataset.act = act; main.textContent = label; main.disabled = disabled; main.hidden = false; };
+    const set = (act, label, disabled = false, ghost = false) => { main.dataset.act = act; main.textContent = label; main.disabled = disabled; main.hidden = false; main.className = ghost ? 'btn-ghost' : 'btn-primary'; };
     $('a-pause').hidden = true;
     $('a-skip').hidden = true;
     $('a-end').hidden = true;
@@ -384,7 +385,7 @@
     bar.hidden = false;
     if (s.phase === 'lobby') set('start', s.players.length ? '開始遊戲' : '等玩家加入', !s.players.length);
     else if (s.phase === 'loading') bar.hidden = true;
-    else if (s.phase === 'gameover') set('lobby', '再玩一局');
+    else if (s.phase === 'gameover') { if (s.finalFx) set('skipFx', '跳過動畫', false, true); else set('lobby', '再玩一局'); }
     else if (s.paused) {
       set('resume', '繼續遊戲');
       $('a-skip').hidden = false;
@@ -427,6 +428,7 @@
       renderScores($('o-list'), s, true);
     } else { show('v-round'); renderRound(s); }
     renderActions(s);
+    fitJudge();
     if (!s.judgeEdit && $('m-rejudge').open) $('m-rejudge').close();
     if ($('m-adjust').open) renderAdjust();
 
@@ -435,6 +437,18 @@
     prevPhase = s.phase;
   }
 
+  // 判定鈕放不下（標題換行、名字很長、字放大）就改排 2×2，不被下面的動作列蓋住
+  function fitJudge() {
+    const b = document.body;
+    b.classList.remove('j-tight');
+    if ($('judge').hidden || b.classList.contains('big-text') || !$('v-round').classList.contains('active')) return;
+    const act = $('actions');
+    const limit = act.hidden ? innerHeight : act.getBoundingClientRect().top;
+    const last = Math.max(...[...$('judge').querySelectorAll('button:not([hidden])')].map((x) => x.getBoundingClientRect().bottom));
+    if (last > limit - 4 || document.scrollingElement.scrollHeight > innerHeight + 1) b.classList.add('j-tight');
+  }
+  addEventListener('resize', fitJudge);
+  if (document.fonts) document.fonts.ready.then(fitJudge);
   const answerLeft = (s) => Math.max(0, Math.ceil((s.answerLocked ? s.answerLeftMs : s.answerDeadline - (Date.now() + clockOffset)) / 1000));
   // 播放進度條
   function tick() {
@@ -447,7 +461,7 @@
       $('r-bar').setAttribute('aria-valuenow', String(Math.round(frac * 100)));
       if (s.phase === 'answering' && s.settings.mode === 'judge' && s.buzzer && !s.lastResult && !s.paused && !s.answerLocked) {
         const t = `${s.buzzer.name} 搶到了，剩 ${answerLeft(s)} 秒`;
-        if ($('r-phase').textContent !== t) $('r-phase').innerHTML = phrase(t);
+        if ($('r-phase').textContent !== t) { $('r-phase').innerHTML = phrase(t); fitJudge(); }
       }
       if (s.phase === 'answering' && s.settings.mode === 'choice' && s.answerDeadline && !s.lastResult && !s.paused) {
         const left = Math.max(0, Math.ceil((s.answerDeadline - (Date.now() + clockOffset)) / 1000));
