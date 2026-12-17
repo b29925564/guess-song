@@ -72,7 +72,11 @@
   // 說明一律排在畫面下方同一區（.hw-foot），兩行時間距由容器決定
   const note = (text, dl = 0) => {
     let f = q('.hw-foot');
-    if (!f) { sc.insertAdjacentHTML('beforeend', '<div class="hw-foot"></div>'); f = q('.hw-foot'); }
+    if (!f) {
+      const top = SCENES[cur].foot;
+      sc.insertAdjacentHTML('beforeend', `<div class="hw-foot"${top != null ? ` style="top:${top}em;bottom:auto"` : ''}></div>`);
+      f = q('.hw-foot');
+    }
     f.insertAdjacentHTML('beforeend', `<p class="hw-note" style="--dl:${dl}s">${text}</p>`);
   };
   function hl(text) {
@@ -151,8 +155,8 @@
   const stamp = (text, pos = '', cls = '') => add(`<p class="hw-stamp ${cls}"${pos ? ` style="${pos}"` : ''}><span>${text}</span></p>`);
 
   const SCENES = [
-    { label: '搶答', dur: 6800, run() {
-      sc.innerHTML = H(0) + '<div class="viz hw-viz" aria-hidden="true"><div class="viz-glow"></div><canvas class="viz-bars"></canvas></div>' + threePhones(14.5, 14, 8.5);
+    { label: '搶答', dur: 6800, y: -1.88, run() {
+      sc.innerHTML = H(1) + '<div class="viz hw-viz" aria-hidden="true"><div class="viz-glow"></div><canvas class="viz-bars"></canvas></div>' + threePhones(14.5, 14, 8.5);
       mountPhones(); allPlaying();
       viz = window.makeViz ? window.makeViz(q('.hw-viz')) : null;
       viz && viz.run(true);
@@ -170,8 +174,8 @@
       at(3200, () => setPhone(P.h, buzzed(P.b, P.h)));
       at(3600, () => hl('最快按的人作答'));
     } },
-    { label: '作答', dur: 9000, run() {
-      sc.innerHTML = H(3.4) + phone(P.b, 10.5, 13, 8.5);
+    { label: '作答', dur: 9000, y: -2.38, run() {
+      sc.innerHTML = H(3.7) + phone(P.b, 10.5, 13, 8.5);
       mountPhones(); setPhone(P.b, buzzed(P.b, P.b));
       hl('大聲說出答案');
       at(1200, () => add('<div class="hw-bub" id="hw-first" style="left:15.43em;top:5.71em">晴天！</div>'));
@@ -181,8 +185,8 @@
       at(5300, () => { $('hw-redo').classList.add('void'); $('hw-first').classList.add('keep'); stamp('改口不算', 'left:44.5em;top:18.2em;right:auto', 'sm'); });
       at(6600, () => hl('想清楚再說出口'));
     } },
-    { label: '搶快', dur: 6600, run() {
-      sc.innerHTML = H(3.6) + `<p class="hw-big hw-pop">+100</p><div class="hw-track"><div class="hw-bar"></div><span class="hw-mk">${icon('bell')}</span><div class="hw-ends"><span>音樂開始</span><span>音樂結束</span></div></div>`;
+    { label: '搶快', dur: 6600, y: -3.22, run() {
+      sc.innerHTML = H(3.1) + `<p class="hw-big hw-pop">+100</p><div class="hw-track"><div class="hw-bar"></div><span class="hw-mk">${icon('bell')}</span><div class="hw-ends"><span>音樂開始</span><span>音樂結束</span></div></div>`;
       hl('答對歌名 100 分');
       const big = q('.hw-big');
       at(1500, () => { hl('越早搶到加越多'); q('.hw-mk').style.left = '24%'; });
@@ -190,14 +194,14 @@
       at(3500, () => countUp(big, 100, 138, 500, (v) => '+' + v, () => { big.classList.remove('hw-pop', 'bump'); void big.offsetWidth; big.classList.add('bump'); }));
       at(3700, () => add('<p class="hw-cap">搶快加分最多 <em>+50</em></p>'));
     } },
-    { label: '計分', dur: 7400, run() {
-      sc.innerHTML = H(0.6) + `<ol class="hw-tb">${ROWS.map((r, i) => row(r, i, 0.5 + i * 0.55)).join('')}</ol>`;
+    { label: '計分', dur: 7400, y: -1.74, foot: 24.0, run() {
+      sc.innerHTML = H(0.7) + `<ol class="hw-tb">${ROWS.map((r, i) => row(r, i, 0.5 + i * 0.55)).join('')}</ol>`;
       hl('前 25 秒內搶到');
       at(3600, () => { note('說錯或沒說都算 ✕'); note('答對歌名再加搶快分', 0.6); });
     } },
     // 其他列變暗 → 歌名✕歌手✓ 那一列金框 → ±0 數到 +50
-    { label: '最後 5 秒', dur: 6800, run() {
-      sc.innerHTML = H(3) + `<ol class="hw-tb" style="top:8em">${ROWS.map((r, i) => row(r, i, 0)).join('')}</ol>`;
+    { label: '最後 5 秒', dur: 6800, y: -1.64, run() {
+      sc.innerHTML = H(3.2) + `<ol class="hw-tb" style="top:8em">${ROWS.map((r, i) => row(r, i, 0)).join('')}</ol>`;
       hl('最後 5 秒可以只猜歌手');
       at(1200, () => sc.querySelectorAll('.hw-row').forEach((r) => { if (r.dataset.i !== '2') r.classList.add('dim'); }));
       at(2000, () => q('.hw-row[data-i="2"]').classList.add('flip'));
@@ -207,7 +211,7 @@
         countUp(n, 0, 50, 700, (v) => (v ? '+' + v : '±0'), () => { n.classList.add('bump'); });
       });
     } },
-    { label: '小秘訣', dur: 8400, run() {
+    { label: '小秘訣', dur: 8400, y: -2.4, run() {
       const opt = (said, d, v, color, what, best = '') => `<div class="hw-opt${best}"><div class="hw-bub down" style="--dl:${d}s">${said}</div><div class="hw-res" style="--dl:${d + 0.6}s"><b style="color:var(${color})">${v}</b><span>${what}</span></div></div>`;
       sc.innerHTML = H(3.8) + `<div class="hw-cmp" style="top:8.6em">${opt('七里香？', 0.4, '-50', '--bad', '亂猜歌名')}${opt('……', 1.5, '-50', '--bad', '不說')}${opt('周杰倫！', 2.6, '±0', '--text', '只說歌手', ' best')}</div>`;
       hl('不小心搶到 又不知道歌名？');
@@ -215,8 +219,8 @@
       // 快結束時，在「只說歌手」正下方補一句提示
       at(5800, () => q('.hw-opt.best').insertAdjacentHTML('beforeend', '<p class="hw-tip">最後 5 秒猜對歌手<br>還有 <em>+50</em> 分</p>'));
     } },
-    { label: '答錯', dur: 13000, run() {
-      sc.innerHTML = H(0) + threePhones(12.6, BUB_GAP, 8);
+    { label: '答錯', dur: 13000, y: -1.36, foot: 27.7, run() {
+      sc.innerHTML = H(-0.6) + threePhones(12.6, BUB_GAP, 8);
       mountPhones(); allPlaying();
       hl('答錯扣 50 分');
       at(900, () => add('<p class="hw-ans">（正確答案是〈晴天〉）</p>'));
@@ -240,8 +244,8 @@
       at(10700, () => gain(2, 140, 'hw-right', 7.8));
     } },
     // 最後 5 秒前只說歌手：±0、出局。下一組搶到的人可以順便說歌手，歌名歌手都對就多拿 50
-    { label: '還能搶', dur: 10000, run() {
-      sc.innerHTML = H(0) + threePhones(11, BUB_GAP, 8);
+    { label: '還能搶', dur: 10000, y: -1.68, foot: 26.1, run() {
+      sc.innerHTML = H(1) + threePhones(11, BUB_GAP, 8);
       mountPhones(); allPlaying();
       hl('最後 5 秒前只說歌手');
       at(600, () => { press(P.b); PL.forEach((p) => setPhone(p, buzzed(P.b, p))); });
@@ -255,9 +259,9 @@
       at(6800, () => note('過早只說歌手 會幫到下一組'));
     } },
     // 別人作答時不要出聲：旁邊小聲講的答案，搶到的人照說就拿分
-    { label: '別出聲', dur: 8600, run() {
+    { label: '別出聲', dur: 8600, y: -0.96, run() {
       const G = 17;
-      sc.innerHTML = H(0) + threePhones(11, G, 8);
+      sc.innerHTML = H(1) + threePhones(11, G, 8);
       mountPhones();
       PL.forEach((p) => setPhone(p, buzzed(P.m, p)));
       hl('別人作答時記得閉嘴');
@@ -268,7 +272,7 @@
       at(5400, () => stamp('會幫到別組'));
     } },
     // 用公布答案時的「目前排名」：第一、二名差不到 200 分 → 只有這兩組亮著、探照燈照過去，其他人暗下去 → 白熱化
-    { label: '白熱化', dur: 10500, run() {
+    { label: '白熱化', dur: 10500, y: -1.52, run() {
       const rows = [{ ...P.b, s: 820 }, { ...P.m, s: 700 }, { ...P.h, s: 540 }, { id: 'y', n: '小美', c: '#2cdcaf', s: 430 }, { id: 'd', n: '大雄', c: '#fea572', s: 300 }];
       sc.innerHTML = H(0) + `<div class="hw-rb reveal-board"><p class="label">目前排名</p><ol class="lb" style="height:${rows.length * 3.6 - 0.5}em">${rows.map((r, i) => `<li class="pcap hw-in" style="--c:${r.c};--d:${-i * 1.3}s;top:${i * 3.6}em;--dl:${0.2 + i * 0.08}s" data-i="${i}"><span class="rank">${i + 1}</span><span class="name">${r.n}</span><span class="score">${r.s}</span></li>`).join('')}</ol><span class="hw-spot-tgt"></span></div>`;
       hl('最後一題開始前');
@@ -310,6 +314,9 @@
       } else c.removeAttribute('aria-current');
     });
     sc.innerHTML = '';
+    // 每一段整組（大標＋示範＋說明）在進度列下方到畫面底之間置中、略偏上（上：下＝2：3）；
+    // y 是用 Playwright 量出每段所有元素出現過的範圍算的，改了版面要重量
+    sc.style.translate = `0 ${SCENES[cur].y || 0}em`;
     SCENES[cur].run();
     if (cur < SCENES.length - 1) at(SCENES[cur].dur, () => go(cur + 1));
   }
@@ -361,6 +368,7 @@
     else if ((e.key === 'p' || e.key === 'P') && !e.ctrlKey && !e.metaKey && !e.altKey) { e.preventDefault(); setPaused(!paused); }
     else if (e.key === ' ' && !(e.target.closest && e.target.closest('button'))) { e.preventDefault(); setPaused(!paused); }
     else if (e.key === 'Tab') return;
+    else if ((e.key === 'f' || e.key === 'F') && !e.ctrlKey && !e.metaKey && !e.altKey) return; // 全螢幕快捷鍵照常給電視處理
     else if ((e.key === 'Enter' || e.key === ' ') && e.target.closest && e.target.closest('button')) return;
     e.stopImmediatePropagation();
   }, true);

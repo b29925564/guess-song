@@ -156,7 +156,7 @@ html.rm .howto *, html.rm .howto *::before { animation-duration: 0.01ms !importa
   animation: hw-stamp 0.45s cubic-bezier(0.3, 1.4, 0.5, 1) both; }
 @keyframes hw-stamp { 0% { opacity: 0; scale: 2.6; } 60% { opacity: 1; scale: 0.94; } 100% { scale: 1; } }
 /* 白熱化：公布答案時的「目前排名」（host.css .reveal-board／.lb，同一套名牌），放大到舞台上 */
-.hw-rb { position: absolute; left: 50%; top: 4.4em; width: 24em; translate: -50% 0; display: block; transition: opacity 0.5s, scale 0.6s; }
+.hw-rb { position: absolute; left: 50%; top: 4.8em; width: 24em; translate: -50% 0; display: block; transition: opacity 0.5s, scale 0.6s; }
 .howto .hw-rb .label { margin: 0 0 0.5em; font-size: 1.05em; }
 .howto .hw-rb .lb { font-size: 1.3em; }
 .howto .hw-rb .lb li { will-change: auto; transition: opacity 0.5s; }
