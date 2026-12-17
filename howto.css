@@ -23,7 +23,7 @@
 
 /* 場景 */
 /* 場景分三區：大標（上）、主體（中，約 6–27em）、說明（下，.hw-foot），區與區之間至少留 1em */
-.hw-sc { position: absolute; left: 0; right: 0; top: 5.5em; bottom: 0; }
+.hw-sc { position: absolute; left: 0; right: 0; top: 7em; bottom: 0; }
 .hw-hl { position: absolute; left: 0; right: 0; top: 0; height: 3.3em; margin: 0; text-align: center; }
 .hw-hl span { position: absolute; inset: 0; font: 900 2.6em/1.25 var(--display); letter-spacing: 0.02em; animation: hw-in 0.5s cubic-bezier(0.2, 1.3, 0.4, 1) both; }
 .hw-hl span.out { animation: hw-out 0.25s ease-in both; }
@@ -46,11 +46,11 @@ html.lg-on .hw-ph.lg { background: transparent; border-color: transparent; box-s
 .hw-if.ready { opacity: 1; }
 
 /* 音浪：電視播放中同一套（host.js mkViz，模擬的動畫）；停下來柱子自己落下再淡出 */
-.howto .hw-viz { position: absolute; left: 50%; top: 5.5em; width: 36em; height: 7em; translate: -50% 0; transition: opacity 0.4s 0.5s; }
+.howto .hw-viz { position: absolute; left: 50%; top: 7em; width: 36em; height: 7em; translate: -50% 0; transition: opacity 0.4s 0.5s; }
 .hw-viz.stop { opacity: 0; }
 
 /* 電視的搶答畫面（遊戲的 .buzz-overlay）縮成音浪那一格 */
-.howto .hw-bo { inset: auto; left: 50%; top: 4.75em; translate: -50% 0; padding: 0.5em 2em; white-space: nowrap; }
+.howto .hw-bo { inset: auto; left: 50%; top: 6.25em; translate: -50% 0; padding: 0.5em 2em; white-space: nowrap; }
 .howto .hw-bo .buzz-name { font-size: 4.4em; }
 
 /* 示範手指點一下 */
@@ -74,10 +74,10 @@ html.lg-on .hw-ph.lg { background: transparent; border-color: transparent; box-s
 .hw-voidtag { position: absolute; margin: 0; font: 900 1.75em/1.3 var(--display); color: var(--bad); rotate: -6deg; animation: hw-cpop 0.45s cubic-bezier(0.2, 1.6, 0.4, 1) both; }
 
 /* 搶快加分 */
-.hw-big { position: absolute; left: 0; right: 0; top: 0.85em; margin: 0; text-align: center; font: 900 7.5em/1 var(--display); color: var(--good); font-variant-numeric: tabular-nums; }
+.hw-big { position: absolute; left: 0; right: 0; top: 1.05em; margin: 0; text-align: center; font: 900 7.5em/1 var(--display); color: var(--good); font-variant-numeric: tabular-nums; }
 .hw-big.bump { animation: hw-bump 0.5s cubic-bezier(0.2, 1.6, 0.4, 1); }
 @keyframes hw-bump { 40% { scale: 1.12; } }
-.hw-track { position: absolute; left: 50%; top: 20em; width: 36em; translate: -50% 0; }
+.hw-track { position: absolute; left: 50%; top: 21.5em; width: 36em; translate: -50% 0; }
 .hw-bar { position: relative; height: 2.2em; border-radius: var(--r-pill); background: color-mix(in srgb, var(--text) 12%, transparent); overflow: hidden; }
 .hw-bar::before { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, var(--accent), rgba(246, 196, 83, 0.08));
   clip-path: polygon(0 0, 100% 85%, 100% 100%, 0 100%); animation: hw-wipe 1s 0.2s ease-out both; }
@@ -105,7 +105,7 @@ html.lg-on .hw-ph.lg { background: transparent; border-color: transparent; box-s
 .hw-row.dim { opacity: 0.35; }
 
 /* 小秘訣：三種回答比較 */
-.hw-cmp { position: absolute; left: 50%; top: 7em; translate: -50% 0; display: flex; gap: 3em; align-items: flex-start; }
+.hw-cmp { position: absolute; left: 50%; top: 9em; translate: -50% 0; display: flex; gap: 3em; align-items: flex-start; }
 .hw-opt { width: 15em; display: flex; flex-direction: column; align-items: center; gap: 2em; }
 .hw-res { display: flex; flex-direction: column; align-items: center; gap: 0.2em; padding: 0.4em 1.4em; border: 2px solid transparent; border-radius: var(--r-card);
   animation: hw-cpop 0.45s var(--dl) cubic-bezier(0.2, 1.6, 0.4, 1) both; }
@@ -114,19 +114,19 @@ html.lg-on .hw-ph.lg { background: transparent; border-color: transparent; box-s
 .hw-opt.best .hw-res { border-color: var(--accent); }
 
 /* 白熱化 */
-.hw-heat { position: absolute; left: 0; right: 0; top: 6.5em; display: flex; flex-direction: column; align-items: center; gap: 0.6em; text-align: center; }
+.hw-heat { position: absolute; left: 0; right: 0; top: 7.5em; display: flex; flex-direction: column; align-items: center; gap: 0.6em; text-align: center; }
 .hw-heat .t1 { font: 900 4.4em/1.15 var(--display); letter-spacing: 0.02em; animation: hw-cpop 0.5s 0.2s cubic-bezier(0.2, 1.6, 0.4, 1) both; }
 .hw-heat .t2 { font: 900 2.6em/1.25 var(--display); animation: hw-cpop 0.5s 1.1s cubic-bezier(0.2, 1.6, 0.4, 1) both; }
 .hw-heat em { font-style: normal; color: var(--accent); }
 
 /* 獲勝：和電視分數列同一種名牌 */
-.howto .hw-sb { display: block; position: absolute; left: 50%; top: 6em; width: 24em; translate: -50% 0; }
+.howto .hw-sb { display: block; position: absolute; left: 50%; top: 8em; width: 24em; translate: -50% 0; }
 .howto .hw-sb li { --pc-w: 0.12em; position: absolute; left: 0; right: 0; min-height: 3.6em; flex-wrap: nowrap; gap: 0.5em; padding: 0.35em 1.1em; transition: top 0.8s cubic-bezier(0.3, 1.3, 0.5, 1); }
 .howto .hw-sb .rank { width: 3em; font-size: 1em; }
 .howto .hw-sb .name { flex: 1; font-size: 1.3em; }
 .howto .hw-sb .score { font-size: 1.6em; font-variant-numeric: tabular-nums; }
 .hw-sb li.win { animation: hw-bump 0.6s cubic-bezier(0.2, 1.6, 0.4, 1); }
-.hw-again { position: absolute; left: 50%; top: 22.5em; translate: -50% 0; animation: hw-pop 0.5s cubic-bezier(0.2, 1.5, 0.4, 1) both; }
+.hw-again { position: absolute; left: 50%; top: 24.5em; translate: -50% 0; animation: hw-pop 0.5s cubic-bezier(0.2, 1.5, 0.4, 1) both; }
 
 /* 減少動態效果：動畫直接到最後的樣子，段落照樣往下播 */
 @media (prefers-reduced-motion: reduce) { .howto *, .howto *::before { animation-duration: 0.01ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; } }

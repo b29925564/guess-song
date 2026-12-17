@@ -103,7 +103,7 @@
 
   const SCENES = [
     { label: '搶答', dur: 6800, run() {
-      sc.innerHTML = '<p class="hw-hl"></p><div class="viz hw-viz" aria-hidden="true"><div class="viz-glow"></div><canvas class="viz-bars"></canvas></div>' + threePhones(13, 14, 8.5);
+      sc.innerHTML = '<p class="hw-hl"></p><div class="viz hw-viz" aria-hidden="true"><div class="viz-glow"></div><canvas class="viz-bars"></canvas></div>' + threePhones(15, 14, 8.5);
       mountPhones(); allPlaying();
       viz = window.makeViz ? window.makeViz(q('.hw-viz')) : null;
       viz && viz.run(true);
@@ -122,14 +122,14 @@
       at(3600, () => hl('最快按的人作答'));
     } },
     { label: '作答', dur: 9000, run() {
-      sc.innerHTML = '<p class="hw-hl"></p>' + phone(P.b, 10.5, 13, 6.5);
+      sc.innerHTML = '<p class="hw-hl"></p>' + phone(P.b, 10.5, 13, 8.5);
       mountPhones(); setPhone(P.b, buzzed(P.b, P.b));
       hl('大聲說出答案');
-      at(1200, () => add('<div class="hw-bub" id="hw-first" style="left:15.43em;top:4.57em">晴天！</div>'));
-      at(2200, () => add('<div class="hw-bub" style="left:15.43em;top:7.43em">周杰倫唱的</div>'));
+      at(1200, () => add('<div class="hw-bub" id="hw-first" style="left:15.43em;top:5.71em">晴天！</div>'));
+      at(2200, () => add('<div class="hw-bub" style="left:15.43em;top:8.57em">周杰倫唱的</div>'));
       at(3400, () => hl('第一個說出口的答案作數'));
-      at(4300, () => add('<div class="hw-bub" id="hw-redo" style="left:15.43em;top:10.29em">啊不對 是七里香</div>'));
-      at(5300, () => { $('hw-redo').classList.add('void'); $('hw-first').classList.add('keep'); add('<span class="hw-voidtag" style="left:25.4em;top:10.5em">改口不算</span>'); });
+      at(4300, () => add('<div class="hw-bub" id="hw-redo" style="left:15.43em;top:11.43em">啊不對 是七里香</div>'));
+      at(5300, () => { $('hw-redo').classList.add('void'); $('hw-first').classList.add('keep'); add('<span class="hw-voidtag" style="left:25.4em;top:11.64em">改口不算</span>'); });
       at(6600, () => hl('想清楚再說出口'));
     } },
     { label: '搶快', dur: 6600, run() {
@@ -180,7 +180,7 @@
     } },
     // 2026-12 使用者要加：前一組說出的歌手大家都聽到了，其他組可以撿便宜；別人作答時不要出聲，不然會幫到別組
     { label: '別出聲', dur: 9400, run() {
-      sc.innerHTML = '<p class="hw-hl"></p>' + threePhones(11.5, BUB_GAP);
+      sc.innerHTML = '<p class="hw-hl"></p>' + threePhones(11, BUB_GAP);
       mountPhones(); allPlaying();
       hl('只說歌手 別人還能搶歌名');
       at(600, () => { press(P.b); PL.forEach((p) => setPhone(p, buzzed(P.b, p))); });
