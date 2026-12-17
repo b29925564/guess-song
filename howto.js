@@ -422,7 +422,7 @@
     // 用公布答案時的「目前排名」：第一、二名差不到 200 分 → 只有這兩組亮著、探照燈照過去，其他人暗下去 → 白熱化
     { label: '白熱化', dur: 24000, y: -1.52, run() {
       let aim = () => null; // 聚光燈照哪裡：跟著每一幕換
-      const rows = [{ ...P.b, s: 820 }, { ...P.m, s: 700 }, { ...P.h, s: 540 }, { id: 'y', n: '小美', c: '#2cdcaf', s: 430 }, { id: 'd', n: '大雄', c: '#fea572', s: 300 }];
+      const rows = [{ ...P.b, s: 820 }, { ...P.m, s: 625 }, { ...P.h, s: 540 }, { id: 'y', n: '小美', c: '#2cdcaf', s: 430 }, { id: 'd', n: '大雄', c: '#fea572', s: 300 }];
       // 排行榜就是公布答案時那一個（host.js makeLB：一樣的彈簧、壓扁、震動、名次翻牌）
       sc.innerHTML = H(0) + '<div class="hw-rb reveal-board"><p class="label">目前排名</p><ol class="lb"></ol></div>';
       const lbEl = q('.hw-rb .lb'), lb = window.makeLB ? window.makeLB(lbEl, q('.hw-rb .label')) : null;
@@ -447,7 +447,7 @@
         snd('buzz'); FX.whoosh(false);
         hl('第一名和第二名');
       });
-      at(2600, () => add('<p class="hw-gap">只差 <em>120</em> 分</p>'));
+      at(2600, () => add('<p class="hw-gap">只差 <em>195</em> 分</p>'));
       at(3600, () => hl('差不到 200 分 還有機會逆轉'));
       at(5000, () => {
         // 聚光燈不關，直接轉去照「白熱化階段」（和遊戲裡一樣，出現後就一直亮著）
@@ -480,7 +480,7 @@
         snd('tick');
         at(600, () => countUp(g, 190, 285, 700, (v) => '+' + v, () => { g.classList.add('bump'); snd('correct'); }));
       });
-      // 回到「目前排名」：小明 700 → 985，超過 Bella 的 820 換到第一名
+      // 回到「目前排名」：小明 625 → 910，超過 Bella 的 820 換到第一名（沒乘 1.5 只有 815，追不上）
       at(17200, () => {
         // 手機是液態玻璃（bg.js 畫在背景上），淡出時玻璃框會留著、看起來像破圖：直接拿掉，再讓排行榜淡入
         sc.querySelectorAll('.hw-ph, .hw-gain, .hw-x15').forEach((el) => el.remove());
