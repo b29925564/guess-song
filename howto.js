@@ -97,7 +97,7 @@
   const allPlaying = () => PL.forEach((p) => setPhone(p, st(p)));
   // 手機上方的說話泡泡（泡泡自己的字級是 1.75em，所以位置要除以 1.75）
   const BUB_GAP = 14.6;
-  const overBub = (i, text, id = '') => add(`<div class="hw-bub down"${id ? ` id="${id}"` : ''} style="position:absolute;left:${(33.3 + (i - 1) * BUB_GAP) / 1.75}em;top:${5.8 / 1.75}em;translate:-50% 0">${text}</div>`);
+  const overBub = (i, text, id = '', top = 5.8) => add(`<div class="hw-bub down"${id ? ` id="${id}"` : ''} style="position:absolute;left:${(33.3 + (i - 1) * BUB_GAP) / 1.75}em;top:${top / 1.75}em;translate:-50% 0">${text}</div>`);
 
   const yn = (t, ok) => `<span class="hw-chip">${t}<span class="${ok ? 'ok' : 'ng'}">${icon(ok ? 'check' : 'x')}</span></span>`;
   const pts = (v) => (v > 0 ? `<span class="hw-pts g">+${v}</span>` : v < 0 ? `<span class="hw-pts b">${v}</span>` : '<span class="hw-pts z">±0</span>');
@@ -172,16 +172,25 @@
       // 快結束時，在「只說歌手」正下方補一句提示
       at(5800, () => q('.hw-opt.best').insertAdjacentHTML('beforeend', '<p class="hw-tip">最後 5 秒猜對歌手<br>還有 <em>+50</em> 分</p>'));
     } },
-    { label: '答錯', dur: 7400, run() {
-      sc.innerHTML = '<p class="hw-hl"></p>' + threePhones(9.5);
+    { label: '答錯', dur: 10600, run() {
+      sc.innerHTML = '<p class="hw-hl"></p>' + threePhones(12, BUB_GAP, 8);
       mountPhones(); allPlaying();
       hl('答錯扣 50 分');
-      at(700, () => { press(P.m); PL.forEach((p) => setPhone(p, buzzed(P.m, p))); });
-      at(1300, () => PL.forEach((p) => setPhone(p, buzzed(P.m, p, { myTurn: false, lastResult: { playerId: 'm', type: 'wrong', points: -50 } }))));
-      at(3400, () => { hl('喪失本題作答機會'); setPhone(P.b, st(P.b)); setPhone(P.h, st(P.h)); setPhone(P.m, st(P.m, { locked: true })); });
-      at(4500, () => { press(P.h); setPhone(P.h, buzzed(P.h, P.h)); });
-      at(4800, () => setPhone(P.b, buzzed(P.h, P.b)));
-      at(5600, () => note('其他人還能繼續搶'));
+      at(600, () => add('<p class="hw-ans">正確答案是〈晴天〉</p>'));
+      at(1700, () => { press(P.m); PL.forEach((p) => setPhone(p, buzzed(P.m, p))); });
+      at(2500, () => overBub(1, '七里香！', 'hw-wrong', 7.2));
+      at(3700, () => {
+        $('hw-wrong').classList.add('warn', 'void');
+        PL.forEach((p) => setPhone(p, buzzed(P.m, p, { myTurn: false, lastResult: { playerId: 'm', type: 'wrong', points: -50 } })));
+      });
+      at(6200, () => {
+        hl('喪失本題作答機會');
+        sc.querySelectorAll('.hw-bub, .hw-ans').forEach((el) => el.remove());
+        setPhone(P.b, st(P.b)); setPhone(P.h, st(P.h)); setPhone(P.m, st(P.m, { locked: true }));
+      });
+      at(7300, () => { press(P.h); setPhone(P.h, buzzed(P.h, P.h)); });
+      at(7600, () => setPhone(P.b, buzzed(P.h, P.b)));
+      at(8300, () => note('其他人還能繼續搶'));
     } },
     // 2026-12 使用者要加：最後 5 秒前只說歌手（±0、出局），大家都聽到了，別組可以撿便宜搶歌名
     { label: '還能搶', dur: 8000, run() {
