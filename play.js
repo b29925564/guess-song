@@ -23,6 +23,7 @@
   let prevResultKey = '';
   let artistEarlyRound = 0; // 這一題我只對歌手、但還沒到最後 5 秒
   let demoFrozen = false; // 示範模式：外層動畫暫停時作答倒數也停住
+  let leaveTimer = 0;
   let miss = null; // 這一題我答錯或時間到：{ round, type, points }，同一題剩下的時間都留著這個畫面
 
   UI.bindAppearance(); // 外觀：跟隨系統、淺色、深色
@@ -183,6 +184,7 @@
     $('join-error').hidden = true;
     $('join-btn').disabled = true;
     myName = name;
+    clearTimeout(leaveTimer); // 剛按離開又馬上加入：不要把新的連線關掉
     if (!net.isOpen()) { everJoined = false; connect(); }
     else net.send({ t: 'join', id: myId, name });
     setTimeout(() => { $('join-btn').disabled = false; }, 4000);
@@ -239,7 +241,8 @@
     net.send({ t: 'leave' });
     joined = false;
     everJoined = false;
-    setTimeout(() => net.stop(), 300);
+    clearTimeout(leaveTimer);
+    leaveTimer = setTimeout(() => net.stop(), 300);
     show('join');
   });
 

@@ -569,7 +569,7 @@
     if (!els.length) return;
     const cur = document.activeElement;
     if (cur && cur.type === 'range' && dx) { // 滑桿：左右調整數值
-      cur.value = String(Number(cur.value) + dx * Number(cur.step || 0.05));
+      cur.value = String(Math.max(0, Math.min(1, Number(cur.value) + dx * (Number(cur.step) || 0.05)))); // step="any" 時一次調 5%
       cur.dispatchEvent(new Event('input', { bubbles: true }));
       return;
     }
@@ -1481,6 +1481,8 @@
         ps.forEach((p, i) => { const li = $('final-list').children[i]; if (li) li.classList.toggle('is-off', !p.connected); });
         return;
       }
+      // 揭曉動畫播到一半分數變了（主持人調分）：直接換成結果，也要告訴遊戲動畫結束了，主持人手機才不會卡在「跳過動畫」
+      if (running) setTimeout(() => socket.emit('host:fx', false), 0);
       clear();
       key = k;
       const tops = ps.filter((p) => rank(p) === 1);
