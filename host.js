@@ -366,20 +366,26 @@
   });
   // 網址太長不好打、放在電視上全場都看得到，所以不顯示網址，只給複製按鈕
   let modCopyTimer = 0;
-  function resetModCopy() { clearTimeout(modCopyTimer); $('mod-copy').textContent = '複製連結'; }
-  $('mod-copy').addEventListener('click', async () => {
+  function resetModCopy() {
+    clearTimeout(modCopyTimer);
+    $('mod-copy').textContent = '複製連結';
+    $('invite-copy').textContent = '複製連結';
+  }
+  async function copyModUrl(btn) {
     let ok = false;
     try { await navigator.clipboard.writeText(modUrl); ok = true; } catch (e) {
       const t = document.createElement('textarea');
       t.value = modUrl; t.setAttribute('readonly', ''); t.style.cssText = 'position:fixed;opacity:0';
-      $('mod-dialog').append(t); t.select();
+      btn.closest('dialog').append(t); t.select();
       try { ok = document.execCommand('copy'); } catch (e2) { /* */ }
       t.remove();
     }
-    $('mod-copy').textContent = ok ? '已複製連結' : '無法複製連結';
+    btn.textContent = ok ? '已複製連結' : '無法複製連結';
     clearTimeout(modCopyTimer);
     modCopyTimer = setTimeout(resetModCopy, 2000);
-  });
+  }
+  $('mod-copy').addEventListener('click', () => copyModUrl($('mod-copy')));
+  $('invite-copy').addEventListener('click', () => copyModUrl($('invite-copy')));
   $('mod-reset').addEventListener('click', async () => {
     const yes = await UI.confirm({ title: '要更新主持人連結嗎？', body: '目前的主持人手機會中斷連線，要重新掃描新的 QR Code', ok: '更新連結', cancel: '取消' });
     if (!yes) return;
@@ -416,10 +422,34 @@
   const openDialog = () => document.querySelector('dialog[open]');
 
   // ---------- 邀請：遊戲中也看得到加入代碼 ----------
+  // 主持人不在線上時多一個「玩家｜主持人」切換，放棄主持或斷線的主持人可以在遊戲中重新連上；每次打開都先停在玩家
+  let inviteWho = 'player';
+  function setInviteWho(v) {
+    inviteWho = v;
+    $('invite-who').querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.v === v)));
+    const mod = v === 'mod';
+    $('invite-qr').src = mod ? modQr : state.joinQr;
+    $('invite-qr').alt = mod ? '主持人連結的 QR Code' : '玩家加入遊戲的 QR Code';
+    $('invite-copy').hidden = !mod;
+    resetModCopy();
+  }
+  function syncInviteWho() {
+    if (!state) return;
+    const canMod = !state.hasMod;
+    $('invite-who').hidden = !canMod;
+    if (!canMod && inviteWho !== 'player') setInviteWho('player');
+  }
+  $('invite-who').addEventListener('click', (e) => {
+    const b = e.target.closest('button');
+    if (b && b.dataset.v !== inviteWho) setInviteWho(b.dataset.v);
+  });
   function openInvite() {
     if (!state) return;
-    $('invite-qr').src = state.joinQr;
-    if (!$('invite').open) $('invite').showModal();
+    if (!$('invite').open) {
+      setInviteWho('player');
+      syncInviteWho();
+      $('invite').showModal();
+    }
   }
 
   // ---------- 全螢幕：由玩家自己決定進出 ----------
@@ -1505,6 +1535,7 @@
     // 主持人連上就收起電視上的主持人按鈕，離線就放回來（只在連線狀態改變時動，中間可以手動切換）
     if (!!s.hasMod !== ctrlModSeen) {
       ctrlModSeen = !!s.hasMod;
+      syncInviteWho();
       hostCtrl = ctrlModSeen ? 'hide' : 'show';
       applyHostCtrl();
     }

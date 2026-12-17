@@ -312,8 +312,15 @@
   </dialog>
   <dialog id="invite" class="invite sheet" aria-labelledby="invite-title">
     <h2 id="invite-title">加入遊戲</h2>
+    <!-- 主持人不在線上時才出現：讓放棄主持或斷線的主持人在遊戲中重新連上。預設停在玩家，網址不顯示在電視上，只給複製 -->
+    <div id="invite-who" class="seg" role="group" aria-label="加入身分" hidden>
+      <button type="button" data-v="player" aria-pressed="true">玩家</button><button type="button" data-v="mod" aria-pressed="false">主持人</button>
+    </div>
     <img id="invite-qr" class="invite-qr" alt="玩家加入遊戲的 QR Code">
-    <form method="dialog"><button class="btn-primary">關閉</button></form>
+    <div class="dlg-actions">
+      <button id="invite-copy" class="btn-ghost" type="button" hidden>複製連結</button>
+      <form method="dialog"><button class="btn-primary">關閉</button></form>
+    </div>
   </dialog>
   <dialog id="mod-dialog" class="invite sheet" aria-labelledby="mod-title">
     <h2 id="mod-title">主持人連結</h2>
