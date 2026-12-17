@@ -234,3 +234,5 @@ html.rm .howto *, html.rm .howto *::before { animation-duration: 0.01ms !importa
 @keyframes hw-swipe { 0% { opacity: 0; } 15% { opacity: 1; translate: 0 0; } 85% { opacity: 1; } 100% { opacity: 0; translate: 0 -8em; } }
 .hw-bub .hw-bi { display: inline-block; width: 1.1em; height: 1.1em; vertical-align: -0.18em; margin-inline-end: 0.3em; color: #0a84ff; }
 .hw-bub .hw-bi svg { width: 100%; height: 100%; display: block; }
+.to-tabs.tab-x .hw-app { transform: translate(4.58%, -70%) scale(0.4326); opacity: 0; }
+.tab-x .ios-mylab { opacity: 0; transition: opacity 0.3s; }

@@ -496,8 +496,9 @@
         });
       });
     } },
-    // 不要切分頁、不要滑回主畫面：手機上的頁面一離開就會斷線（玩家手機的「連線中斷」橫幅）→ 請主持人打開「加入遊戲」重新掃 QR Code，分數都還在
-    { label: '別離開', dur: 17500, y: -0.56, foot: 24.8, run() {
+    // 不要切分頁、不要滑回主畫面：離開時會斷線（玩家手機的「連線中斷」橫幅），切回來會自動連回去（ui.js visibilitychange 馬上重連）；
+    // 只有分頁被滑掉關掉，才要請主持人打開「加入遊戲」重新掃 QR Code，分數都還在
+    { label: '別離開', dur: 23000, y: -0.56, foot: 24.8, run() {
       sc.innerHTML = H(0) + phone(P.b, 10.5, 28.08, 4.8); // 先放中間，對話框出來時再往左讓
       mountPhones(); setPhone(P.b, st(P.b));
       const ph = () => phoneOf(P.b), dm = () => { const w = ph() && ph().querySelector('iframe').contentWindow; return w && w.__demo; };
@@ -524,17 +525,28 @@
       at(6300, () => { const s = q('.hw-swipe'); if (s) s.remove(); });
       at(7700, () => tapEl(q('.ios-dock [data-safari]')));
       at(7900, () => { scr().classList.remove('to-home'); FX.whoosh(true); uncall(); });
-      at(8800, () => { const d = dm(); d && d.offline(true); snd('wrong'); hl('離開一下就會斷線'); add(`<div class="hw-bub warn" id="hw-off" style="left:${39.8 / 1.75}em;top:${5.1 / 1.75}em">連線中斷</div>`); });
-      at(11400, () => {
+      // 切回來：先看到「連線中斷 正在重新連線」，一下子就自己連回去
+      at(8800, () => { const d = dm(); d && d.offline(true); snd('wrong'); hl('離開的時候會斷線 搶不到'); add(`<div class="hw-bub warn" id="hw-off" style="left:${39.8 / 1.75}em;top:${5.1 / 1.75}em">連線中斷</div>`); });
+      at(11000, () => { const d = dm(); d && d.offline(false); $('hw-off') && $('hw-off').remove(); FX.chime(); hl('切回來就會自動連回去'); });
+      // 分頁被滑掉（關掉）：這時才要重新掃 QR Code
+      at(13300, () => { hl('如果把分頁滑掉了'); scr().classList.add('to-tabs'); FX.whoosh(false); callout('往上滑掉分頁', 15.2); });
+      at(14300, () => {
+        const r = q('.hw-app').getBoundingClientRect(), b = sc.getBoundingClientRect(), e = parseFloat(getComputedStyle(sc).fontSize);
+        add(`<i class="hw-swipe" style="left:${(r.left + r.width / 2 - b.left) / e}em;top:${(r.top + r.height * 0.7 - b.top) / e}em"></i>`);
+        FX.tap();
+      });
+      at(14600, () => { scr().classList.add('tab-x'); FX.whoosh(true); snd('wrong'); const t = q('.ios-tabbar span:nth-child(2)'); if (t) t.textContent = '1 個分頁'; });
+      at(15400, () => { const s = q('.hw-swipe'); if (s) s.remove(); });
+      at(16300, () => {
         hl('請主持人打開加入遊戲');
+        uncall();
         ph().style.left = '15em'; FX.swish();
-        $('hw-off') && $('hw-off').remove();
         const qr = $('qr') && $('qr').getAttribute('src');
         add(`<div class="invite sheet hw-inv"><h2>加入遊戲</h2>${qr ? `<img class="invite-qr" src="${qr}" alt="">` : '<span class="invite-qr hw-qr"></span>'}<span class="btn-primary hw-inv-b">關閉</span></div>`);
         snd('tick');
       });
-      at(13400, () => tapEl(q('.hw-inv .invite-qr')));
-      at(14000, () => { const d = dm(); d && d.offline(false); setPhone(P.b, st(P.b)); snd('correct'); FX.chime(); note('重新掃 QR Code 就能連回來 分數都還在'); });
+      at(18300, () => tapEl(q('.hw-inv .invite-qr')));
+      at(18900, () => { scr().classList.remove('to-tabs', 'tab-x'); FX.whoosh(true); setPhone(P.b, st(P.b)); snd('correct'); FX.chime(); note('重新掃 QR Code 就能連回來 分數都還在'); });
     } },
   ];
 
