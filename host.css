@@ -129,6 +129,22 @@ kbd { font-size: 0.8rem; } /* 電視上按鍵標示也不小於最小字級 */
   font-family: var(--display); font-weight: 900; font-size: 1.25rem; letter-spacing: 0.04em; white-space: nowrap;
   background: var(--card); border: 2px solid var(--line);
 }
+/* 開場曲風飛入（host.js 的 GI）：飛之前膠囊先藏起來，字飛到時才彈出來接住 */
+.genre-chip[hidden] { display: none; }
+.genre-chip.gi-wait { color: transparent; }
+.genre-chip.gi-pop:not(.lg) { animation: giPop 500ms cubic-bezier(0.2, 0.9, 0.3, 1.35) both; }
+@keyframes giPop { from { opacity: 0; transform: scale(0.6); } to { opacity: 1; transform: none; } }
+/* 飛行中的曲風字：和白熱化標題同一級（Black 4.4rem）；黑幕和倒數同一層 45% 黑。字在黑幕上面 */
+.gi-dim { position: fixed; inset: 0; z-index: var(--z-overlay); background: rgba(0, 0, 0, 0.45); pointer-events: none; animation: fadeIn 300ms ease-out; transition: opacity 400ms ease-out; }
+.gi-dim.off { opacity: 0; }
+.gi-fly {
+  position: fixed; left: 0; top: 0; z-index: var(--z-overlay); pointer-events: none; transform-origin: 50% 50%;
+  font-family: var(--display); font-weight: 900; font-size: 4.4rem; line-height: normal; letter-spacing: 0.04em; white-space: nowrap;
+  color: var(--text); text-shadow: 0 2px 8px rgba(0, 0, 0, 0.5); will-change: transform;
+}
+@media (max-height: 34rem) { .gi-fly { font-size: 3rem; } }
+/* 字停在中間時，載入畫面的音浪和「正在挑選歌曲…」讓位給它，只留進度條 */
+#loading.gi #loading-viz, #loading.gi #loading-msg { visibility: hidden; }
 /* 窄的畫面：曲風字小一級 */
 @media (max-width: 64rem) {
   .genre-chip { font-size: 1rem; }

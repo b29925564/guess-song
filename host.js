@@ -990,7 +990,7 @@
 
     Viz.run(['countdown', 'playing', 'answering'].includes(s.phase));
     HeatFire.run(!!s.heat && ['playing', 'answering'].includes(s.phase) && !s.paused);
-    $('countdown').hidden = s.phase !== 'countdown' || s.paused;
+    $('countdown').hidden = s.phase !== 'countdown' || s.paused || (!!s.introMs && s.phaseEndsAt - now() > 3000); // 開場曲風飛入時還不出倒數
     document.querySelector('.deck').classList.toggle('waiting', s.phase === 'countdown');
     // 搶答、公布答案的面板是玻璃（透明），後面的音浪要藏起來，不然會透到玻璃上面
     document.querySelector('.deck').style.visibility = s.phase === 'reveal' || (s.phase === 'answering' && s.buzzer) ? 'hidden' : '';
@@ -1076,6 +1076,64 @@
     $('resume-btn').innerHTML = `繼續遊戲${kb('pause')}`;
     renderScorebar();
   }
+
+  // ---------- 開場：按下開始遊戲後，選到的曲風字浮到畫面中間給大家看，再飛進左上角的曲風膠囊，落定後才數 3、2、1 ----------
+  // 時間由 game.js 的 GENRE_INTRO_MS 決定（第一題的倒數多出 state.introMs）：飛到中間 0.75 秒、停 0.8 秒、飛走 0.7 秒。
+  // 字和黑幕是蓋在最上面的獨立元素（載入畫面、遊戲畫面換來換去時不會斷）；膠囊在字飛到之前先藏起來（玻璃才不會先出現）
+  const GI = (() => {
+    let fly = null, dim = null, out = false, timers = [];
+    const reduce = () => document.documentElement.classList.contains('rm') || (motionPref === 'system' && matchMedia('(prefers-reduced-motion: reduce)').matches);
+    const textBox = (el) => { const r = document.createRange(); r.selectNodeContents(el); return r.getBoundingClientRect(); };
+    const fs = (el) => parseFloat(getComputedStyle(el).fontSize);
+    // 讓字的中心落在 (x, y)、縮放 k 倍
+    const at = (x, y, k) => `translate(${(x - fly.offsetWidth / 2).toFixed(1)}px, ${(y - fly.offsetHeight / 2).toFixed(1)}px) scale(${k.toFixed(4)})`;
+    function clear() {
+      timers.forEach(clearTimeout); timers = [];
+      if (fly) fly.remove();
+      if (dim) dim.remove();
+      fly = dim = null; out = false;
+      $('genre-chip').hidden = false;
+      $('genre-chip').classList.remove('gi-wait');
+      $('loading').classList.remove('gi');
+    }
+    function start(name, src) {
+      clear();
+      dim = document.createElement('div'); dim.className = 'gi-dim';
+      fly = document.createElement('div'); fly.className = 'gi-fly'; fly.setAttribute('aria-hidden', 'true'); fly.textContent = name;
+      document.body.append(dim, fly);
+      $('genre-chip').hidden = true;
+      $('loading').classList.add('gi');
+      const to = at(innerWidth / 2, innerHeight / 2, 1);
+      fly.style.transform = to;
+      if (src && src.getClientRects().length && !reduce()) {
+        const b = textBox(src);
+        fly.animate([{ transform: at(b.left + b.width / 2, b.top + b.height / 2, fs(src) / fs(fly)) }, { transform: to }], { duration: 750, easing: 'cubic-bezier(0.2, 0.9, 0.3, 1.15)' });
+      } else fly.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 300, easing: 'ease-out' });
+    }
+    function toChip() {
+      if (!fly || out) return;
+      out = true;
+      const c = $('genre-chip');
+      // 膠囊藏著量不到位置：同一格裡先放出來量一下再藏回去（不會被畫出來）
+      c.hidden = false; const tf = c.style.transform; c.style.transform = 'none';
+      const b = textBox(c), k = fs(c) / fs(fly);
+      c.style.transform = tf; c.hidden = true;
+      dim.classList.add('off');
+      if (reduce()) {
+        fly.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 250, fill: 'forwards' });
+        c.hidden = false;
+        timers.push(setTimeout(clear, 250));
+        return;
+      }
+      const from = fly.style.transform, to = at(b.left + b.width / 2, b.top + b.height / 2, k);
+      fly.style.transform = to;
+      fly.animate([{ transform: from }, { transform: to }], { duration: 700, easing: 'cubic-bezier(0.5, 0, 0.2, 1)' });
+      // 字快到的時候膠囊彈出來接住（玻璃膠囊由 bg.js 的進場彈簧彈出；沒有玻璃時用 CSS）；字落定前膠囊裡的字先透明，不會疊成兩行
+      timers.push(setTimeout(() => { c.hidden = false; c.classList.remove('gi-pop'); void c.offsetWidth; c.classList.add('gi-pop', 'gi-wait'); }, 500));
+      timers.push(setTimeout(clear, 700));
+    }
+    return { start, toChip, clear, active: () => !!fly };
+  })();
 
   // ---------- 公布答案的排行榜：答對的人分數往上數，超過別人時有跨越的動態 ----------
   // 超過 0～1 人：衝刺（越爬越快，跨過時被超的人壓扁、閃一下、兩人一起震）
@@ -1395,6 +1453,10 @@
       applyHostCtrl();
     }
 
+    // 開場曲風飛入：進入載入畫面的那一刻（大廳還在畫面上，量得到選到的曲風方塊）開始；離開倒數、暫停或沒有開場時間就直接收掉
+    if (phase === 'loading' && prevPhase !== 'loading') {
+      GI.start(genreOf(s.settings.genre).name, prevPhase === 'lobby' ? document.querySelector('#genres .genre[aria-pressed="true"] .genre-name') : null);
+    } else if (GI.active() && !(phase === 'loading' || (phase === 'countdown' && s.introMs && !s.paused))) GI.clear();
     LoadViz.run(phase === 'loading');
     if (phase !== 'gameover' && prevPhase === 'gameover') FO.clear();
     if (phase === 'lobby') { showScreen('lobby'); renderLobby(); }
@@ -1460,7 +1522,12 @@
       const cd = $('countdown');
       if (s.phase === 'countdown' && !s.paused) {
         const left = s.phaseEndsAt - t;
-        if (s.heat) {
+        // 第一題的開場：曲風字還在中間或正飛向膠囊，倒數的黑幕和數字先不出來；最後 0.7 秒飛進膠囊
+        const intro = !!s.introMs && left > 3000;
+        if (cd.hidden !== intro) cd.hidden = intro;
+        if (s.introMs && left <= 3700) GI.toChip();
+        if (intro) { lastCount = -1; if (cd.innerHTML) cd.innerHTML = ''; }
+        else if (s.heat) {
           // 白熱化階段：先出「白熱化階段」，0.9 秒後「最後一題最高 300 分」，再 0.9 秒才數 3、2、1。
           // 數字的位置一開始就留好（看不見的 3），字不會跟著往上跳
           if (!cd.classList.contains('heat')) {
