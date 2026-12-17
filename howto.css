@@ -24,9 +24,9 @@
 .hw-ch:hover, .hw-ch[aria-current="step"] { color: var(--text); }
 .hw-ch-l { font-size: 0.8em; font-weight: 700; white-space: nowrap; }
 .hw-ch-b { position: relative; height: 0.25em; border-radius: 1em; background: color-mix(in srgb, var(--text) 20%, transparent); overflow: hidden; }
-.hw-ch-b::after { content: ""; position: absolute; inset: 0; background: var(--accent); transform-origin: left; scale: 0 1; }
+.hw-ch-b::after { content: ""; position: absolute; inset: 0; background: var(--gl-sheen), var(--accent); animation: gl-flow 2.8s linear infinite; transform-origin: left; scale: 0 1; }
 .hw-ch.done .hw-ch-b::after { scale: 1 1; }
-.hw-ch[aria-current="step"] .hw-ch-b::after { animation: hw-fill var(--dur) linear forwards; }
+.hw-ch[aria-current="step"] .hw-ch-b::after { animation: hw-fill var(--dur) linear forwards, gl-flow 2.8s linear infinite; }
 @keyframes hw-fill { to { scale: 1 1; } }
 
 /* 場景 */
@@ -87,8 +87,8 @@ html.lg-on .hw-ph.lg { background: transparent; border-color: transparent; box-s
 @keyframes hw-bump { 40% { scale: 1.12; } }
 .hw-track { position: absolute; left: 50%; top: 21.5em; width: 36em; translate: -50% 0; }
 .hw-bar { position: relative; height: 2.2em; border-radius: var(--r-pill); background: color-mix(in srgb, var(--text) 12%, transparent); overflow: hidden; }
-.hw-bar::before { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, var(--accent), rgba(246, 196, 83, 0.08));
-  clip-path: polygon(0 0, 100% 85%, 100% 100%, 0 100%); animation: hw-wipe 1s 0.2s ease-out both; }
+.hw-bar::before { content: ""; position: absolute; inset: 0; background: var(--gl-sheen), linear-gradient(90deg, var(--accent), rgba(246, 196, 83, 0.08));
+  clip-path: polygon(0 0, 100% 85%, 100% 100%, 0 100%); animation: hw-wipe 1s 0.2s ease-out both, gl-flow 2.8s linear infinite; }
 @keyframes hw-wipe { from { clip-path: polygon(0 0, 0 85%, 0 100%, 0 100%); } }
 .hw-ends { display: flex; justify-content: space-between; margin-top: 0.5em; font-size: 1.1em; font-weight: 700; color: var(--muted); }
 .hw-mk { position: absolute; top: -0.6em; left: 0; width: 3.4em; height: 3.4em; margin-left: -1.7em; border-radius: 50%; display: grid; place-items: center;

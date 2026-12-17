@@ -78,7 +78,7 @@ body { --hit: 2.3rem; min-height: 100dvh; }
 /* 偏好設定（大廳和暫停選單都打開同一個對話框） */
 .prefs { margin-top: 0.8rem; display: flex; flex-direction: column; gap: 0.9rem; }
 .prefs-title { font-size: 0.9rem; font-weight: 700; }
-.range { width: 7.5rem; height: var(--hit); accent-color: var(--accent-line); margin: 0; }
+.range { width: 7.5rem; height: var(--hit); margin: 0; } /* 金色流光滑桿樣式在 common.css */
 .keys { display: flex; flex-direction: column; gap: 0.5rem; align-items: flex-start; }
 .keymap { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr)); gap: 0.5rem 1.2rem; width: 100%; }
 .keymap li { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; font-size: 0.85rem; }
@@ -111,7 +111,7 @@ kbd { font-size: 0.8rem; } /* 電視上按鍵標示也不小於最小字級 */
 
 .big-msg { font-family: var(--display); font-size: 1.75rem; font-weight: 900; line-height: 1.3; }
 #loading { gap: 1rem; }
-#loading-fill { height: 100%; width: 100%; background: var(--accent-line); border-radius: inherit; transform-origin: left; transform: scaleX(0); transition: transform 200ms ease-out; }
+#loading-fill { height: 100%; width: 100%; background: var(--gl-sheen), var(--accent-line); animation: gl-flow 2.8s linear infinite; border-radius: inherit; transform-origin: left; transform: scaleX(0); transition: transform 200ms ease-out; }
 [dir="rtl"] #loading-fill { transform-origin: right; }
 .loading-count { font-size: 0.8rem; color: var(--muted); font-weight: 700; min-height: 1.4em; }
 

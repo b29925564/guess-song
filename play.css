@@ -213,7 +213,7 @@ html.lg-on .buzz.lg .buzz-face { background: transparent; border: 0; transform: 
 .switch { display: flex; align-items: center; justify-content: space-between; min-height: 2.75rem; padding: 0 0.2rem; font-weight: 700; text-align: start; }
 .switch .sw { width: 3.1rem; height: 1.9rem; border-radius: var(--r-pill); background: var(--surface-2); border: 2px solid var(--line); position: relative; flex: none; }
 .switch .sw::after { content: ""; position: absolute; top: 50%; inset-inline-start: 0.2rem; width: 1.3rem; height: 1.3rem; border-radius: 50%; background: var(--muted); transform: translateY(-50%); }
-.switch[aria-checked="true"] .sw { background: var(--accent); border-color: var(--accent-line); }
+.switch[aria-checked="true"] .sw { background: var(--gl-sheen), var(--accent); animation: gl-flow 2.8s linear infinite; border-color: var(--accent-line); }
 .switch[aria-checked="true"] .sw::after { inset-inline-start: auto; inset-inline-end: 0.2rem; background: var(--accent-ink); }
 .switch[aria-checked="true"] .sw::before { content: "開"; position: absolute; inset-inline-start: 0.35rem; top: 50%; transform: translateY(-50%); font-size: 0.7rem; color: var(--accent-ink); }
 .switch[aria-checked="false"] .sw::before { content: "關"; position: absolute; inset-inline-end: 0.35rem; top: 50%; transform: translateY(-50%); font-size: 0.7rem; color: var(--text); }

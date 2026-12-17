@@ -178,6 +178,9 @@
     $('music-vol').setAttribute('aria-valuetext', pct(musicVol));
     $('sfx-vol').value = String(sfxVol);
     $('sfx-vol').setAttribute('aria-valuetext', sfxVol > 0 ? pct(sfxVol) : '沒有音效');
+    // 金色填色的長度（common.css 的 .range 用 --v 畫填色和流光）
+    $('music-vol').style.setProperty('--v', pct(musicVol));
+    $('sfx-vol').style.setProperty('--v', pct(sfxVol));
   }
   $('music-vol').addEventListener('input', (e) => { musicVol = Number(e.target.value); store.set('gsp-volume', String(musicVol)); applySound(); });
   $('sfx-vol').addEventListener('input', (e) => { sfxVol = Number(e.target.value); store.set('gsp-sfx-vol', String(sfxVol)); applySound(); });

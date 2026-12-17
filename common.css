@@ -404,3 +404,59 @@ html.rm .offline, html.rm .offline .ic, html.rm .offline .off-dots i { animation
 :root[data-theme="light"] .ld-ring::before { background: var(--card); }
 .ld-ring b { position: relative; font-family: var(--display); font-size: 2.6rem; font-weight: 900; line-height: 1; font-variant-numeric: tabular-nums; }
 .ld-ring small { font-size: 1.1rem; font-weight: 700; color: var(--muted); margin-inline-start: 0.1em; }
+
+/* ---------- 金色流光（強調色統一）----------
+   顏色維持平的金色，上面加流光：外框＝兩道光沿著框繞（約 7 秒一圈，和選中曲風的金邊同一種）；
+   填色＝一道光從左往右流（2.8 秒一趟）；進度圈＝兩道光沿著已填的弧繞。
+   金色字、圖示維持平色（不做漸層字）；主要按鈕是彩繪玻璃另外處理。
+   減少動態效果、增加對比時不顯示流光 */
+@property --gl-a { syntax: "<angle>"; inherits: true; initial-value: 0deg; }
+@property --gl-p { syntax: "<percentage>"; inherits: true; initial-value: -30%; }
+@keyframes gl-rot { to { --gl-a: 360deg; } }
+@keyframes gl-flow { to { --gl-p: 130%; } }
+:root { --gl-lt: rgba(255, 250, 228, 0.95); --gl-lt2: rgba(255, 250, 228, 0.6); }
+@media (prefers-reduced-motion: reduce), (prefers-contrast: more) { :root { --gl-lt: transparent; --gl-lt2: transparent; } }
+html.rm { --gl-lt: transparent; --gl-lt2: transparent; }
+/* 填色上的那道光（疊在金色底上面） */
+:root { --gl-sheen: linear-gradient(90deg, transparent calc(var(--gl-p) - 25%), var(--gl-lt) var(--gl-p), transparent calc(var(--gl-p) + 25%)); }
+
+/* 外框：疊一層只在框上的流光（框本身仍是元素自己的金色框線） */
+.btn-lock:not(.lg), .answer-card, .hw-row, .hw-res { position: relative; }
+.btn-lock:not(.lg):not(:disabled)::after, .answer-card::after, .hw-bub.keep::before, .hw-row.flip::after, .hw-opt.best .hw-res::after {
+  content: ""; position: absolute; inset: -2px; border-radius: inherit; padding: 2px; pointer-events: none;
+  background: conic-gradient(from var(--gl-a), transparent 0 19%, var(--gl-lt) 25%, transparent 31% 69%, var(--gl-lt2) 75%, transparent 81%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude;
+  animation: gl-rot 7s linear infinite;
+}
+.hw-bub.keep::before { left: -2px; right: -2px; top: -2px; bottom: -2px; height: auto; margin: 0; }
+/* 結算等待揭曉的金色虛線格：借名牌流光那層（.pcap::before），換成透明底的兩道金光 */
+.final-list li.fo-hold.fo-wait::before {
+  opacity: 1; filter: none; padding: 2px;
+  background: conic-gradient(from var(--gl-a), transparent 0 19%, var(--gl-lt) 25%, transparent 31% 69%, var(--gl-lt2) 75%, transparent 81%);
+  animation: gl-rot 7s linear infinite;
+}
+
+/* 進度圈：兩道光沿著已經填上的金色弧繞 */
+.answer-ring.locked::after, .ld-ring::after {
+  content: ""; position: absolute; inset: 0; border-radius: 50%; pointer-events: none;
+  background: conic-gradient(from var(--gl-a), transparent 0 18%, var(--gl-lt) 25%, transparent 32% 68%, var(--gl-lt) 75%, transparent 82%);
+  animation: gl-rot 2.4s linear infinite;
+}
+.answer-ring.locked::after {
+  -webkit-mask: conic-gradient(#000 calc(var(--p) * 360deg), transparent 0), radial-gradient(farthest-side, transparent calc(80% - 0.5px), #000 80%); -webkit-mask-composite: source-in;
+  mask: conic-gradient(#000 calc(var(--p) * 360deg), transparent 0) intersect, radial-gradient(farthest-side, transparent calc(80% - 0.5px), #000 80%);
+}
+.ld-ring::after { --ld-p: inherit; z-index: 0;
+  -webkit-mask: conic-gradient(#000 calc(var(--ld-p) * 360deg), transparent 0); mask: conic-gradient(#000 calc(var(--ld-p) * 360deg), transparent 0); }
+.ld-ring::before { z-index: 1; }
+.ld-ring b { z-index: 2; }
+
+/* 金色音量滑桿：平的金色填色和圓鈕，光流到尾端時斜掃過圓鈕（--v 由 host.js 依數值設定） */
+input[type="range"].range { -webkit-appearance: none; appearance: none; background: transparent; --v: 0%; animation: gl-flow 2.8s linear infinite; }
+input[type="range"].range::-webkit-slider-runnable-track { height: 0.5rem; border-radius: var(--r-pill); box-shadow: inset 0 0 0 1px var(--line);
+  background: var(--gl-sheen) 0 0 / var(--v) 100% no-repeat, linear-gradient(var(--accent-line), var(--accent-line)) 0 0 / var(--v) 100% no-repeat, var(--surface-2); }
+input[type="range"].range::-webkit-slider-thumb { -webkit-appearance: none; width: 1rem; height: 1rem; margin-top: -0.25rem; border: 0; border-radius: 50%;
+  background: linear-gradient(100deg, transparent calc((var(--gl-p) - 100%) * 4 + 20%), var(--gl-lt) calc((var(--gl-p) - 100%) * 4 + 50%), transparent calc((var(--gl-p) - 100%) * 4 + 80%)), var(--accent-line); }
+input[type="range"].range::-moz-range-track { height: 0.5rem; border-radius: var(--r-pill); background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--line); }
+input[type="range"].range::-moz-range-progress { height: 0.5rem; border-radius: var(--r-pill); background: var(--accent-line); }
+input[type="range"].range::-moz-range-thumb { width: 1rem; height: 1rem; border: 0; border-radius: 50%; background: var(--accent-line); }
