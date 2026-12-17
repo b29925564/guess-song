@@ -9,16 +9,60 @@
   const icon = (n) => UI.icon(n);
   const fire = window.makeHeatFire ? window.makeHeatFire($('howto-fire')) : { run() {} };
 
-  const P = { b: { n: 'Bella', c: '#fe98ca' }, m: { n: '小明', c: '#6cc9fd' }, h: { n: '阿華', c: '#bcb2fd' } };
-  const cap = (p) => `<span class="pcap" style="--c:${p.c}">${p.n}</span>`;
-  const phone = (w, inner, x, y, dl = 0) => `<div class="hw-ph glass-pill hw-rise" style="--w:${w}em;left:${x}em;top:${y}em;--dl:${dl}s"><div class="hw-scr">${inner}</div></div>`;
-  const buzz = (p) => `<span class="buzz" style="--c:${p.c}"><span class="hw-wave"></span><span class="hw-wave"></span><span class="hw-bf">${icon('bell')}<span>搶答</span></span></span>`;
-  const TAPE = '<div class="hw-tape"><i style="--y:30%;--r:-14deg;--d:.05s"></i><i style="--y:56%;--r:9deg;--d:.18s"></i><i style="--y:80%;--r:-6deg;--d:.3s"></i></div>';
-  // 錯誤紅叉：和玩家手機答錯畫面同一個形狀（play.html），id 換掉免得和別頁的 SVG 撞名
-  const XSVG = '<svg viewBox="0 0 100 100" aria-hidden="true"><defs><path id="hw-xp" d="M39.5 6h21v33.5H94v21H60.5V94h-21V60.5H6v-21h33.5z" transform="rotate(45 50 50)"/><clipPath id="hw-xc"><use href="#hw-xp"/></clipPath><linearGradient id="hw-xg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff7381"/><stop offset="1" stop-color="#e23d50"/></linearGradient></defs><use href="#hw-xp" transform="translate(2.6 3.2)" fill="#0b0708" stroke="#0b0708" stroke-width="5" stroke-linejoin="round"/><g clip-path="url(#hw-xc)"><rect width="100" height="100" fill="#ffd0d5"/><use href="#hw-xp" transform="translate(0 3.2)" fill="url(#hw-xg)"/></g><use href="#hw-xp" fill="none" stroke="#0b0708" stroke-width="5" stroke-linejoin="round"/></svg>';
-  const shout = (word, f) => `<p class="hw-shout">${[...word].map((ch, i) => `<span style="${f(i)}">${ch}</span>`).join('')}</p>`;
-  const MISS = `<div class="hw-miss"><div class="hw-flood"></div><div class="hw-x">${XSVG}</div>${shout('錯誤', (i) => `--s:42cqw;--x:${27 + i * 46}%;--y:${66 + i * 4}%;--r:${i ? 8 : -10}deg;--d:${0.62 + i * 0.12}s`)}<p class="hw-mpts">-50</p></div>`;
-
+  // 示範的三組玩家。手機畫面就是玩家手機頁（play.html?demo=1）本身，這裡只餵假的遊戲狀態給它
+  const P = { b: { id: 'b', n: 'Bella', c: '#fe98ca' }, m: { id: 'm', n: '小明', c: '#6cc9fd' }, h: { id: 'h', n: '阿華', c: '#bcb2fd' } };
+  const PL = [P.b, P.m, P.h];
+  const PW = 393; // 手機頁照 iPhone 的寬度排，再整個縮到手機框裡
+  const phone = (p, w, x, y, dl = 0) => `<div class="hw-ph glass-pill hw-rise" data-p="${p.id}" style="--w:${w}em;left:${x}em;top:${y}em;--dl:${dl}s"><div class="hw-scr"><iframe class="hw-if" src="play.html?demo=1" tabindex="-1" aria-hidden="true" title="${p.n}的手機"></iframe></div></div>`;
+  const st = (me, o = {}) => ({
+    serverNow: Date.now(), me: { id: me.id, name: me.n, color: me.c, score: 0, rank: 1 },
+    players: PL.map((p) => ({ id: p.id, name: p.n, color: p.c, score: 0 })), totalRounds: 10, round: 3,
+    phase: 'playing', paused: false, settings: { mode: 'judge' }, lastResult: null, locked: false, myTurn: false, buzzer: null,
+    clipMs: 30000, playedMs: 6000, artistWindowMs: 0, heatScale: 1, choices: [], wrongChoices: [], ...o,
+  });
+  const by = (p) => ({ id: p.id, name: p.n, color: p.c });
+  const buzzed = (who, me, o = {}) => st(me, { phase: 'answering', buzzer: by(who), myTurn: who === me, answerDeadline: Date.now() + 10000, ...o });
+  // 手機：載入好之前先記著狀態，載好再套上去
+  const phoneOf = (p) => q(`.hw-ph[data-p="${p.id}"]`);
+  function setPhone(p, s) {
+    const ph = phoneOf(p);
+    if (!ph) return;
+    ph.hwState = s;
+    const w = ph.querySelector('iframe').contentWindow;
+    if (w && w.__demo) w.__demo.state(s);
+  }
+  function fitPhones() {
+    sc.querySelectorAll('.hw-ph').forEach((ph) => {
+      const scr = ph.querySelector('.hw-scr'), f = ph.querySelector('iframe'), k = scr.clientWidth / PW;
+      if (!k) return;
+      f.style.transform = `scale(${k})`;
+      f.style.height = scr.clientHeight / k + 'px';
+    });
+  }
+  function mountPhones() {
+    fitPhones();
+    sc.querySelectorAll('.hw-ph').forEach((ph) => {
+      const f = ph.querySelector('iframe');
+      f.addEventListener('load', () => {
+        const w = f.contentWindow;
+        if (w.__demo && ph.hwState) w.__demo.state(ph.hwState);
+        f.classList.add('ready');
+      });
+    });
+  }
+  addEventListener('resize', () => { if (!how.hidden) fitPhones(); });
+  // 示範手指點一下手機上的搶答鈕，手機頁的搶答鈕也跟著按下去
+  function press(p) {
+    const ph = phoneOf(p);
+    if (!ph) return;
+    const f = ph.querySelector('iframe'), r = f.getBoundingClientRect(), k = r.width / PW;
+    let x = r.left + r.width / 2, y = r.top + r.height / 2;
+    const d = f.contentDocument, btn = d && d.getElementById('buzz');
+    if (btn && btn.getClientRects().length) { const a = btn.getBoundingClientRect(); x = r.left + (a.left + a.width / 2) * k; y = r.top + (a.top + a.height / 2) * k; }
+    tapAt(x, y);
+    const w = f.contentWindow;
+    if (w && w.__demo) w.__demo.press();
+  }
   let timers = [], cur = -1, viz = null;
   const at = (ms, fn) => timers.push(setTimeout(fn, ms));
   const q = (s) => sc.querySelector(s);
@@ -37,24 +81,17 @@
     s.innerHTML = text;
     h.appendChild(s);
   }
-  // 示範手指點一下：位置換算成場景的 em
-  function tap(el) {
-    if (!el) return;
-    const a = el.getBoundingClientRect(), b = sc.getBoundingClientRect(), e = parseFloat(getComputedStyle(sc).fontSize);
+  function tapAt(x, y) {
+    const b = sc.getBoundingClientRect(), e = parseFloat(getComputedStyle(sc).fontSize);
     const t = document.createElement('i');
     t.className = 'hw-tap';
-    t.style.left = (a.left + a.width / 2 - b.left) / e + 'em';
-    t.style.top = (a.top + a.height / 2 - b.top) / e + 'em';
+    t.style.left = (x - b.left) / e + 'em';
+    t.style.top = (y - b.top) / e + 'em';
     sc.appendChild(t);
     setTimeout(() => t.remove(), 950);
   }
-  function ring(b) {
-    b.classList.remove('hw-ring'); void b.offsetWidth; b.classList.add('hw-ring');
-    window.GlassFX && GlassFX.pulse(b);
-  }
-  const press = (ph) => { const b = ph.querySelector('.buzz'); tap(b); ring(b); };
-  const lock = (ph) => ph.querySelector('.hw-scr').insertAdjacentHTML('beforeend', TAPE);
-  const threePhones = (top, gap = 14, w = 9) => [P.b, P.m, P.h].map((p, i) => phone(w, cap(p) + buzz(p), 33.33 - w / 2 + (i - 1) * gap, top, i * 0.08)).join('');
+  const threePhones = (top, gap = 14, w = 9) => PL.map((p, i) => phone(p, w, 33.33 - w / 2 + (i - 1) * gap, top, i * 0.08)).join('');
+  const allPlaying = () => PL.forEach((p) => setPhone(p, st(p)));
   // 手機上方的說話泡泡（泡泡自己的字級是 1.75em，所以位置要除以 1.75）
   const BUB_GAP = 14.6;
   const overBub = (i, text, id = '') => add(`<div class="hw-bub down"${id ? ` id="${id}"` : ''} style="position:absolute;left:${(33.3 + (i - 1) * BUB_GAP) / 1.75}em;top:${5.8 / 1.75}em;translate:-50% 0">${text}</div>`);
@@ -67,27 +104,32 @@
   const SCENES = [
     { label: '搶答', dur: 6800, run() {
       sc.innerHTML = '<p class="hw-hl"></p><div class="viz hw-viz" aria-hidden="true"><div class="viz-glow"></div><canvas class="viz-bars"></canvas></div>' + threePhones(13, 14, 8.5);
+      mountPhones(); allPlaying();
       viz = window.makeViz ? window.makeViz(q('.hw-viz')) : null;
       viz && viz.run(true);
       hl('聽到歌就按搶答');
-      const ph = [...sc.querySelectorAll('.hw-ph')];
-      at(2500, () => press(ph[0]));
-      at(2650, () => { viz && viz.run(false); q('.hw-viz').classList.add('stop'); add(`<span class="pcap hw-who hw-pop" style="--c:${P.b.c}">${P.b.n}</span>`); });
-      at(2750, () => tap(ph[1].querySelector('.buzz')));
-      at(2950, () => tap(ph[2].querySelector('.buzz')));
-      at(3000, () => lock(ph[1]));
-      at(3200, () => lock(ph[2]));
+      at(2500, () => press(P.b));
+      // 電視上的搶答畫面：和遊戲裡同一塊（.buzz-overlay 玩家色流光玻璃）
+      at(2650, () => {
+        viz && viz.run(false); q('.hw-viz').classList.add('stop');
+        add(`<div class="buzz-overlay pcap glass-pill hw-bo" style="--c:${P.b.c}"><p class="buzz-name">${P.b.n}的回答機會</p></div>`);
+        setPhone(P.b, buzzed(P.b, P.b));
+      });
+      at(2750, () => press(P.m));
+      at(2950, () => press(P.h));
+      at(3000, () => setPhone(P.m, buzzed(P.b, P.m)));
+      at(3200, () => setPhone(P.h, buzzed(P.b, P.h)));
       at(3600, () => hl('最快按的人作答'));
     } },
     { label: '作答', dur: 9000, run() {
-      sc.innerHTML = '<p class="hw-hl"></p>' + phone(10.5, `<div class="hw-flood" style="--c:${P.b.c}"></div>${shout('請回答', (i) => `--s:${[56, 60, 66][i]}cqw;--x:${[34, 62, 50][i]}%;--y:${[19, 47, 78][i]}%;--r:${[-12, 7, -9][i]}deg;--d:${0.2 + i * 0.12}s`)}`, 13, 6.5);
-      q('.hw-ph').style.setProperty('--c', P.b.c);
+      sc.innerHTML = '<p class="hw-hl"></p>' + phone(P.b, 10.5, 13, 6.5);
+      mountPhones(); setPhone(P.b, buzzed(P.b, P.b));
       hl('大聲說出答案');
-      at(1200, () => add('<div class="hw-bub" id="hw-first" style="left:15.43em;top:4.57em">晴天娃娃！</div>'));
-      at(2200, () => add('<div class="hw-bub" style="left:15.43em;top:7.43em">星光合唱團唱的</div>'));
+      at(1200, () => add('<div class="hw-bub" id="hw-first" style="left:15.43em;top:4.57em">晴天！</div>'));
+      at(2200, () => add('<div class="hw-bub" style="left:15.43em;top:7.43em">周杰倫唱的</div>'));
       at(3400, () => hl('第一個說出口的答案作數'));
-      at(4300, () => add('<div class="hw-bub" id="hw-redo" style="left:15.43em;top:10.29em">啊不對 是第一場雪</div>'));
-      at(5300, () => { $('hw-redo').classList.add('void'); $('hw-first').classList.add('keep'); add('<span class="hw-voidtag" style="left:27.7em;top:10.5em">改口不算</span>'); });
+      at(4300, () => add('<div class="hw-bub" id="hw-redo" style="left:15.43em;top:10.29em">啊不對 是七里香</div>'));
+      at(5300, () => { $('hw-redo').classList.add('void'); $('hw-first').classList.add('keep'); add('<span class="hw-voidtag" style="left:25.4em;top:10.5em">改口不算</span>'); });
       at(6600, () => hl('想清楚再說出口'));
     } },
     { label: '搶快', dur: 6600, run() {
@@ -121,38 +163,37 @@
     } },
     { label: '小秘訣', dur: 7600, run() {
       const opt = (said, d, v, color, what, best = '') => `<div class="hw-opt${best}"><div class="hw-bub down" style="--dl:${d}s">${said}</div><div class="hw-res" style="--dl:${d + 0.6}s"><b style="color:var(${color})">${v}</b><span>${what}</span></div></div>`;
-      sc.innerHTML = `<p class="hw-hl"></p><div class="hw-cmp">${opt('第一場雪？', 0.4, '-50', '--bad', '亂猜歌名')}${opt('……', 1.5, '-50', '--bad', '不說')}${opt('星光合唱團！', 2.6, '±0', '--text', '只說歌手', ' best')}</div>`;
+      sc.innerHTML = `<p class="hw-hl"></p><div class="hw-cmp">${opt('七里香？', 0.4, '-50', '--bad', '亂猜歌名')}${opt('……', 1.5, '-50', '--bad', '不說')}${opt('周杰倫！', 2.6, '±0', '--text', '只說歌手', ' best')}</div>`;
       hl('不知道歌名就猜歌手');
       at(4400, () => note('最後 5 秒猜對歌手還有 50 分'));
     } },
     { label: '答錯', dur: 7400, run() {
       sc.innerHTML = '<p class="hw-hl"></p>' + threePhones(10.5);
+      mountPhones(); allPlaying();
       hl('答錯扣 50 分');
-      const ph = [...sc.querySelectorAll('.hw-ph')];
-      const s1 = ph[1].querySelector('.hw-scr');
-      at(700, () => press(ph[1]));
-      at(1300, () => { s1.insertAdjacentHTML('beforeend', MISS); s1.classList.add('hw-shake'); });
-      at(3400, () => { hl('喪失本題作答機會'); s1.querySelector('.hw-miss').remove(); lock(ph[1]); });
-      at(4500, () => press(ph[2]));
-      at(4800, () => lock(ph[0]));
+      at(700, () => { press(P.m); PL.forEach((p) => setPhone(p, buzzed(P.m, p))); });
+      at(1300, () => PL.forEach((p) => setPhone(p, buzzed(P.m, p, { myTurn: false, lastResult: { playerId: 'm', type: 'wrong', points: -50 } }))));
+      at(3400, () => { hl('喪失本題作答機會'); setPhone(P.b, st(P.b)); setPhone(P.h, st(P.h)); setPhone(P.m, st(P.m, { locked: true })); });
+      at(4500, () => { press(P.h); setPhone(P.h, buzzed(P.h, P.h)); });
+      at(4800, () => setPhone(P.b, buzzed(P.h, P.b)));
       at(5600, () => note('其他人還能繼續搶'));
     } },
     // 2026-12 使用者要加：前一組說出的歌手大家都聽到了，其他組可以撿便宜；別人作答時不要出聲，不然會幫到別組
     { label: '別出聲', dur: 9400, run() {
       sc.innerHTML = '<p class="hw-hl"></p>' + threePhones(11.5, BUB_GAP);
+      mountPhones(); allPlaying();
       hl('只說歌手 別人還能搶歌名');
-      const ph = [...sc.querySelectorAll('.hw-ph')];
-      at(600, () => press(ph[0]));
-      at(1000, () => overBub(0, '星光合唱團！'));
-      at(2000, () => lock(ph[0]));
-      at(2700, () => press(ph[1]));
-      at(3100, () => overBub(1, '晴天娃娃！', 'hw-steal'));
+      at(600, () => { press(P.b); PL.forEach((p) => setPhone(p, buzzed(P.b, p))); });
+      at(1000, () => overBub(0, '周杰倫！'));
+      at(2000, () => { setPhone(P.b, st(P.b, { locked: true, lastResult: { playerId: 'b', type: 'artistEarly', points: 0 } })); setPhone(P.m, st(P.m)); setPhone(P.h, st(P.h)); });
+      at(2700, () => { press(P.m); setPhone(P.m, buzzed(P.m, P.m)); setPhone(P.h, buzzed(P.m, P.h)); });
+      at(3100, () => overBub(1, '晴天！', 'hw-steal'));
       at(3700, () => { $('hw-steal').classList.add('keep'); note('前一組說的答案 大家都聽到了'); });
       at(5300, () => {
         hl('別人作答時記得閉嘴');
         sc.querySelectorAll('.hw-bub, .hw-note').forEach((el) => el.remove());
       });
-      at(5900, () => overBub(2, '我知道 是第一場雪', 'hw-blurt'));
+      at(5900, () => overBub(2, '我知道 是七里香', 'hw-blurt'));
       at(6900, () => { $('hw-blurt').classList.add('warn'); add(`<span class="hw-voidtag" style="left:${26.8 / 1.75}em;top:${6.2 / 1.75}em">會幫到別組</span>`); });
     } },
     { label: '白熱化', dur: 7000, run() {
@@ -163,17 +204,17 @@
     } },
     { label: '獲勝', dur: 7000, run() {
       const rows = [{ ...P.m, s: 320 }, { ...P.b, s: 290 }, { ...P.h, s: 180 }];
-      sc.innerHTML = `<p class="hw-hl"></p><ol class="hw-sb">${rows.map((r, i) => `<li class="pcap hw-rise" style="--c:${r.c};top:${i * 4.8}em;--dl:${i * 0.08}s" data-n="${r.n}"><span class="r">第 ${i + 1}</span><span class="n">${r.n}</span><span class="s">${r.s}</span></li>`).join('')}</ol>`;
+      sc.innerHTML = `<p class="hw-hl"></p><ol class="scorebar hw-sb">${rows.map((r, i) => `<li class="pcap hw-rise" style="--c:${r.c};top:${i * 4.8}em;--dl:${i * 0.08}s" data-n="${r.n}"><span class="rank">第 ${i + 1}</span><span class="name">${r.n}</span><span class="score">${r.s}</span></li>`).join('')}</ol>`;
       hl('總分最高的人獲勝');
       at(1600, () => {
-        const s = q('li[data-n="Bella"] .s');
+        const s = q('li[data-n="Bella"] .score');
         let v = 290;
         const step = () => { if (!s.isConnected) return; v = Math.min(438, v + 4); s.textContent = v; if (v < 438) requestAnimationFrame(step); };
         step();
       });
       at(2400, () => {
         const o = ['Bella', '小明', '阿華'];
-        sc.querySelectorAll('.hw-sb li').forEach((li) => { const i = o.indexOf(li.dataset.n); li.style.top = i * 4.8 + 'em'; li.querySelector('.r').textContent = '第 ' + (i + 1); });
+        sc.querySelectorAll('.hw-sb li').forEach((li) => { const i = o.indexOf(li.dataset.n); li.style.top = i * 4.8 + 'em'; li.querySelector('.rank').textContent = '第 ' + (i + 1); });
       });
       at(3300, () => { const li = q('li[data-n="Bella"]'); li.classList.remove('hw-rise'); li.classList.add('win'); });
       at(4300, () => {
