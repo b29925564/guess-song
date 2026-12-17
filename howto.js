@@ -269,12 +269,13 @@
       const G = 17;
       sc.innerHTML = H(1) + threePhones(11, G, 8);
       mountPhones();
-      PL.forEach((p) => setPhone(p, buzzed(P.m, p)));
-      hl('別人作答時記得閉嘴');
-      at(1000, () => { overBub(2, '七里香 周杰倫', 'hw-blurt', 5.8, G); $('hw-blurt').classList.add('whisper'); });
-      at(2400, () => overBub(1, '七里香 周杰倫！', 'hw-copy', 5.8, G));
-      at(3500, () => { $('hw-copy').classList.add('keep'); setPhone(P.m, rv(P.m, P.m, '七里香', 190, 'both')); PL.filter((p) => p !== P.m).forEach((p) => setPhone(p, rv(p, P.m, '七里香', 190, 'both'))); });
-      at(4300, () => { snd('correct'); gain(1, 190, 'hw-copy', 5.8, G); });
+      // 小聲討論的在最左邊、搶到的在最右邊，兩個泡泡才不會疊在一起
+      PL.forEach((p) => setPhone(p, buzzed(P.h, p)));
+      hl('別組作答時記得小心討論別被聽到');
+      at(1000, () => { overBub(0, '好像是七里香 周杰倫……？', 'hw-blurt', 5.8, G); $('hw-blurt').classList.add('whisper'); });
+      at(2400, () => overBub(2, '七里香 周杰倫！', 'hw-copy', 5.8, G));
+      at(3500, () => { $('hw-copy').classList.add('keep'); PL.forEach((p) => setPhone(p, rv(p, P.h, '七里香', 190, 'both'))); });
+      at(4300, () => { snd('correct'); gain(2, 190, 'hw-copy', 5.8, G); });
       at(5400, () => { snd('wrong'); stamp('會幫到別組'); });
     } },
     // 用公布答案時的「目前排名」：第一、二名差不到 200 分 → 只有這兩組亮著、探照燈照過去，其他人暗下去 → 白熱化
