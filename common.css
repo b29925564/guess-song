@@ -185,6 +185,26 @@ details[open] > summary::before, details[open] > summary::after { transform: rot
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45), inset 0 -1px 0 rgba(0, 0, 0, 0.18), 0 0 0 2px var(--accent-rim);
 }
 .btn-primary:disabled { background: var(--surface-2); color: var(--muted); box-shadow: none; }
+/* 面板（不透明）上的主要按鈕畫不到液態玻璃，用 CSS 做成有色玻璃：上半部一片清楚的淺黃反光、下緣透出暖金、
+   亮邊和弧邊的光都帶金色（有色玻璃折射出來的光不是白的），外面一圈淡金光暈。增加對比時維持平的金色 */
+@media not (prefers-contrast: more) {
+  .btn-primary:not(.lg):not(:disabled) {
+    background:
+      radial-gradient(100% 78% at 50% -6%, rgba(255, 246, 200, 0.8) 0 47%, rgba(255, 238, 170, 0.18) 53%, rgba(255, 238, 170, 0) 72%),
+      radial-gradient(90% 60% at 50% 125%, rgba(255, 214, 100, 0.8), rgba(255, 214, 100, 0) 70%),
+      linear-gradient(180deg, #ffd46e, var(--accent-tint) 50%, #eab547);
+    box-shadow: inset 0 0 0 1.5px rgba(255, 228, 140, 0.95), inset 0 0 7px 2px rgba(255, 206, 92, 0.6), inset 0 2px 0 rgba(255, 248, 210, 0.95),
+      inset 0 4px 4px -1px rgba(255, 240, 180, 0.7), inset 0 -2px 3px rgba(150, 95, 10, 0.25), 0 3px 10px rgba(0, 0, 0, 0.4), 0 0 12px rgba(246, 196, 83, 0.18);
+    position: relative;
+  }
+  /* 外圈兩道光慢慢繞（和選中曲風、玻璃主要按鈕的流光金邊同一種；--gl-* 在本檔最後） */
+  .btn-primary:not(.lg):not(:disabled)::after {
+    content: ""; position: absolute; inset: 0; border-radius: inherit; padding: 2px; pointer-events: none;
+    background: conic-gradient(from var(--gl-a), transparent 0 19%, var(--gl-lt) 25%, transparent 31% 69%, var(--gl-lt2) 75%, transparent 81%);
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude;
+    animation: gl-rot 7s linear infinite;
+  }
+}
 /* 會結束或移除的動作：紅字加紅框（紅色仍只表示不好的結果） */
 .btn-danger { background: var(--surface); color: var(--bad); border: 2px solid var(--bad); box-shadow: none; }
 
