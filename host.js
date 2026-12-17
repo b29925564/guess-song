@@ -341,6 +341,7 @@
   $('next-btn').addEventListener('click', () => socket.emit('host:skip'));
   $('end-btn').addEventListener('click', confirmEnd);
   $('again-btn').addEventListener('click', () => socket.emit('host:lobby'));
+  $('fo-skip').addEventListener('click', () => socket.emit('host:skipFx'));
   $('judge-yes').addEventListener('click', () => socket.emit('host:judge', 'title'));
   $('judge-both').addEventListener('click', () => socket.emit('host:judge', 'both'));
   $('judge-artist').addEventListener('click', () => socket.emit('host:judge', 'artist'));
@@ -489,8 +490,8 @@
     const judging = s.phase === 'answering' && s.settings.mode === 'judge' && !s.lastResult && !s.paused;
     switch (act) {
       case 'pause': if (s.paused || canPause()) { togglePause(); return true; } return false;
-      case 'skip': if (inRound) { socket.emit('host:skip'); return true; } return false;
-      case 'next': if (s.phase === 'reveal') { socket.emit('host:skip'); return true; } return false;
+      case 'skip': if (inRound) { socket.emit('host:skip'); return true; } if (s.phase === 'gameover' && FO.running()) { socket.emit('host:skipFx'); return true; } return false;
+      case 'next': if (s.phase === 'reveal') { socket.emit('host:skip'); return true; } if (s.phase === 'gameover' && FO.running()) { socket.emit('host:skipFx'); return true; } return false;
       case 'yes': if (judging) { socket.emit('host:judge', 'title'); return true; } return false;
       case 'both': if (judging) { socket.emit('host:judge', 'both'); return true; } return false;
       case 'artist': if (judging) { socket.emit('host:judge', 'artist'); return true; } return false;
@@ -1438,13 +1439,30 @@
     function clear() {
       timers.forEach(clearTimeout); timers = [];
       running = false;
+      $('fo-skip').hidden = true;
       FinalFX.stop();
       crownEls.forEach((c) => c.remove()); crownEls = [];
       $('gameover').classList.remove('fo-run', 'fo-go1', 'fo-sh2');
       document.documentElement.classList.remove('fo-on');
     }
+    // 跳過動畫（電視按鈕、S／Enter、主持人手機）：還沒出來的名次、分數、皇冠、標題一次到位；探照燈和彩屑照常
+    function skip() {
+      if (!running) return;
+      timers.forEach(clearTimeout); timers = [];
+      const ps = state.players, lis = [...$('final-list').children];
+      lis.forEach((li, i) => {
+        li.classList.remove('fo-hold', 'fo-wait', 'fo-in', 'fo-in1', 'fo-in2', 'fo-in3');
+        if (ps[i]) li.querySelector('.score').textContent = `${fmt(ps[i].score)} 分`;
+      });
+      crownEls.forEach((c) => { c.classList.remove('drop'); c.classList.add('on'); });
+      $('gameover').classList.remove('fo-sh2', 'fo-go1');
+      FinalFX.champ();
+      done();
+    }
     function done() {
       running = false;
+      setTimeout(() => socket.emit('host:fx', false), 0); // 不在 render 裡面直接改遊戲狀態（會重入 render）
+      $('fo-skip').hidden = true;
       $('gameover').classList.remove('fo-run');
       document.documentElement.classList.remove('fo-on');
       // 字跳出來時放大過，中途若重新量過字級（字型載入、視窗改變）會被量小，結束後再量一次
@@ -1493,6 +1511,10 @@
       $('gameover').classList.add('fo-run');
       document.documentElement.classList.add('fo-on');
       running = true;
+      $('fo-skip').innerHTML = `跳過動畫${kb('skip')}`;
+      $('fo-skip').hidden = false;
+      setTimeout(() => { if (running) socket.emit('host:fx', true); }, 0);
+      requestAnimationFrame(() => $('fo-skip').focus({ preventScroll: true }));
       lis.forEach((li) => { li.classList.add('fo-hold'); li.querySelector('.score').textContent = '0 分'; });
       const champ = tops[0] || ps[0];
       FinalFX.start(champ ? champ.color : '', () => list.querySelector('li.is-champ'));
@@ -1524,7 +1546,7 @@
     }
     window.addEventListener('resize', () => { if (crownEls.length) { placeCrowns(); FinalFX.redraw(); } });
     if (window.ResizeObserver) new ResizeObserver(() => { if (crownEls.length) placeCrowns(); }).observe($('final-list'));
-    return { render, clear, running: () => running };
+    return { render, clear, skip, running: () => running };
   })();
 
   function renderGameover(entering) { FO.render(entering); }
@@ -1546,6 +1568,7 @@
     } else if (GI.active() && !(phase === 'loading' || (phase === 'countdown' && s.introMs && !s.paused))) GI.clear();
     LoadViz.run(phase === 'loading');
     if (phase !== 'gameover' && prevPhase === 'gameover') FO.clear();
+    if (phase === 'gameover' && old && (s.fxSkip || 0) !== (old.fxSkip || 0)) FO.skip();
     if (phase === 'lobby') { showScreen('lobby'); renderLobby(); }
     else if (phase === 'loading') { showScreen('loading'); renderLoading(prevPhase !== 'loading'); }
     else if (phase === 'gameover') { showScreen('gameover'); renderGameover(prevPhase !== 'gameover'); }
