@@ -165,7 +165,7 @@
     $('adj-who').style.setProperty('--c', p.color);
     $('adj-score').innerHTML = `${fmt(p.score)}<small> 分</small>`;
     const d = p.score - adj.orig;
-    $('adj-delta').textContent = d ? `比原本 ${d > 0 ? '+' : '-'}${fmt(Math.abs(d))} 分` : '還沒有改';
+    $('adj-delta').textContent = d ? `比原本 ${d > 0 ? '+' : '-'}${fmt(Math.abs(d))} 分` : '\u00a0'; // 沒改時不寫字，留一行高度不讓版面跳
     $('adj-reset').hidden = !d;
   }
   function openAdjust(id) {
@@ -276,8 +276,8 @@
     if ($('p-names').dataset.h !== pnHtml) { $('p-names').dataset.h = pnHtml; $('p-names').innerHTML = pnHtml; }
     // 遊戲設定：數字三格＋文字兩格（像玩家側欄的分數格）
     const cell = (k, v, u = '', w = false) => `<div${w ? ' class="w"' : ''}><dt>${k}</dt><dd>${v}${u ? `<small>${u}</small>` : ''}</dd></div>`;
-    $('set-sum').innerHTML = cell('題數', st.rounds, '題') + cell('每題', st.clipSeconds, '秒') + cell('作答時限', st.answerSeconds, '秒')
-      + cell('播放', { hook: '精華段落', start: '從頭播', random: '隨機段落' }[st.clipFrom] || '', '', true)
+    $('set-sum').innerHTML = cell('題數', st.rounds, '題') + cell('每題播放', st.clipSeconds, '秒') + cell('作答時限', st.answerSeconds, '秒')
+      + cell('播放段落', { hook: '精華段落', start: '從頭播', random: '隨機段落' }[st.clipFrom] || '', '', true)
       + cell('作答方式', st.mode === 'choice' ? '手機四選一' : '口頭回答', '', true);
     // 玩家沒變就不重畫名牌（改曲風等設定時，流光才不會閃一下從頭跑）
     const plHtml = ps.length

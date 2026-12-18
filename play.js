@@ -568,6 +568,9 @@
     // 情境提示：第一次能搶答時，在按鈕旁邊說明一次
     $('wait').hidden = showBuzz || showChoices;
     $('choices').hidden = !showChoices;
+    // 遊戲規則只列這一局作答方式用得到的幾條（口頭回答才有的三條，四選一時不顯示）
+    const ruleMode = s.settings && s.settings.mode === 'judge' ? 'judge' : 'choice';
+    document.querySelectorAll('.rules li[data-mode]').forEach((li) => { li.hidden = li.dataset.mode !== ruleMode; });
     const inLobby = s.phase === 'lobby' && !s.paused;
     $('lobby-extra').hidden = !inLobby;
     if (inLobby) requestAnimationFrame(fitRules);
