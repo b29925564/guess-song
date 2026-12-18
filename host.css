@@ -477,6 +477,14 @@ html.fo-on, html.fo-on body { overflow: clip; }
 .invite .mine-msg.error { color: var(--bad); }
 /* 這局用自選音樂（搜尋或電腦裡的歌）：選取框從曲風方塊移到「自選音樂」按鈕上 */
 .btn-ghost.picked { border-color: var(--accent-line); }
+/* 專輯：一列一張，封面（圓形，和膠囊同心）＋專輯名稱（按鈕標準字）＋歌手和首數（附註、次要色），最多四張 */
+.mine-albums { display: flex; flex-direction: column; gap: 0.5rem; width: 100%; }
+.mine-albums:empty { display: none; }
+.btn-ghost.mine-album { justify-content: flex-start; gap: 0.75rem; min-height: 3.4rem; padding: 0.35rem 1.2rem 0.35rem 0.35rem; text-align: start; }
+.mine-album img { flex: none; width: 2.7rem; height: 2.7rem; border-radius: 50%; object-fit: cover; background: var(--surface); }
+.ma-text { min-width: 0; display: flex; flex-direction: column; gap: 0.1rem; }
+.ma-name { font-size: 1rem; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ma-sub { font-size: 0.8rem; font-weight: 400; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 /* 矮的畫面（手機橫放）：QR Code 跟著高度縮，對話框不出現捲動 */
 @media (max-height: 30rem) {
   .invite[open] { gap: 0.45rem; --pad: 0.9rem; }

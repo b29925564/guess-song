@@ -667,41 +667,78 @@
   }
   $('pick-folder').addEventListener('change', onPickFiles);
   $('pick-files').addEventListener('change', onPickFiles);
-  // 搜尋：用關鍵字從 iTunes 找歌，搜到的歌夠這局的題數就切過去，不夠就請他換個關鍵字
+  // 搜尋：用關鍵字從 iTunes 找歌，搜到的歌夠這局的題數就切過去，不夠就請他換個關鍵字。
+  // 專輯名稱對上關鍵字的專輯列在下面，點一張就只用那張；關鍵字同時有歌手和專輯名稱、只對上一張時直接選好
   let searchSeq = 0;
+  let albumList = [];
+  const mineMsg = (text, bad) => { $('mine-msg').className = bad ? 'mine-msg error' : 'mine-msg'; $('mine-msg').textContent = text; };
+  const roundsNeed = () => (state && state.settings.rounds) || 10;
+  function useCustom(id, statusText) {
+    if ($('mine-dialog').open) $('mine-dialog').close();
+    const st = $('mine-status');
+    st.className = 'mine-status';
+    st.textContent = statusText;
+    sendSettings({ genre: id });
+  }
+  function renderAlbums(list) {
+    albumList = list;
+    $('mine-albums').innerHTML = list.map((a, i) => `<button class="btn-ghost mine-album" type="button" data-album="${i}">
+      <img src="${esc(a.art)}" alt="" loading="lazy">
+      <span class="ma-text"><span class="ma-name">${esc(a.name)}</span><span class="ma-sub">${esc(a.artist)} · ${a.tracks} 首</span></span>
+    </button>`).join('');
+    $('mine-albums').querySelectorAll('img').forEach((img) => img.addEventListener('error', () => { img.style.visibility = 'hidden'; }, { once: true }));
+  }
+  async function chooseAlbum(a) {
+    const seq = ++searchSeq;
+    mineMsg('載入專輯中…');
+    try {
+      const { id, count } = await Songs.pickAlbum(a);
+      if (seq !== searchSeq) return;
+      const need = roundsNeed();
+      if (count < need) { mineMsg(`「${a.name}」只有 ${count} 首能播，不夠 ${need} 題，換一張或換個關鍵字`, true); return; }
+      useCustom(id, `專輯「${a.name}」${count} 首歌`);
+    } catch (err) {
+      if (seq === searchSeq) mineMsg('無法連線到 iTunes，請確認這台電腦有連上網路', true);
+    }
+  }
+  $('mine-albums').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-album]');
+    if (b) chooseAlbum(albumList[Number(b.dataset.album)]);
+  });
   $('mine-search').addEventListener('submit', async (e) => {
     e.preventDefault();
     const q = $('mine-q').value.trim();
-    const msg = $('mine-msg');
     if (!q) { $('mine-q').focus(); return; }
     const seq = ++searchSeq;
-    msg.className = 'mine-msg';
-    msg.textContent = '搜尋中…';
+    mineMsg('搜尋中…');
+    renderAlbums([]);
     $('mine-go').disabled = true;
     try {
-      const { id, count } = await Songs.search(q);
+      const { id, count, albums } = await Songs.search(q);
       if (seq !== searchSeq) return;
-      const need = (state && state.settings.rounds) || 10;
+      $('mine-go').disabled = false;
+      // 歌手＋專輯名稱剛好對上一張：直接選好
+      const sure = albums.filter((a) => a.both && a.exact);
+      if (sure.length === 1) { chooseAlbum(sure[0]); return; }
+      const need = roundsNeed();
+      renderAlbums(albums);
       if (count < need) {
-        msg.className = 'mine-msg error';
-        msg.textContent = count ? `「${q}」只找到 ${count} 首，不夠 ${need} 題，換個關鍵字試試` : `找不到「${q}」的歌，換個關鍵字試試`;
+        mineMsg(count ? `「${q}」只找到 ${count} 首，不夠 ${need} 題，換個關鍵字試試` : `找不到「${q}」的歌，換個關鍵字試試`, true);
         return;
       }
-      msg.textContent = '';
-      if ($('mine-dialog').open) $('mine-dialog').close();
-      const st = $('mine-status');
-      st.className = 'mine-status';
-      st.textContent = `「${q}」找到 ${count} 首歌`;
+      if (!albums.length) { mineMsg(''); useCustom(id, `「${q}」找到 ${count} 首歌`); return; }
+      // 有對上的專輯：先用全部結果，對話框留著讓他可以改選一張專輯
       sendSettings({ genre: id });
+      $('mine-status').className = 'mine-status';
+      $('mine-status').textContent = `「${q}」找到 ${count} 首歌`;
+      mineMsg(`「${q}」找到 ${count} 首歌，也可以只用一張專輯`);
     } catch (err) {
       if (seq !== searchSeq) return;
-      msg.className = 'mine-msg error';
-      msg.textContent = '無法連線到 iTunes，請確認這台電腦有連上網路';
-    } finally {
-      if (seq === searchSeq) $('mine-go').disabled = false;
+      $('mine-go').disabled = false;
+      mineMsg('無法連線到 iTunes，請確認這台電腦有連上網路', true);
     }
   });
-  $('mine-dialog').addEventListener('close', () => { searchSeq++; $('mine-go').disabled = false; $('mine-msg').textContent = ''; });
+  $('mine-dialog').addEventListener('close', () => { searchSeq++; $('mine-go').disabled = false; mineMsg(''); renderAlbums([]); });
 
   // 在使用者按下按鈕時先解鎖 audio，之後才能自動播放
   function unlockAudio() {
@@ -880,7 +917,7 @@
   function showScreen(id) {
     document.querySelectorAll('.screen').forEach((s) => s.classList.toggle('active', s.id === id));
   }
-  const genreOf = (id) => (state.genres || []).find((g) => g.id === id) || { name: String(id).replace(/^search:/, '') };
+  const genreOf = (id) => (state.genres || []).find((g) => g.id === id) || { name: String(id).replace(/^(search:|album:\d+:)/, '') };
 
   function renderLobby() {
     const s = state.settings;

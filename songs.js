@@ -22,7 +22,9 @@ window.Songs = (() => {
 
   let localSongs = []; // 主機選的音樂檔
   let searched = null; // { q, songs }：最近一次關鍵字搜尋的結果
+  let albumPick = null; // { id, name, songs }：選了只用某一張專輯
   const SEARCH = 'search:';
+  const ALBUM = 'album:'; // 專輯的曲風 id 是「album:專輯編號:專輯名稱」
 
   function shuffle(arr) {
     const a = arr.slice();
@@ -154,31 +156,72 @@ window.Songs = (() => {
     const url = `https://itunes.apple.com/search?term=${encodeURIComponent(q)}&country=TW&media=music&entity=song&limit=200`;
     const data = await jsonp(url, 12000);
     let res = (data.results || []).filter((r) => r.previewUrl && r.trackName && r.kind === 'song');
+    const albums = matchAlbums(q, res);
     // 關鍵字是歌手名字（例如「五月天」）：只留這位歌手的歌，不混進歌名剛好有這幾個字的別人的歌
     const want = normArtist(q);
     const own = res.filter((r) => normArtist(r.artistName).includes(want));
     if (own.length >= 10) res = own;
-    return dedupe(res.map((r) => ({
-      title: r.trackName,
-      answer: cleanTitle(r.trackName),
-      artist: r.artistName,
-      artwork: (r.artworkUrl100 || '').replace(/100x100bb/, '600x600bb'),
-      audioUrl: r.previewUrl,
-    })));
+    const songs = dedupe(res.map(toSong));
+    songs.albums = albums;
+    return songs;
   }
+  const toSong = (r) => ({
+    title: r.trackName,
+    answer: cleanTitle(r.trackName),
+    artist: r.artistName,
+    artwork: (r.artworkUrl100 || '').replace(/100x100bb/, '600x600bb'),
+    audioUrl: r.previewUrl,
+  });
+
+  // 專輯：搜尋結果裡專輯名稱對上關鍵字的（「brat」→ BRAT；「charli xcx brat」也算），同名同歌手的版本只留一張
+  const albumName = (n) => String(n).replace(/\s+-\s+(EP|Single)$/i, '').trim();
+  const normAlbum = (s) => albumName(s).toLowerCase().replace(/[\s\-_'’"“”.,!?！？、，。:：()（）\[\]]/g, '');
+  function matchAlbums(q, res) {
+    const nq = normAlbum(q);
+    const map = new Map();
+    for (const r of res) {
+      if (!r.collectionId || !r.collectionName) continue;
+      const n = normAlbum(r.collectionName), ar = normAlbum(r.artistName);
+      if (n.length < 2 || (r.trackCount || 0) < 5) continue; // 單曲、太短的 EP 湊不成一局
+      // 關鍵字裡有歌手名字（「charli xcx brat」「五月天 自傳」）：拿掉歌手後剩下的字拿來比專輯名稱
+      const rest = ar && nq.includes(ar) ? nq.replace(ar, '') : '';
+      const both = !!rest && n.includes(rest);
+      if (!both && !n.includes(nq)) continue;
+      const k = n + '\u0000' + ar;
+      const a = map.get(k) || { id: r.collectionId, name: albumName(r.collectionName), artist: r.artistName,
+        tracks: r.trackCount || 0, art: r.artworkUrl100 || '', hits: 0, both, exact: n === (both ? rest : nq) };
+      a.hits++;
+      map.set(k, a);
+    }
+    return [...map.values()].sort((x, y) => y.both - x.both || y.exact - x.exact || y.hits - x.hits).slice(0, 4);
+  }
+  // 選一張專輯：拿整張專輯的歌（每首都有試聽片段的才算）
+  async function fetchAlbum(id) {
+    const data = await jsonp(`https://itunes.apple.com/lookup?id=${encodeURIComponent(id)}&entity=song&country=TW&limit=200`, 12000);
+    return dedupe((data.results || []).filter((r) => r.wrapperType === 'track' && r.previewUrl && r.trackName).map(toSong));
+  }
+  async function pickAlbum(a) {
+    const songs = await fetchAlbum(a.id);
+    const id = `${ALBUM}${a.id}:${a.name}`;
+    if (songs.length) albumPick = { id, name: a.name, songs };
+    return { id, count: songs.length };
+  }
+
   async function search(q) {
     q = String(q || '').trim().replace(/\s+/g, ' ').slice(0, 30);
-    if (!q) return { id: '', count: 0 };
+    if (!q) return { id: '', count: 0, albums: [] };
     const songs = await fetchQuery(q);
     if (songs.length) searched = { q, songs };
-    return { id: SEARCH + q, count: songs.length };
+    return { id: SEARCH + q, count: songs.length, albums: songs.albums || [] };
   }
-  const isCustom = (id) => id === 'local' || String(id).startsWith(SEARCH);
+  const isCustom = (id) => id === 'local' || String(id).startsWith(SEARCH) || String(id).startsWith(ALBUM);
+  const customName = (id) => String(id).replace(/^search:/, '').replace(/^album:\d+:/, '');
 
   function listGenres() {
     const list = Object.entries(GENRES).map(([id, g]) => ({ id, name: g.name, desc: g.desc, color: g.color }));
     if (localSongs.length) list.push({ id: 'local', name: '自選音樂', desc: `電腦裡的 ${localSongs.length} 首歌`, color: '' });
     if (searched) list.push({ id: SEARCH + searched.q, name: searched.q, desc: `搜尋到 ${searched.songs.length} 首歌`, color: '' });
+    if (albumPick) list.push({ id: albumPick.id, name: albumPick.name, desc: `專輯 ${albumPick.songs.length} 首歌`, color: '' });
     return list;
   }
 
@@ -257,6 +300,14 @@ window.Songs = (() => {
         }
       }
       pool = searched.songs.slice();
+    } else if (String(genreId).startsWith(ALBUM)) {
+      if (!albumPick || albumPick.id !== genreId) {
+        const [, aid, ...rest] = genreId.split(':');
+        try { albumPick = { id: genreId, name: rest.join(':'), songs: await fetchAlbum(aid) }; } catch (e) {
+          throw new Error('無法從 iTunes 取得這張專輯。請確認這台電腦有連上網路。');
+        }
+      }
+      pool = albumPick.songs.slice();
     } else {
       if (!GENRES[genreId]) throw new Error('請先選一個曲風');
       const key = `${genreId}:${roundCount}`;
@@ -303,5 +354,5 @@ window.Songs = (() => {
     return { rounds, warning };
   }
 
-  return { listGenres, buildGame, setLocalFiles, prepare, search, isCustom };
+  return { listGenres, buildGame, setLocalFiles, prepare, search, pickAlbum, isCustom, customName };
 })();
