@@ -210,6 +210,10 @@ kbd { font-size: 0.8rem; } /* 電視上按鍵標示也不小於最小字級 */
   width: 2.1em; padding: 1.02em 0 0.9em; border-radius: 1.05em;   /* 上面多 0.12em：補最後一個字後面的字距，字才在正中間 */
   font-family: var(--display); font-weight: 900; font-size: 1.3rem; letter-spacing: 0.12em;
   background: var(--card); border: 2px solid var(--line);
+  /* 一律排成一直行、不折成兩行（文字大小 150%／200% 時曾折成兩行跑出膠囊）；
+     膠囊總高約 8.8 個字高，放不下就把字縮小到剛好塞進讀秒圓那一排的高度 */
+  white-space: nowrap;
+  font-size: min(1.3rem, calc((var(--side-base, 100vh) - 1rem) / 8.8));
 }
 /* 沒有玻璃時用 CSS 彈一下（有玻璃時 host.js 用 GlassFX.pulse 讓玻璃一起彈） */
 .clock.beat, .aw-vert.beat { animation: side-beat 600ms cubic-bezier(0.2, 0.9, 0.3, 1.3); }
