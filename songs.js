@@ -1,39 +1,23 @@
 // 歌曲來源（全部在主機瀏覽器裡執行）：
-// 1. 內建曲風：iTunes Search API 的 30 秒官方試聽片段（JSONP，不需要伺服器）
+// 1. 內建曲風：tracks.js 的定案歌單隨機抽，試聽用 iTunes 台灣區 30 秒官方片段（JSONP，不需要伺服器）
 // 2. 自選音樂：主機從電腦選一個資料夾或多個音樂檔，檔名「歌手 - 歌名.mp3」
 // 3. 搜尋：在自選音樂輸入歌手或類型關鍵字，用 iTunes 搜尋結果隨機出題（曲風 id 是「search:關鍵字」）
 window.Songs = (() => {
+  // 內建曲風：題庫是 tracks.js 的定案歌單（歌名、歌手、iTunes 台灣區 trackId），開局時隨機抽，再向 iTunes 拿最新的 30 秒試聽
   const GENRES = {
-    // 聖誕歌曲：用歌名或專輯關鍵字搜尋（同一首歌的不同版本會被去重，只留一個）
-    xmas: { name: '聖誕歌曲', desc: 'Last Christmas、Jingle Bells、聖誕結…', color: '#f6c453', query: true,
-      artists: ['Last Christmas', 'All I Want for Christmas Is You', 'Jingle Bell Rock', 'Santa Claus Is Coming to Town',
-        'Let It Snow', 'White Christmas', 'Feliz Navidad', 'Rockin Around the Christmas Tree', 'Winter Wonderland',
-        'Michael Bublé Christmas', 'Mariah Carey Christmas', 'Ariana Grande Christmas', '聖誕結', '聖誕快樂', '聖誕節',
-        'Christmas Pentatonix', 'Sia Everyday Is Christmas', 'Snowman Sia'] },
-    mandopop: { name: '華語流行', desc: '周杰倫、五月天、鄧紫棋…', color: '#ff5a5f',
-      artists: ['周杰倫', '五月天', '林俊傑', '蔡依林', '鄧紫棋', '田馥甄', '陳奕迅', '孫燕姿',
-        '王力宏', '張惠妹', '告五人', '盧廣仲', '李榮浩', '楊丞琳', '蕭敬騰', '徐佳瑩', '韋禮安', '周興哲'] },
-    classic: { name: '華語經典', desc: '鄧麗君、張學友、王菲…', color: '#f4a261',
-      artists: ['鄧麗君', '張學友', '劉德華', '王菲', '張雨生', '齊秦', '李宗盛', '周華健',
-        '任賢齊', '梁靜茹', '伍佰', '張信哲', '莫文蔚', '劉若英', '陶喆', '梁詠琪'] },
-    taigi: { name: '台語金曲', desc: '江蕙、伍佰、茄子蛋…', color: '#e9c46a',
-      artists: ['江蕙', '伍佰', '茄子蛋', '蕭煌奇', '黃乙玲', '陳雷', '施文彬', '蔡秋鳳', '陳盈潔', '葉啟田', '詹雅雯', '洪榮宏'] },
-    kpop: { name: 'K-Music', desc: 'BTS、BLACKPINK、TWICE…', color: '#ff7eb6',
-      artists: ['BTS', 'BLACKPINK', 'TWICE', 'NewJeans', 'IVE', 'aespa', 'SEVENTEEN', 'Stray Kids',
-        'LE SSERAFIM', 'BIGBANG', 'IU', 'Red Velvet', 'EXO', 'ITZY'] },
-    jpop: { name: 'J-Music', desc: 'YOASOBI、米津玄師、Ado…', color: '#9b8cff',
-      artists: ['YOASOBI', '米津玄師', 'Official髭男dism', 'King Gnu', 'Ado', 'あいみょん',
-        'Mrs. GREEN APPLE', 'LiSA', 'back number', '優里', 'Aimer', 'RADWIMPS'] },
-    western: { name: '英文歌曲', desc: 'Taylor Swift、Bruno Mars…', color: '#4cc9f0',
-      artists: ['Taylor Swift', 'Ed Sheeran', 'Bruno Mars', 'Ariana Grande', 'Billie Eilish', 'The Weeknd',
-        'Dua Lipa', 'Justin Bieber', 'Maroon 5', 'Lady Gaga', 'Olivia Rodrigo', 'Harry Styles', 'Adele', 'Katy Perry'] },
-    rock: { name: '團體歌曲', desc: 'Coldplay、Queen、Linkin Park…', color: '#52b788',
-      artists: ['Coldplay', 'Queen', 'Linkin Park', 'Imagine Dragons', 'OneRepublic', 'Green Day',
-        'Bon Jovi', 'The Beatles', 'Oasis', 'Nirvana', "Guns N' Roses", 'The Killers'] },
-    mix: { name: '大亂鬥', desc: '所有曲風隨機混合', color: '#ffffff', artists: null },
+    xmas: { name: '聖誕歌曲', desc: 'Last Christmas、Jingle Bells、聖誕結…', color: '#f6c453' },
+    mandopop: { name: '華語流行', desc: '周杰倫、五月天、鄧紫棋…', color: '#ff5a5f' },
+    classic: { name: '華語經典', desc: '鄧麗君、張學友、王菲…', color: '#f4a261' },
+    taigi: { name: '台語金曲', desc: '江蕙、伍佰、茄子蛋…', color: '#e9c46a' },
+    kpop: { name: 'K-Music', desc: 'BTS、BLACKPINK、TWICE…', color: '#ff7eb6' },
+    jpop: { name: 'J-Music', desc: 'YOASOBI、米津玄師、Ado…', color: '#9b8cff' },
+    western: { name: '英文歌曲', desc: 'Taylor Swift、Bruno Mars…', color: '#4cc9f0' },
+    rock: { name: '團體歌曲', desc: 'Coldplay、Queen、Linkin Park…', color: '#52b788' },
+    mix: { name: '大亂鬥', desc: '八類歌單平均混合', color: '#ffffff' },
   };
-  // 大亂鬥混合一般流行曲風（聖誕歌曲另外選）
-  const BUILTIN_IDS = Object.keys(GENRES).filter((id) => id !== 'mix' && id !== 'xmas');
+  // 大亂鬥：八類都抽
+  const BUILTIN_IDS = Object.keys(GENRES).filter((id) => id !== 'mix');
+  const TRACKS = window.TRACKS || {};
   const AUDIO_EXT = /\.(mp3|m4a|aac|ogg|oga|wav|flac|webm|opus)$/i;
 
   let localSongs = []; // 主機選的音樂檔
@@ -59,7 +43,6 @@ window.Songs = (() => {
   const normArtist = (s) => String(s).toLowerCase().replace(/[\s'’.]/g, '');
 
   // ---------- iTunes（JSONP：靜態網頁也能用） ----------
-  const cache = new Map();
   let cbSeq = 0;
   function jsonp(url, timeout = 9000) {
     return new Promise((resolve, reject) => {
@@ -79,31 +62,69 @@ window.Songs = (() => {
     });
   }
 
-  // 同一位歌手只查一次：快取的是 Promise，查詢中也能共用；失敗就從快取拿掉，下次再查
-  function searchItunes(artist) {
-    if (!cache.has(artist)) {
-      const p = fetchArtist(artist);
-      cache.set(artist, p);
-      p.catch(() => cache.delete(artist));
+  // ---------- 定案歌單 ----------
+  // 每首歌：{ title, answer, artist, id, cat }。題目跟選項都用歌單上的歌名、歌手（iTunes 台灣區會把歌名翻成別的寫法）
+  const listCache = {};
+  function trackList(cat) {
+    if (!listCache[cat]) {
+      listCache[cat] = (TRACKS[cat] || []).map(([title, artist, id]) => ({ title, answer: cleanTitle(title), artist, id, cat }));
     }
-    return cache.get(artist);
+    return listCache[cat];
   }
-  async function fetchArtist(artist) {
-    const isQuery = Object.values(GENRES).some((g) => g.query && g.artists.includes(artist));
-    const url = `https://itunes.apple.com/search?term=${encodeURIComponent(artist)}&country=TW&media=music&entity=song&limit=40`;
-    const data = await jsonp(url);
-    const all = (data.results || []).filter((r) => r.previewUrl && r.trackName && r.kind === 'song');
-    const want = normArtist(artist);
-    let matched = isQuery ? all : all.filter((r) => normArtist(r.artistName).includes(want));
-    if (matched.length < 3) matched = all;
-    const songs = matched.map((r) => ({
-      title: r.trackName,
-      answer: cleanTitle(r.trackName),
-      artist: r.artistName,
-      artwork: (r.artworkUrl100 || '').replace(/100x100bb/, '600x600bb'),
-      audioUrl: r.previewUrl,
-    }));
-    return songs;
+  const played = new Set(); // 這次打開網頁後出過的歌：下一局先抽還沒出過的
+
+  // 依題數決定每一類要幾首。大亂鬥：每類先各 floor(N/8) 首，餘數 N%8 題隨機分給不同類別各多 1 首
+  function quotas(genreId, roundCount) {
+    if (genreId !== 'mix') return { [genreId]: roundCount };
+    const n = BUILTIN_IDS.length, q = {};
+    BUILTIN_IDS.forEach((id) => { q[id] = Math.floor(roundCount / n); });
+    shuffle(BUILTIN_IDS).slice(0, roundCount % n).forEach((id) => { q[id]++; });
+    return q;
+  }
+
+  // 一次問 iTunes 一批 trackId：拿到試聽網址和封面；台灣區沒有試聽的就不收
+  async function lookupBatch(songs) {
+    const url = `https://itunes.apple.com/lookup?id=${songs.map((s) => s.id).join(',')}&country=TW&entity=song`;
+    const data = await jsonp(url, 12000);
+    const byId = new Map((data.results || []).filter((r) => r.previewUrl).map((r) => [r.trackId, r]));
+    return songs.filter((s) => byId.has(s.id)).map((s) => {
+      const r = byId.get(s.id);
+      return { ...s, artwork: (r.artworkUrl100 || '').replace(/100x100bb/, '600x600bb'), audioUrl: r.previewUrl };
+    });
+  }
+
+  // 從一類的歌單隨機抽 want 首能播的：先抽這次還沒出過的，抓不到試聽就換下一首
+  async function drawFrom(cat, want, taken) {
+    const all = trackList(cat).filter((s) => !taken.has(normKey(s.answer)));
+    const fresh = shuffle(all.filter((s) => !played.has(s.id)));
+    const queue = [...fresh, ...shuffle(all.filter((s) => played.has(s.id)))];
+    const got = [];
+    while (got.length < want && queue.length) {
+      const batch = queue.splice(0, Math.min(150, want - got.length + 4));
+      const ok = await lookupBatch(batch);
+      for (const s of ok) {
+        if (got.length >= want || taken.has(normKey(s.answer))) continue;
+        taken.add(normKey(s.answer));
+        got.push(s);
+      }
+    }
+    return got;
+  }
+
+  async function drawBuiltin(genreId, roundCount) {
+    const q = quotas(genreId, roundCount);
+    const taken = new Set();
+    const cats = Object.keys(q).filter((c) => q[c] > 0);
+    const out = [];
+    for (const c of cats) out.push(...await drawFrom(c, q[c], taken)); // 依序抽：大亂鬥兩類有同一首歌時不會抽到兩次
+    // 某一類抓不夠（網路斷斷續續）：從其他類補
+    if (out.length < roundCount && genreId === 'mix') {
+      for (const c of shuffle(BUILTIN_IDS)) {
+        if (out.length >= roundCount) break;
+        out.push(...await drawFrom(c, roundCount - out.length, taken));
+      }
+    }
+    return shuffle(out);
   }
 
   // ---------- 自選音樂 ----------
@@ -171,38 +192,15 @@ window.Songs = (() => {
     });
   }
 
-  function interleaveByArtist(songs) {
-    const groups = new Map();
-    for (const s of shuffle(songs)) {
-      const k = normArtist(s.artist);
-      if (!groups.has(k)) groups.set(k, []);
-      groups.get(k).push(s);
-    }
-    const lists = shuffle([...groups.values()]);
-    const out = [];
-    let added = true;
-    while (added) {
-      added = false;
-      for (const l of lists) if (l.length) { out.push(l.shift()); added = true; }
-    }
-    return out;
-  }
-
-  function pickArtists(genreId, roundCount) {
-    const ids = genreId === 'mix' ? BUILTIN_IDS : [genreId];
-    const artists = shuffle(ids.flatMap((id) => GENRES[id].artists));
-    return artists.slice(0, Math.min(artists.length, Math.max(6, Math.ceil(roundCount / 2) + 2)));
-  }
-
-  // 在大廳選好曲風時就先在背景抓歌，按「開始遊戲」後可以馬上開始（HIG：盡快進入遊戲）
-  let prepared = null; // { key, artists }
+  // 在大廳選好曲風時就先在背景抽歌、拿試聽網址，按「開始遊戲」後可以馬上開始（HIG：盡快進入遊戲）
+  let prepared = null; // { key, promise }
   function prepare(genreId, roundCount) {
-    if (genreId === 'local' || !GENRES[genreId]) return;
+    if (!GENRES[genreId]) return;
     const key = `${genreId}:${roundCount}`;
     if (prepared && prepared.key === key) return;
-    const artists = pickArtists(genreId, roundCount);
-    prepared = { key, artists };
-    artists.forEach((a) => searchItunes(a).catch(() => {}));
+    const promise = drawBuiltin(genreId, roundCount);
+    promise.catch(() => {});
+    prepared = { key, promise };
   }
 
   // ---------- 從哪裡開始播 ----------
@@ -262,30 +260,37 @@ window.Songs = (() => {
     } else {
       if (!GENRES[genreId]) throw new Error('請先選一個曲風');
       const key = `${genreId}:${roundCount}`;
-      const artists = prepared && prepared.key === key ? prepared.artists : pickArtists(genreId, roundCount);
-      prepared = null; // 下一局換一批歌手
-      let done = 0;
-      onProgress(0, artists.length);
-      const results = await Promise.allSettled(artists.map((a) => searchItunes(a).finally(() => onProgress(++done, artists.length))));
-      const ok = results.filter((r) => r.status === 'fulfilled');
-      if (!ok.length) {
+      const promise = prepared && prepared.key === key ? prepared.promise : drawBuiltin(genreId, roundCount);
+      prepared = null; // 下一局重抽
+      onProgress(0, 1);
+      let picked;
+      try { picked = await promise; } catch (e) { picked = []; }
+      if (!picked.length) {
         throw new Error('無法從 iTunes 取得歌曲。請確認這台電腦有連上網路，或按「選擇音樂檔」改用電腦裡的歌。');
       }
-      pool = ok.flatMap((r) => r.value.slice(0, 8));
+      onProgress(1, 1);
+      picked.forEach((s) => played.add(s.id));
+      if (picked.length < roundCount) warning = `歌曲數量不足，本局只有 ${picked.length} 題`;
+      return finish(picked, (song) => trackList(song.cat), genreId, play, onProgress, warning);
     }
     pool = dedupe(pool);
     if (pool.length < 4) throw new Error(`目前只有 ${pool.length} 首不同的歌。請再多選幾首，至少要 4 首。`);
 
-    // 搜尋的歌就從結果裡純隨機抽；內建曲風則把不同歌手錯開
-    const picked = (String(genreId).startsWith(SEARCH) ? shuffle(pool) : interleaveByArtist(pool)).slice(0, roundCount);
+    // 自選音樂、搜尋的歌就從結果裡純隨機抽
+    const picked = shuffle(pool).slice(0, roundCount);
     if (picked.length < roundCount) warning = `歌曲數量不足，本局只有 ${picked.length} 題`;
+    return finish(picked, () => pool, genreId, play, onProgress, warning);
+  }
 
+  // 每題四個選項：答案＋三首同類別的歌名（有同歌手的歌就放一首，比較難猜）
+  async function finish(picked, poolOf, genreId, play, onProgress, warning) {
     const rounds = picked.map((song) => {
-      const others = shuffle(pool.filter((s) => normKey(s.answer) !== normKey(song.answer)));
+      const others = shuffle(poolOf(song).filter((s) => normKey(s.answer) !== normKey(song.answer)));
       const same = others.filter((s) => normArtist(s.artist) === normArtist(song.artist)).slice(0, 1);
       const distract = [...same, ...others.filter((s) => !same.includes(s))].slice(0, 3);
       const choices = shuffle([song.answer, ...distract.map((s) => s.answer)]);
-      return { ...song, choices, correctIndex: choices.indexOf(song.answer) };
+      const { id, cat, ...rest } = song;
+      return { ...rest, choices, correctIndex: choices.indexOf(song.answer) };
     });
     // 自選音樂的精華段落要解碼整首歌：一首一首來，避免同時佔用太多記憶體
     let done = 0;
