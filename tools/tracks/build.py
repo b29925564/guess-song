@@ -16,6 +16,11 @@ G['jpop']=[(r['歌名（日本原名）'],r['歌手（日本原名）'],int(r['i
 G['rock']=[(x['title'],x['band'],x['itunes_id']) for x in L('band/團體歌曲-200.json')]
 G['taigi']=[(x['title'],x['artist'],x['itunes_id']) for x in L('taiwanese/台語金曲-100.json')]
 G['xmas']=[(x['title'],x['artist'],x['itunes_tw_id']) for x in L('christmas/christmas_50.json')]
+# 英文歌曲改依「台灣熟悉度」排：有台灣 Spotify 累計就用它；台灣榜沒有的 2017 前老歌用全球播放×中位比例×0.7，2017 後的×0.1（台灣榜開始後還沒上榜＝台灣冷門）
+try:
+    order={i:n for n,i in enumerate(json.load(open('/mnt/project-files/tracklist-data/game/en_order.json')))}
+    G['western'].sort(key=lambda x: order.get(x[2],9999))
+except FileNotFoundError: pass
 # 線上確認台灣區還有試聽
 ids=sorted({i for v in G.values() for _,_,i in v})
 ok={}

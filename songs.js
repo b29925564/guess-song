@@ -73,9 +73,9 @@ window.Songs = (() => {
     }
     return listCache[cat];
   }
-  // 歌單是依熱門程度排的：越前面越容易被抽到（權重 1/√名次，前 100 名約占四成五、最後 100 名約一成），不會整局都是冷門歌
+  // 歌單是依熱門程度排的：越前面越容易被抽到（權重 1/名次^0.75，500 首的歌單前 100 名約占六成、最後 100 名約 7%），不會整局都是冷門歌
   function weightedShuffle(list) {
-    return list.map((s) => [Math.pow(Math.random(), Math.sqrt(s.rank)), s]).sort((a, b) => b[0] - a[0]).map((x) => x[1]);
+    return list.map((s) => [Math.pow(Math.random(), Math.pow(s.rank, 0.75)), s]).sort((a, b) => b[0] - a[0]).map((x) => x[1]);
   }
   const played = new Set(); // 這次打開網頁後出過的歌：下一局先抽還沒出過的
 
