@@ -327,9 +327,11 @@
       if (r && r.type === 'artistEarly') { title = `${s.buzzer.name} 只對歌手`; sub = '±0'; }
       else if (r && r.type !== 'correct') { title = `${s.buzzer.name} ${r.type === 'timeout' ? '超過時間' : '答錯了'}`; tone = 'bad'; sub = r.points ? `-${fmt(-r.points)}` : ''; }
       else if (s.settings.mode === 'judge') {
-        title = s.answerExpired ? `${s.buzzer.name} 時間到` : s.answerLocked ? `${s.buzzer.name} 搶到了，已鎖定` : `${s.buzzer.name} 搶到了，剩 ${answerLeft(s)} 秒`;
+        // 標題只寫誰搶到（不會每秒變長變短），秒數放在下面那一行
+        title = s.answerExpired ? `${s.buzzer.name} 時間到` : `${s.buzzer.name} 搶到了`;
+        if (!s.answerExpired) sub = s.answerLocked ? '已鎖定' : null;
       }
-      else title = `${s.buzzer.name} 搶到了`;
+      else { title = `${s.buzzer.name} 搶到了`; if (s.answerDeadline) sub = null; }
     } else if (phase === 'reveal') {
       const rv = s.reveal || {};
       if (rv.winner) {
@@ -339,7 +341,9 @@
     }
     $('r-phase').innerHTML = phrase(title);
     $('r-phase').className = 'r-phase' + (tone ? ' ' + tone : '');
-    $('r-sub').textContent = sub;
+    // sub === null：這一行是作答倒數，由 leftSub() 寫（tick 每秒更新）
+    $('r-sub').classList.toggle('count', sub === null || sub === '已鎖定');
+    if (sub === null) leftSub(s); else $('r-sub').textContent = sub;
 
     const judging = phase === 'answering' && s.settings.mode === 'judge' && s.buzzer && !r && !s.paused;
     $('judge').hidden = !judging;
@@ -463,6 +467,14 @@
   if (document.fonts) document.fonts.ready.then(fitJudge);
   const answerLeft = (s) => Math.max(0, Math.ceil((s.answerLocked ? s.answerLeftMs : s.answerDeadline - (Date.now() + clockOffset)) / 1000));
   // 播放進度條
+  // 搶到後的作答倒數：「剩 N 秒」，只有數字變，寬度不跳（tabular-nums）
+  function leftSub(s) {
+    const el = $('r-sub');
+    const n = String(answerLeft(s));
+    if (el.dataset.left === n && el.firstElementChild) return;
+    el.dataset.left = n;
+    el.innerHTML = `剩 <b>${n}</b> 秒`;
+  }
   function tick() {
     const s = state;
     if (s && inRound(s.phase)) {
@@ -471,15 +483,8 @@
       const frac = s.phase === 'countdown' ? 1 : s.phase === 'reveal' ? 0 : Math.max(0, 1 - played / s.clipMs);
       $('r-fill').style.transform = `scaleX(${frac})`;
       $('r-bar').setAttribute('aria-valuenow', String(Math.round(frac * 100)));
-      if (s.phase === 'answering' && s.settings.mode === 'judge' && s.buzzer && !s.lastResult && !s.paused && !s.answerLocked) {
-        const t = `${s.buzzer.name} 搶到了，剩 ${answerLeft(s)} 秒`;
-        if ($('r-phase').textContent !== t) { $('r-phase').innerHTML = phrase(t); fitJudge(); }
-      }
-      if (s.phase === 'answering' && s.settings.mode === 'choice' && s.buzzer && s.answerDeadline && !s.lastResult && !s.paused) {
-        const left = Math.max(0, Math.ceil((s.answerDeadline - (Date.now() + clockOffset)) / 1000));
-        const t = `${s.buzzer.name} 搶到了，剩 ${left} 秒`;
-        if ($('r-phase').textContent !== t) $('r-phase').innerHTML = phrase(t);
-      }
+      if (s.phase === 'answering' && s.buzzer && !s.lastResult && !s.paused && !s.answerLocked && !s.answerExpired
+        && (s.settings.mode === 'judge' || s.answerDeadline)) leftSub(s);
     }
     requestAnimationFrame(tick);
   }

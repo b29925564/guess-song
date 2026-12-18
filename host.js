@@ -647,11 +647,14 @@
   }
 
   // ---------- 自選音樂 ----------
+  $('mine-btn').addEventListener('click', () => { if (!openDialog()) $('mine-dialog').showModal(); });
   $('pick-folder-btn').addEventListener('click', () => $('pick-folder').click());
   $('pick-files-btn').addEventListener('click', () => $('pick-files').click());
   function onPickFiles(e) {
     const n = Songs.setLocalFiles(e.target.files || []);
     e.target.value = '';
+    // 結果寫在大廳曲風下面，先把對話框關掉才看得到
+    if ($('mine-dialog').open) $('mine-dialog').close();
     const st = $('mine-status');
     if (!n) {
       st.className = 'mine-status error';

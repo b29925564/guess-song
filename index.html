@@ -40,8 +40,7 @@
           </div>
           <!-- 自選音樂：檔名取成「歌手 - 歌名.mp3」，只在這台電腦播放，不會上傳 -->
           <div class="mine-actions" role="group" aria-label="自選音樂">
-            <button id="pick-folder-btn" class="btn-ghost" type="button">選擇音樂資料夾</button>
-            <button id="pick-files-btn" class="btn-ghost" type="button">選擇音樂檔</button>
+            <button id="mine-btn" class="btn-ghost" type="button" aria-haspopup="dialog">自選音樂</button>
           </div>
           <input id="pick-folder" type="file" webkitdirectory multiple hidden>
           <input id="pick-files" type="file" accept="audio/*,.mp3,.m4a,.wav,.ogg,.flac" multiple hidden>
@@ -329,6 +328,14 @@
     <div class="dlg-actions">
       <button id="mod-copy" class="btn-ghost" type="button">複製連結</button>
       <button id="mod-reset" class="btn-ghost" type="button">更新連結</button>
+      <form method="dialog"><button class="btn-primary">關閉</button></form>
+    </div>
+  </dialog>
+  <dialog id="mine-dialog" class="invite sheet" aria-labelledby="mine-title">
+    <h2 id="mine-title">自選音樂</h2>
+    <div class="dlg-actions">
+      <button id="pick-folder-btn" class="btn-ghost" type="button">選擇資料夾</button>
+      <button id="pick-files-btn" class="btn-ghost" type="button">選擇音樂檔</button>
       <form method="dialog"><button class="btn-primary">關閉</button></form>
     </div>
   </dialog>

@@ -135,6 +135,9 @@ html.rm .ans-body > * { transition: none; }
 .r-phase.good { color: var(--good); }
 .r-phase.bad { color: var(--bad); }
 .r-sub { color: var(--muted); }
+/* 作答倒數那一行：數字用主要文字色、等寬數字，秒數變動時不會左右跳 */
+.r-sub b { color: var(--text); font-weight: 700; font-variant-numeric: tabular-nums; }
+.r-sub.count { font-size: 1rem; }
 
 /* 判定：三個大按鈕，綠＝答對、紅＝答錯，一定搭配 ✓／✕ 和文字 */
 .judge { display: flex; flex-direction: column; gap: 0.75rem; }
@@ -259,7 +262,7 @@ body:not(.big-text) #judge .j-pair > button { flex: 1 1 0; min-height: 0; }
 #v-round:has(#judge:not([hidden])) .judge-q { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 body:not(.big-text) #v-round:has(#judge:not([hidden])) .judge { flex: 1 1 auto; min-height: 0; }
 body:not(.big-text) #judge .btn-yes, body:not(.big-text) #judge .btn-no { flex: 0 1 3.6rem; min-height: 2.75rem; }
-@media (max-height: 37rem) { #v-round:has(#judge:not([hidden])) .r-sub { display: none; } }
+@media (max-height: 37rem) { #v-round:has(#judge:not([hidden])) .r-sub:not(.count) { display: none; } }
 /* 矮螢幕：狀態標題跟玩家手機一樣縮到 1.5rem，不要比答案卡的歌名大 */
 @media (max-height: 37rem) { .view-title, .r-phase { font-size: 1.5rem; } }
 
