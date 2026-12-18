@@ -69,9 +69,13 @@ window.Songs = (() => {
   const listCache = {};
   function trackList(cat) {
     if (!listCache[cat]) {
-      listCache[cat] = (TRACKS[cat] || []).map(([title, artist, id]) => ({ title, answer: cleanTitle(title), artist, id, cat }));
+      listCache[cat] = (TRACKS[cat] || []).map(([title, artist, id], i) => ({ title, answer: cleanTitle(title), artist, id, cat, rank: i + 1 }));
     }
     return listCache[cat];
+  }
+  // 歌單是依熱門程度排的：越前面越容易被抽到（權重 1/√名次，前 100 名約占四成五、最後 100 名約一成），不會整局都是冷門歌
+  function weightedShuffle(list) {
+    return list.map((s) => [Math.pow(Math.random(), Math.sqrt(s.rank)), s]).sort((a, b) => b[0] - a[0]).map((x) => x[1]);
   }
   const played = new Set(); // 這次打開網頁後出過的歌：下一局先抽還沒出過的
 
@@ -98,8 +102,8 @@ window.Songs = (() => {
   // 從一類的歌單隨機抽 want 首能播的：先抽這次還沒出過的，抓不到試聽就換下一首
   async function drawFrom(cat, want, taken) {
     const all = trackList(cat).filter((s) => !taken.has(normKey(s.answer)));
-    const fresh = shuffle(all.filter((s) => !played.has(s.id)));
-    const queue = [...fresh, ...shuffle(all.filter((s) => played.has(s.id)))];
+    const fresh = weightedShuffle(all.filter((s) => !played.has(s.id)));
+    const queue = [...fresh, ...weightedShuffle(all.filter((s) => played.has(s.id)))];
     const got = [];
     while (got.length < want && queue.length) {
       const batch = queue.splice(0, Math.min(150, want - got.length + 4));
@@ -340,7 +344,7 @@ window.Songs = (() => {
       const same = others.filter((s) => normArtist(s.artist) === normArtist(song.artist)).slice(0, 1);
       const distract = [...same, ...others.filter((s) => !same.includes(s))].slice(0, 3);
       const choices = shuffle([song.answer, ...distract.map((s) => s.answer)]);
-      const { id, cat, ...rest } = song;
+      const { id, cat, rank, ...rest } = song;
       return { ...rest, choices, correctIndex: choices.indexOf(song.answer) };
     });
     // 自選音樂的精華段落要解碼整首歌：一首一首來，避免同時佔用太多記憶體
