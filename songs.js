@@ -77,7 +77,22 @@ window.Songs = (() => {
   function weightedShuffle(list) {
     return list.map((s) => [Math.pow(Math.random(), Math.pow(s.rank, 0.75)), s]).sort((a, b) => b[0] - a[0]).map((x) => x[1]);
   }
-  const played = new Set(); // 這次打開網頁後出過的歌：下一局先抽還沒出過的
+  // 出過的歌記在這台電腦（localStorage），重新整理或隔天再玩也會先抽還沒出過的。
+  // 每類記到歌單的一半就把最舊的忘掉，熱門歌隔一陣子才會再出現
+  const PLAYED_KEY = 'gsp-played';
+  let playedLog = {};
+  try { playedLog = JSON.parse(localStorage.getItem(PLAYED_KEY)) || {}; } catch (e) { playedLog = {}; }
+  const played = new Set(Object.values(playedLog).flat());
+  function remember(songs) {
+    for (const s of songs) {
+      const log = (playedLog[s.cat] = (playedLog[s.cat] || []).filter((id) => id !== s.id));
+      log.push(s.id);
+      const keep = Math.floor(trackList(s.cat).length / 2);
+      while (log.length > keep) played.delete(log.shift());
+      played.add(s.id);
+    }
+    try { localStorage.setItem(PLAYED_KEY, JSON.stringify(playedLog)); } catch (e) {}
+  }
 
   // 依題數決定每一類要幾首。大亂鬥：每類先各 floor(N/8) 首，餘數 N%8 題隨機分給不同類別各多 1 首
   function quotas(genreId, roundCount) {
@@ -324,7 +339,7 @@ window.Songs = (() => {
         throw new Error('無法從 iTunes 取得歌曲。請確認這台電腦有連上網路，或按「選擇音樂檔」改用電腦裡的歌。');
       }
       onProgress(1, 1);
-      picked.forEach((s) => played.add(s.id));
+      remember(picked);
       if (picked.length < roundCount) warning = `歌曲數量不足，本局只有 ${picked.length} 題`;
       return finish(picked, (song) => trackList(song.cat), genreId, play, onProgress, warning);
     }
