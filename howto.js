@@ -109,19 +109,20 @@
     node.connect(g).connect(c.destination);
     src.start(t); src.stop(t + dur + 0.02);
   }
+  // 音量依實測響度平衡（100ms 最大 LUFS）：遊戲 buzz／答對約 −29 當基準；講話 −27；答對類點綴（叮、金幣、和弦、砰、難過）−30；彈出、咻、刷、點擊、變暗 −35 到 −38；倒數嗒 −40
   const FX = {
     tap: () => { blip('noise', 0, 0, 0.03, 0.1, { type: 'highpass', f0: 2500 }); blip('sine', 1800, 900, 0.05, 0.06); },
     pop: () => blip('sine', 380, 950, 0.09, 0.12),
-    whoosh: (up = true) => blip('noise', 0, 0, 0.38, 0.07, { type: 'bandpass', q: 1.2, f0: up ? 350 : 2600, f1: up ? 2600 : 350 }),
-    swish: () => blip('noise', 0, 0, 0.22, 0.04, { type: 'bandpass', q: 2, f0: 900, f1: 3200 }),
-    thud: () => { blip('sine', 140, 45, 0.28, 0.3); blip('noise', 0, 0, 0.12, 0.08, { type: 'lowpass', f0: 900 }); },
-    scratch: () => blip('noise', 0, 0, 0.3, 0.09, { type: 'bandpass', q: 6, f0: 2200, f1: 4200 }),
-    tick: () => blip('square', 1500, 1400, 0.025, 0.035, { type: 'lowpass', f0: 4000 }),
-    coin: () => { blip('square', 988, 988, 0.08, 0.06, { type: 'lowpass', f0: 5000 }); blip('square', 1319, 1319, 0.28, 0.06, { type: 'lowpass', f0: 5000 }, 0.08); },
-    chime: () => [523, 659, 784, 1047].forEach((f, i) => blip('triangle', f, f, 0.35, 0.09, null, i * 0.09)),
-    ding: () => { blip('sine', 1568, 1568, 0.35, 0.12); blip('sine', 2093, 2093, 0.3, 0.07, null, 0.03); },
-    dim: () => blip('noise', 0, 0, 0.35, 0.06, { type: 'lowpass', q: 1, f0: 2400, f1: 300 }),
-    ui: () => blip('sine', 950, 720, 0.05, 0.07),
+    whoosh: (up = true) => blip('noise', 0, 0, 0.38, up ? 0.33 : 0.1, { type: 'bandpass', q: 1.2, f0: up ? 350 : 2600, f1: up ? 2600 : 350 }),
+    swish: () => blip('noise', 0, 0, 0.22, 0.23, { type: 'bandpass', q: 2, f0: 900, f1: 3200 }),
+    thud: () => { blip('sine', 140, 45, 0.28, 0.135); blip('noise', 0, 0, 0.12, 0.036, { type: 'lowpass', f0: 900 }); },
+    scratch: () => blip('noise', 0, 0, 0.3, 0.28, { type: 'bandpass', q: 6, f0: 2200, f1: 4200 }),
+    tick: () => blip('square', 1500, 1400, 0.025, 0.07, { type: 'lowpass', f0: 4000 }),
+    coin: () => { blip('square', 988, 988, 0.08, 0.072, { type: 'lowpass', f0: 5000 }); blip('square', 1319, 1319, 0.28, 0.072, { type: 'lowpass', f0: 5000 }, 0.08); },
+    chime: () => [523, 659, 784, 1047].forEach((f, i) => blip('triangle', f, f, 0.35, 0.1, null, i * 0.09)),
+    ding: () => { blip('sine', 1568, 1568, 0.35, 0.068); blip('sine', 2093, 2093, 0.3, 0.04, null, 0.03); },
+    dim: () => blip('noise', 0, 0, 0.35, 0.12, { type: 'lowpass', q: 1, f0: 2400, f1: 300 }),
+    ui: () => blip('sine', 950, 720, 0.05, 0.1),
     sad: () => { blip('triangle', 392, 370, 0.22, 0.12); blip('triangle', 330, 262, 0.4, 0.12, null, 0.22); },
   };
   // 講話聲：一個字一個短音，音高在每個人自己的音域裡亂跳；小聲討論用氣音
@@ -133,11 +134,12 @@
       if (/[\s，。！？!?、…·\-]/.test(ch)) { k += ch === ' ' ? 90 : 60; continue; }
       const f = base * (0.88 + Math.random() * 0.38);
       at(k, () => (soft
-        ? blip('noise', 0, 0, 0.08, 0.2, { type: 'bandpass', q: 3, f0: f * 3.2, f1: f * 2.6 })
-        : (blip('square', f * 1.12, f * 0.9, 0.075, 0.2, { type: 'lowpass', q: 4, f0: f * 5, f1: f * 2.5 }), blip('triangle', f * 2.24, f * 1.8, 0.06, 0.12))));
+        ? blip('noise', 0, 0, 0.08, 0.38, { type: 'bandpass', q: 3, f0: f * 3.2, f1: f * 2.6 })
+        : (blip('square', f * 1.12, f * 0.9, 0.075, 0.14, { type: 'lowpass', q: 4, f0: f * 5, f1: f * 2.5 }), blip('triangle', f * 2.24, f * 1.8, 0.06, 0.085))));
       k += 78;
     }
   }
+  window.__hwFX = { FX, talk }; // 量音量用
   // 場景裡出現的東西自動配音：泡泡講話、說明彈出、印章、加分
   new MutationObserver((ms) => {
     if (how.hidden) return;
