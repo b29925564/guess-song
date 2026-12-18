@@ -667,6 +667,41 @@
   }
   $('pick-folder').addEventListener('change', onPickFiles);
   $('pick-files').addEventListener('change', onPickFiles);
+  // 搜尋：用關鍵字從 iTunes 找歌，搜到的歌夠這局的題數就切過去，不夠就請他換個關鍵字
+  let searchSeq = 0;
+  $('mine-search').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const q = $('mine-q').value.trim();
+    const msg = $('mine-msg');
+    if (!q) { $('mine-q').focus(); return; }
+    const seq = ++searchSeq;
+    msg.className = 'mine-msg';
+    msg.textContent = '搜尋中…';
+    $('mine-go').disabled = true;
+    try {
+      const { id, count } = await Songs.search(q);
+      if (seq !== searchSeq) return;
+      const need = (state && state.settings.rounds) || 10;
+      if (count < need) {
+        msg.className = 'mine-msg error';
+        msg.textContent = count ? `「${q}」只找到 ${count} 首，不夠 ${need} 題，換個關鍵字試試` : `找不到「${q}」的歌，換個關鍵字試試`;
+        return;
+      }
+      msg.textContent = '';
+      if ($('mine-dialog').open) $('mine-dialog').close();
+      const st = $('mine-status');
+      st.className = 'mine-status';
+      st.textContent = `「${q}」找到 ${count} 首歌`;
+      sendSettings({ genre: id });
+    } catch (err) {
+      if (seq !== searchSeq) return;
+      msg.className = 'mine-msg error';
+      msg.textContent = '無法連線到 iTunes，請確認這台電腦有連上網路';
+    } finally {
+      if (seq === searchSeq) $('mine-go').disabled = false;
+    }
+  });
+  $('mine-dialog').addEventListener('close', () => { searchSeq++; $('mine-go').disabled = false; $('mine-msg').textContent = ''; });
 
   // 在使用者按下按鈕時先解鎖 audio，之後才能自動播放
   function unlockAudio() {
@@ -845,15 +880,17 @@
   function showScreen(id) {
     document.querySelectorAll('.screen').forEach((s) => s.classList.toggle('active', s.id === id));
   }
-  const genreOf = (id) => (state.genres || []).find((g) => g.id === id) || { name: id };
+  const genreOf = (id) => (state.genres || []).find((g) => g.id === id) || { name: String(id).replace(/^search:/, '') };
 
   function renderLobby() {
     const s = state.settings;
     // 曲風沒變時只換選中的那個，不重建按鈕（按鈕的動態才會接著做完，焦點也不會跑掉）
-    const gEl = $('genres'), gKey = state.genres.map((g) => `${g.id}\u0000${g.name}`).join('\u0001');
+    // 自選音樂（電腦裡的歌、關鍵字搜尋）不另外加方塊：選中時改由「自選音樂」按鈕顯示選取框
+    const tiles = state.genres.filter((g) => !Songs.isCustom(g.id));
+    const gEl = $('genres'), gKey = tiles.map((g) => `${g.id}\u0000${g.name}`).join('\u0001');
     if (gEl.dataset.key !== gKey) {
       gEl.dataset.key = gKey;
-      gEl.innerHTML = state.genres.map((g) => `<button class="genre" aria-pressed="false" data-id="${esc(g.id)}">
+      gEl.innerHTML = tiles.map((g) => `<button class="genre" aria-pressed="false" data-id="${esc(g.id)}">
         <span class="genre-name${/^[\x20-\x7e]+$/.test(g.name) ? ' latin' : ''}">${esc(g.name)}</span>
       </button>`).join('');
     }
@@ -861,6 +898,9 @@
       const on = String(b.dataset.id === s.genre);
       if (b.getAttribute('aria-pressed') !== on) b.setAttribute('aria-pressed', on);
     });
+    const custom = Songs.isCustom(s.genre);
+    if ($('mine-btn').classList.contains('picked') !== custom) $('mine-btn').classList.toggle('picked', custom);
+    if (!custom && $('mine-status').textContent && !$('mine-status').classList.contains('error')) $('mine-status').textContent = '';
     document.querySelectorAll('.seg[data-key]').forEach((seg) => {
       const val = String(s[seg.dataset.key]);
       seg.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.v === val)));
@@ -896,7 +936,7 @@
 
     // 記住大廳設定，下次打開沿用（自選音樂的檔案不會保留，所以不記這個曲風）
     const keep = { ...s };
-    if (keep.genre === 'local') keep.genre = (store.json(SETTINGS_KEY) || {}).genre || 'xmas';
+    if (Songs.isCustom(keep.genre)) keep.genre = (store.json(SETTINGS_KEY) || {}).genre || 'xmas';
     store.set(SETTINGS_KEY, JSON.stringify(keep));
     // 選好曲風就先在背景抓歌
     const pk = `${s.genre}:${s.rounds}`;
@@ -1580,7 +1620,7 @@
 
     // 開場曲風飛入：進入載入畫面的那一刻（大廳還在畫面上，量得到選到的曲風方塊）開始；離開倒數、暫停或沒有開場時間就直接收掉
     if (phase === 'loading' && prevPhase !== 'loading') {
-      GI.start(genreOf(s.settings.genre).name, prevPhase === 'lobby' ? document.querySelector('#genres .genre[aria-pressed="true"] .genre-name') : null);
+      GI.start(genreOf(s.settings.genre).name, prevPhase === 'lobby' ? (document.querySelector('#genres .genre[aria-pressed="true"] .genre-name') || $('mine-btn')) : null);
     } else if (GI.active() && !(phase === 'loading' || (phase === 'countdown' && s.introMs && !s.paused))) GI.clear();
     LoadViz.run(phase === 'loading');
     if (phase !== 'gameover' && prevPhase === 'gameover') FO.clear();

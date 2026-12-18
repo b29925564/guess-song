@@ -333,10 +333,16 @@
   </dialog>
   <dialog id="mine-dialog" class="invite sheet" aria-labelledby="mine-title">
     <h2 id="mine-title">自選音樂</h2>
+    <!-- 搜尋：輸入歌手或類型，用 iTunes 搜到的歌隨機出題 -->
+    <form id="mine-search" class="mine-search" role="search">
+      <input id="mine-q" type="search" maxlength="30" placeholder="歌手或類型" aria-label="搜尋歌手或類型" enterkeyhint="search" autocomplete="off" spellcheck="false">
+      <button id="mine-go" class="btn-primary" type="submit">搜尋</button>
+    </form>
+    <p id="mine-msg" class="mine-msg" role="status"></p>
     <div class="dlg-actions">
       <button id="pick-folder-btn" class="btn-ghost" type="button">選擇資料夾</button>
       <button id="pick-files-btn" class="btn-ghost" type="button">選擇音樂檔</button>
-      <form method="dialog"><button class="btn-primary">關閉</button></form>
+      <form method="dialog"><button class="btn-ghost">關閉</button></form>
     </div>
   </dialog>
   <p id="pad-hint" class="pad-hint glass" hidden aria-hidden="true"></p>

@@ -492,6 +492,7 @@ void main() {
               : el.classList.contains('btn-primary') ? (el.disabled ? 2 : 1)
               : el.classList.contains('star') ? 4
               : el.classList.contains('btn-lock') ? 3   // 主持人手機「鎖定倒數」：和選中曲風一樣的流光金邊
+              : el.classList.contains('picked') ? 3      // 電視「自選音樂」：這局用自選音樂時，和選中曲風一樣的流光金邊
               : (el.getAttribute('aria-pressed') === 'true' && (el.classList.contains('genre') || el.parentElement.classList.contains('m-genres'))) ? 3 : 0;
             K.set([Math.min(rad * (live ? m.s : 1), hw, hh) * px,  // 圓角不超過短邊的一半（直的膠囊才不會變橢圓）
                kind, el === hot ? hotAmt : 0, live ? -m.r * Math.PI / 180 : 0], n * 4);

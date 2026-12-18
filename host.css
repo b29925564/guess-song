@@ -65,7 +65,7 @@ body { --hit: 2.3rem; min-height: 100dvh; }
 .panel .dlg-actions { display: flex; justify-content: flex-end; }
 .setup-body { display: flex; flex-direction: column; gap: 1rem; }
 
-.mine-status { flex-basis: 100%; font-size: 0.8rem; font-weight: 700; }
+.mine-status { flex: none; font-size: 0.8rem; font-weight: 700; }
 
 .options { display: flex; flex-wrap: wrap; gap: 0.9rem 1.6rem; }
 .more summary { list-style: none; width: fit-content; cursor: pointer; }
@@ -462,6 +462,21 @@ html.fo-on, html.fo-on body { overflow: clip; }
 .invite-qr { width: min(60vh, 13rem); aspect-ratio: 1; background: #fff; border-radius: var(--radius); padding: 0.5rem; image-rendering: pixelated; }
 .invite p { font-size: 1rem; color: var(--muted); }
 .invite-note { color: var(--muted); }
+/* 自選音樂的搜尋列：輸入框和搜尋鈕同高、並排；輸入框沿用玩家手機輸入暱稱的樣式 */
+.mine-search { display: flex; gap: 0.6rem; width: 100%; margin: 0; }
+#mine-q {
+  flex: 1; min-width: 0; min-height: 2.9rem; padding: 0 0.9rem; border-radius: var(--radius);
+  border: 2px solid var(--line); background: var(--surface); color: var(--text);
+  font: inherit; font-size: max(1rem, 16px); font-weight: 700; user-select: text; -webkit-user-select: text;
+}
+#mine-q::placeholder { color: var(--muted); font-weight: 400; }
+#mine-q:focus { outline: none; border-color: var(--accent-line); }
+#mine-q::-webkit-search-cancel-button { -webkit-appearance: none; }
+.mine-search .btn-primary { min-height: 2.9rem; flex: none; }
+.invite .mine-msg { min-height: 1.5em; font-size: 1rem; color: var(--muted); }
+.invite .mine-msg.error { color: var(--bad); }
+/* 這局用自選音樂（搜尋或電腦裡的歌）：選取框從曲風方塊移到「自選音樂」按鈕上 */
+.btn-ghost.picked { border-color: var(--accent-line); }
 /* 矮的畫面（手機橫放）：QR Code 跟著高度縮，對話框不出現捲動 */
 @media (max-height: 30rem) {
   .invite[open] { gap: 0.45rem; --pad: 0.9rem; }

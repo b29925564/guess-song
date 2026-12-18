@@ -249,7 +249,7 @@
   });
 
   // ---------- 畫面 ----------
-  const genreOf = (id) => ((state && state.genres) || []).find((g) => g.id === id) || { name: id };
+  const genreOf = (id) => ((state && state.genres) || []).find((g) => g.id === id) || { name: String(id).replace(/^search:/, '') };
   const inRound = (p) => ['countdown', 'playing', 'answering', 'reveal'].includes(p);
   const bonusNow = (s) => Math.round(50 * Math.max(0, 1 - s.playedMs / s.clipMs));
 

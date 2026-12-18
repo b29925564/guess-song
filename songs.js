@@ -1,6 +1,7 @@
 // 歌曲來源（全部在主機瀏覽器裡執行）：
 // 1. 內建曲風：iTunes Search API 的 30 秒官方試聽片段（JSONP，不需要伺服器）
 // 2. 自選音樂：主機從電腦選一個資料夾或多個音樂檔，檔名「歌手 - 歌名.mp3」
+// 3. 搜尋：在自選音樂輸入歌手或類型關鍵字，用 iTunes 搜尋結果隨機出題（曲風 id 是「search:關鍵字」）
 window.Songs = (() => {
   const GENRES = {
     // 聖誕歌曲：用歌名或專輯關鍵字搜尋（同一首歌的不同版本會被去重，只留一個）
@@ -36,6 +37,8 @@ window.Songs = (() => {
   const AUDIO_EXT = /\.(mp3|m4a|aac|ogg|oga|wav|flac|webm|opus)$/i;
 
   let localSongs = []; // 主機選的音樂檔
+  let searched = null; // { q, songs }：最近一次關鍵字搜尋的結果
+  const SEARCH = 'search:';
 
   function shuffle(arr) {
     const a = arr.slice();
@@ -124,9 +127,37 @@ window.Songs = (() => {
     return localSongs.length;
   }
 
+  // ---------- 關鍵字搜尋 ----------
+  // 歌手、類型、歌名都可以：iTunes 一次最多給 200 首，去掉重複的歌名後就是這個關鍵字的題庫
+  async function fetchQuery(q) {
+    const url = `https://itunes.apple.com/search?term=${encodeURIComponent(q)}&country=TW&media=music&entity=song&limit=200`;
+    const data = await jsonp(url, 12000);
+    let res = (data.results || []).filter((r) => r.previewUrl && r.trackName && r.kind === 'song');
+    // 關鍵字是歌手名字（例如「五月天」）：只留這位歌手的歌，不混進歌名剛好有這幾個字的別人的歌
+    const want = normArtist(q);
+    const own = res.filter((r) => normArtist(r.artistName).includes(want));
+    if (own.length >= 10) res = own;
+    return dedupe(res.map((r) => ({
+      title: r.trackName,
+      answer: cleanTitle(r.trackName),
+      artist: r.artistName,
+      artwork: (r.artworkUrl100 || '').replace(/100x100bb/, '600x600bb'),
+      audioUrl: r.previewUrl,
+    })));
+  }
+  async function search(q) {
+    q = String(q || '').trim().replace(/\s+/g, ' ').slice(0, 30);
+    if (!q) return { id: '', count: 0 };
+    const songs = await fetchQuery(q);
+    if (songs.length) searched = { q, songs };
+    return { id: SEARCH + q, count: songs.length };
+  }
+  const isCustom = (id) => id === 'local' || String(id).startsWith(SEARCH);
+
   function listGenres() {
     const list = Object.entries(GENRES).map(([id, g]) => ({ id, name: g.name, desc: g.desc, color: g.color }));
     if (localSongs.length) list.push({ id: 'local', name: '自選音樂', desc: `電腦裡的 ${localSongs.length} 首歌`, color: '' });
+    if (searched) list.push({ id: SEARCH + searched.q, name: searched.q, desc: `搜尋到 ${searched.songs.length} 首歌`, color: '' });
     return list;
   }
 
@@ -220,6 +251,14 @@ window.Songs = (() => {
     let warning = '';
     if (genreId === 'local') {
       pool = localSongs.slice();
+    } else if (String(genreId).startsWith(SEARCH)) {
+      const q = genreId.slice(SEARCH.length);
+      if (!searched || searched.q !== q) {
+        try { searched = { q, songs: await fetchQuery(q) }; } catch (e) {
+          throw new Error('無法從 iTunes 搜尋歌曲。請確認這台電腦有連上網路。');
+        }
+      }
+      pool = searched.songs.slice();
     } else {
       if (!GENRES[genreId]) throw new Error('請先選一個曲風');
       const key = `${genreId}:${roundCount}`;
@@ -237,7 +276,8 @@ window.Songs = (() => {
     pool = dedupe(pool);
     if (pool.length < 4) throw new Error(`目前只有 ${pool.length} 首不同的歌。請再多選幾首，至少要 4 首。`);
 
-    const picked = interleaveByArtist(pool).slice(0, roundCount);
+    // 搜尋的歌就從結果裡純隨機抽；內建曲風則把不同歌手錯開
+    const picked = (String(genreId).startsWith(SEARCH) ? shuffle(pool) : interleaveByArtist(pool)).slice(0, roundCount);
     if (picked.length < roundCount) warning = `歌曲數量不足，本局只有 ${picked.length} 題`;
 
     const rounds = picked.map((song) => {
@@ -258,5 +298,5 @@ window.Songs = (() => {
     return { rounds, warning };
   }
 
-  return { listGenres, buildGame, setLocalFiles, prepare };
+  return { listGenres, buildGame, setLocalFiles, prepare, search, isCustom };
 })();

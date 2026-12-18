@@ -163,7 +163,7 @@ window.GameEngine = (() => {
         myTurn: isAnswering,
         choices: isAnswering && game.settings.mode === 'choice' && song ? song.choices : null,
         wrongChoices: [...game.wrongChoices],
-        genreName: game.phase === 'loading' ? (Songs.listGenres().find((g) => g.id === game.settings.genre) || {}).name || '' : '',
+        genreName: game.phase === 'loading' ? (Songs.listGenres().find((g) => g.id === game.settings.genre) || { name: String(game.settings.genre).replace(/^search:/, '') }).name : '',
       };
     }
 
